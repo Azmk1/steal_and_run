@@ -1,7 +1,7 @@
-# ANIMATION.md — zone 1 guardian R15 clips
+# ANIMATION.md — guardian R15 clips
 
-The zone 1 guardian is the only animated R15 unit right now. Zones 2 and 3 keep
-box-part guardians with no clips. The rules come from the vault
+All three zone guardians use the same seven R15 clips through one animation
+module, with the zone index passed as a parameter. The rules come from the vault
 `Blue412/vfx-r-scheme` main `docs/ANIMATION.md`: one clip map role -> clip id,
 the Animator under the Humanoid, check `track.IsPlaying` after `Play`, hold the
 state that started a one-shot until `Stopped` (or `Length + 0.1 s`), and stop an
@@ -37,15 +37,18 @@ dragging the taken pack home after a catch.
 
 ## Wiring
 
-`src/shared/GuardianAnimations.luau` is the controller. It reads each track
-from the clip map by role, loads it on the `Animator` found under the
-`Humanoid` (and creates the `Animator` under the `Humanoid` when missing),
-sets priority and loop flags, and checks `IsPlaying` after every `Play`. The
-wake and strike one-shots hold their state until `Stopped` or `Length + 0.1 s`.
-The server state machine in `src/server/Guardians.luau` moves from awake to
-chase only in the wake callback, and from strike to carry only in the strike
-callback. `tests/wake.spec.luau` runs that wake chain headless with a fake
-runtime and fails on an error, a missing clip id, or a track that never starts.
+`src/shared/GuardianAnimations.luau` is the one controller for all three
+guardians; `GuardianAnimations.new(zoneIndex, humanoid, clipMap, runtime)` takes
+the zone index. It reads each track from the shared clip map by role, loads it
+on the `Animator` found under the `Humanoid` (and creates the `Animator` under
+the `Humanoid` when missing), sets priority and loop flags, and checks
+`IsPlaying` after every `Play`. The wake and strike one-shots hold their state
+until `Stopped` or `Length + 0.1 s`. The server state machine in
+`src/server/Guardians.luau` moves from awake to chase only in the wake callback,
+and from strike to carry only in the strike callback. `tests/animation.spec.luau`
+loads all seven tracks for every zone, and `tests/wake.spec.luau` runs the wake
+chain for every zone (1 to `config.zoneCount`) and fails if any zone throws, has
+a missing clip id, or has a wake track that never starts.
 
 ## Check commands
 
@@ -64,8 +67,9 @@ uploads them with the Open Cloud Assets API under the Steal and Run owner
 ## What only Studio can confirm
 
 Headless checks prove joint names, timing, loop flags, priorities, beats, the
-clip map, the upload ids and the wake chain logic. They do not prove how the
-clips look or feel. In Studio, on a phone, check: idle loops with feet planted;
-wake plays once, turns the guardian red and only then starts chase; chase loops
-while moving; strike shows wind-up, hit and hold at phone distance; after a
-catch the guardian drags the pack home with carry and then returns to green idle.
+clip map, the upload ids and the wake chain logic for all three zones. They do
+not prove how the clips look or feel. In Studio, on a phone, check in every
+zone: idle loops with feet planted; wake plays once, turns the guardian red and
+only then starts chase; chase loops while moving; strike shows wind-up, hit and
+hold at phone distance; after a catch the guardian drags the pack home with
+carry and then returns to green idle.
