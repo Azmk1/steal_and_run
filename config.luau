@@ -7,7 +7,7 @@
 
 	Change values here first. Use generic words only: item, pack, zone, guardian.
 	All numbers are starting values, not measured facts. Test in Studio before
-	you trust a feel or balance claim.
+you trust a feel or balance claim.
 ]]
 
 local config = {
@@ -89,14 +89,14 @@ local config = {
 	-- Filling ring around the pack pad: hatchRingSegments code parts light up one by one.
 	hatchRingSegments = 12,
 	hatchRingRadius = 3.2,
-	hatachRingBlock = 0.7,
-	hatachRingHeight = 0.3,
-	hatachRingThickness = 0.25,
+	hatchRingBlock = 0.7,
+	hatchRingHeight = 0.3,
+	hatchRingThickness = 0.25,
 	-- Existing sound moments reused for the two hatch cues. "" skips that cue.
-	hatachRipSound = "packTake",
-	hatachBurstSound = "deposit",
+	hatchRipSound = "packTake",
+	hatchBurstSound = "deposit",
 	-- hatchRipOpen: studs each pack part moves out when the pack rips.
-	hatachRipOpen = 0.8,
+	hatchRipOpen = 0.8,
 	-- units: every unit variant. Real manhwa titles stay plain text only (no cover
 	-- art, no character likeness). Each entry:
 	--   id              = stable saved key in PlayerData units (never rename it)
@@ -111,21 +111,21 @@ local config = {
 	},
 	-- hatchMaxRigsPerPlot: walking rigs allowed on one plot. Extra units still pay
 	-- their incomePerSecond but get no rig.
-	hatachMaxRigsPerPlot = 6,
+	hatchMaxRigsPerPlot = 6,
 	-- Unit walking: the AI takes one step every hatchUnitWalkStep seconds (never a per-frame loop).
-	hatachUnitWalkSpeed = 6,
-	hatachUnitWalkStep = 0.3,
+	hatchUnitWalkSpeed = 6,
+	hatchUnitWalkStep = 0.3,
 	-- hatchUnitPauseMin/Max: seconds a unit stands still on its plot before it picks a new spot.
-	hatachUnitPauseMin = 1.0,
-	hatachUnitPauseMax = 2.5,
+	hatchUnitPauseMin = 1.0,
+	hatchUnitPauseMax = 2.5,
 	-- hatchUnitMargin: studs kept inside the plot edge while walking.
-	hatachUnitMargin = 2,
+	hatchUnitMargin = 2,
 	-- hatchUnitSpread: studs between units lined up at the pad.
-	hatachUnitSpread = 2,
+	hatchUnitSpread = 2,
 	-- hatchUnitStandSeconds: seconds a new unit takes to stand up before it walks.
-	hatachUnitStandSeconds = 0.8,
+	hatchUnitStandSeconds = 0.8,
 	-- hatchUnitStandRise: studs the unit rises from the pad while it stands up.
-	hatachUnitStandRise = 0.6,
+	hatchUnitStandRise = 0.6,
 	itemRespawnTime = 5,
 	rebirthCost = 100,
 	rebirthMultiplier = 1.5,
