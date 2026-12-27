@@ -66,11 +66,14 @@ See [`docs/CONFIG.md`](docs/CONFIG.md) for every setting, its default, its safe
 range and what breaks outside it. For common edits with exact file and line
 ranges, see [`docs/HOW_TO_CHANGE.md`](docs/HOW_TO_CHANGE.md).
 
-Sound moments (pack take, guardian wake, caught, deposit, rebirth, upgrade and
-music) use three `SoundService` groups: Effects, Rewards and Music. The sound
-table is [`docs/sounds.json`](docs/sounds.json); an empty asset id is the silent
-fallback (plays nothing, logs once, carries on). Run `python3
-tools/sound_check.py --path docs/sounds.json` to check the table alone.
+All seven sound moments (pack take, guardian wake, caught, deposit, rebirth,
+upgrade and a 40 s looping music bed) use three `SoundService` groups: Effects,
+Rewards and Music. The sound table is [`docs/sounds.json`](docs/sounds.json) and
+the full notes are in [`docs/SOUND.md`](docs/SOUND.md); an empty asset id is the
+silent fallback (plays nothing, logs once, carries on). The HUD `SOUND` button
+opens a small panel with 0 to 100 controls for Effects, Rewards and Music; the
+values save with player data. Run `python3 tools/sound_check.py --path
+docs/sounds.json` to check the table alone.
 
 ## For an AI or new developer
 
