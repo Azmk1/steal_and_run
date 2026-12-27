@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.8.0 and stays unpublished until 1.0.0.
-	version = "0.8.0",
+	-- Game version. This build is 0.9.0 and stays unpublished until 1.0.0.
+	version = "0.9.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -72,6 +72,60 @@ local config = {
 	prices = { 10, 30, 60 },
 	-- incomePerSecond: coins per second for each deposited item from that zone.
 	incomePerSecond = { 1, 2, 4 },
+
+	-- Hatch and units: a pack deposited in your own plot starts a hatch on the
+	-- plot pad instead of only paying coins. When the timer ends, one standard
+	-- R15 unit appears, stands up and walks inside the owner's plot. Every
+	-- hatch and unit number lives here. See docs/HATCH.md.
+	-- hatchTime: seconds a deposited pack takes to hatch.
+	hatchTime = 8,
+	-- hatchRipSeconds: seconds before the timer ends when the pack rips (sound and a small VFX).
+	hatchRipSeconds = 0.6,
+	-- hatchLabel: timer text above the pack; %s is seconds left from Format.number.
+	hatchLabel = "HATCH %s",
+	hatchLabelTextSize = 14,
+	hatchLabelWidth = 5,
+	hatchLabelHeight = 3.5,
+	-- Filling ring around the pack pad: hatchRingSegments code parts light up one by one.
+	hatchRingSegments = 12,
+	hatchRingRadius = 3.2,
+	hatachRingBlock = 0.7,
+	hatachRingHeight = 0.3,
+	hatachRingThickness = 0.25,
+	-- Existing sound moments reused for the two hatch cues. "" skips that cue.
+	hatachRipSound = "packTake",
+	hatachBurstSound = "deposit",
+	-- hatchRipOpen: studs each pack part moves out when the pack rips.
+	hatachRipOpen = 0.8,
+	-- units: every unit variant. Real manhwa titles stay plain text only (no cover
+	-- art, no character likeness). Each entry:
+	--   id              = stable saved key in PlayerData units (never rename it)
+	--   name            = plain-text manhwa title shown in docs and reports
+	--   color           = body colour of the standard R15 unit rig (rgb)
+	--   incomePerSecond = coins per second one unit of this variant pays
+	-- A deposited pack from zone N hatches variant ((N - 1) % #units) + 1.
+	units = {
+		{ id = "shadow", name = "Solo Leveling", color = { r = 90, g = 40, b = 160 }, incomePerSecond = 2 },
+		{ id = "noble", name = "Noblesse", color = { r = 128, g = 18, b = 30 }, incomePerSecond = 4 },
+		{ id = "tower", name = "Tower of God", color = { r = 0, g = 70, b = 60 }, incomePerSecond = 7 },
+	},
+	-- hatchMaxRigsPerPlot: walking rigs allowed on one plot. Extra units still pay
+	-- their incomePerSecond but get no rig.
+	hatachMaxRigsPerPlot = 6,
+	-- Unit walking: the AI takes one step every hatchUnitWalkStep seconds (never a per-frame loop).
+	hatachUnitWalkSpeed = 6,
+	hatachUnitWalkStep = 0.3,
+	-- hatchUnitPauseMin/Max: seconds a unit stands still on its plot before it picks a new spot.
+	hatachUnitPauseMin = 1.0,
+	hatachUnitPauseMax = 2.5,
+	-- hatchUnitMargin: studs kept inside the plot edge while walking.
+	hatachUnitMargin = 2,
+	-- hatchUnitSpread: studs between units lined up at the pad.
+	hatachUnitSpread = 2,
+	-- hatchUnitStandSeconds: seconds a new unit takes to stand up before it walks.
+	hatachUnitStandSeconds = 0.8,
+	-- hatchUnitStandRise: studs the unit rises from the pad while it stands up.
+	hatachUnitStandRise = 0.6,
 	itemRespawnTime = 5,
 	rebirthCost = 100,
 	rebirthMultiplier = 1.5,
@@ -186,13 +240,19 @@ local config = {
 	hudSideButtonHeight = 44,
 	hudIndexButtonX = 40,
 	hudIndexButtonY = 120,
-	-- Bottom-left readouts (Speed, Cash), one line each at y=120 and y=152, to the right of
+	-- Bottom-left readouts (Speed, Cash, Units), one line each, to the right of
 	-- the INDEX button and left of the hotbar, above the thumbstick keep-out zone.
+	-- Speed sits at y=120, Cash below it, and Units to the right of Speed.
 	hudReadoutLeftOffset = 144,
 	hudReadoutWidth = 132,
 	hudReadoutHeight = 28,
 	hudReadoutGap = 4,
 	hudReadoutTopOffset = 120,
+	-- Units readout: UNITS n/6 in the same navy glass style, right of Speed.
+	hudUnitsLeftOffset = 284,
+	hudUnitsTopOffset = 120,
+	hudUnitsWidth = 132,
+	hudUnitsHeight = 28,
 	-- Bottom-centre numbered hotbar: 5 slots of 44 x 44; a carried pack locks into the slot
 	-- that matches its zone index and shows the item name.
 	hudHotbarSlots = 5,
@@ -268,6 +328,7 @@ local config = {
 		hintDefault = "Take a %s from a zone nest, then bring it to your plot.",
 		speed = "Speed: %s",
 		cash = "Cash: %s",
+		units = "UNITS %s/%s",
 		shop = "SHOP",
 		shopTitle = "UPGRADES",
 		shopRow = "Lv %s: %s",
@@ -331,6 +392,11 @@ for _, pack in config.packs do
 	table.freeze(pack)
 end
 table.freeze(config.packs)
+for _, unit in config.units do
+	table.freeze(unit.color)
+	table.freeze(unit)
+end
+table.freeze(config.units)
 table.freeze(config.hudText)
 table.freeze(config.hudNumberSuffixes)
 table.freeze(config.hudKeepoutThumbstick)
