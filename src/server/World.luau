@@ -1,7 +1,7 @@
 --[[
 	World — builds the static world.
 
-	- One row of plots behind the red safty line.
+	- One row of plots behind the red safe line.
 	- One straight lane of zones. Each zone has a nest and guardian homes.
 	- One spawn point.
 
@@ -116,7 +116,7 @@ function World.build()
 		newPart(
 			"ZoneFloor" .. index,
 			Vector3.new(config.laneWidth, 1, bounds.length),
-			Vector3.new(0, -0.5, (bounds.startZ + bounds.endJ) / 2),
+			Vector3.new(0, -0.5, (bounds.startZ + bounds.endZ) / 2),
 			ZONE_COLORS[(index - 1) % #ZONE_COLORS + 1],
 			laneFolder
 		)
@@ -142,6 +142,7 @@ function World.build()
 	end
 
 	folder.Parent = workspace
+
 	return {
 		folder = folder,
 		plots = plots,

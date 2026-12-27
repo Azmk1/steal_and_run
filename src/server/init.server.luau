@@ -143,7 +143,7 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		local now = os.clock()
-		local left = math.max(0, math.ceil(sessionSessionLeft))
+		local left = math.max(0, math.ceil(sessionEndsAt - now))
 		for _, player in Players:GetPlayers() do
 			if PlayerData.get(player) then
 				player:SetAttribute("SessionLeft", left)
