@@ -133,6 +133,162 @@ def check_data(data, root: Path | None = None):
                 else:
                     try:
                         with wave.open(str(path), "rb") as wav:
-                            seconds = wav.getnframes() / float(wave.getframerate())
+                            seconds = wav.getnframes() / float(wav.getframerate())
                     except (wave.Error, OSError, ZeroDivisionError) as error:
-                        fail(f"'¶ÖöÖVçGÓ¢6ææ÷B&VB7VRf–ÆR¶7VWÓ¢¶W'&÷'Ò"Â'&V'V–ÆBF†R7VRv—F‚FööÇ2ö'V–ÆE÷6÷VæEö7VW2ç6‚"¢VÇ6S ¢–b6V6öæG2â5TUôÔ…õ4T4ôäE2²U3 ¢f–Â†b'¶ÖöÖVçGÓ¢7VR¶7VWÒ—2·6V6öæG3¢ã&gÒ2Â÷fW"´5TUôÔ…õ4T4ôäE3¦wÒ2"Â&Ö¶RF†R7VRVæFW"6V6öæB"¢–b—5öçVÒ†GW&F–öâ’æB'2†GW&F–öâÒ6V6öæG2’âã ¢f–Â†b'¶ÖöÖVçGÓ¢GW&F–öå6V6öæG2¶GW&F–öã¦wÒFöW2æ÷BÖF6‚7VR¶7VWÒ‡·6V6öæG3¢ã&gÒ2’"Â'6WBGW&F–öå6V6öæG2FòF†R7VRÆVæwF‚"¢Æ–æW2æVæB€¢b%6÷VæB¶ÖöÖVçGÒ‡·6Æ÷GÒ“¢w&÷W¶VçG'’ævWB‚vw&÷Wr—ÒÂföÇVÖR·föÇVÖWÒÂ7VVB·7VVGÒÂ ¢b&–B¶76WEö–B÷"r‡6–ÆVçB’wÒÂ7FFR¶VçG'’ævWB‚vÖöFW&F–öå7FFRrÂwVæ¶æ÷vâr—ÒÂ ¢b&7VR¶7VWÒ·6V6öæG3¢ã&gÒ2 ¢¢6öçF–çVP¢–b—5öçVÒ†GW&F–öâ’æBGW&F–öââ5TUôÔ…õ4T4ôäE2²U3 ¢f–Â†b'¶ÖöÖVçGÓ¢GW&F–öå6V6öæG2¶GW&F–öã¦wÒ—2÷fW"´5TUôÔ…õ4T4ôäE3¦wÒ2"Â&¶VW7VW2VæFW"6V6öæB"¢Æ–æW2æVæB€¢b%6÷VæB¶ÖöÖVçGÒ‡·6Æ÷GÒ“¢w&÷W¶VçG'’ævWB‚vw&÷Wr—ÒÂföÇVÖR·föÇVÖWÒÂ7VVB·7VVGÒÂ ¢b–B¶76WEö–B÷"r‡6–ÆVçB’wÒÂ7FFR¶VçG'’ævWB‚vÖöFW&F–öå7FFRrÂwVæ¶æ÷vâr—Ò ¢ ¢f÷"ÖöÖVçB–âÔôÔTåE3 ¢–bÖöÖVçBæ÷B–â6VVã ¢f–Â†b'&WV—&VBÖöÖVçBÖ—76–æs¢¶ÖöÖVçGÒ"Âb&FBöæR6÷VæB6Æ÷Bf÷"¶ÖöÖVçGÒ" ¢÷WBÒ¶b%6÷VæB6†V6³¢¶ÆVâ‡6÷VæG2—Ò6÷VæBVçG&–W2Â¶ÆVâ†w&÷W2—Òw&÷W2%Ð¢÷WBæW‡FVæB†Æ–æW2¢f÷"FWF–ÂÂf—‚–âf–ÇW&W3 ¢÷WBæVæB†b$d”Â¶FWF–ÇÒÂf—ƒ¢¶f—‡Ò"¢–bf–ÇW&W3 ¢÷WBæVæB†b$d”Ã¢¶ÆVâ†f–ÇW&W2—Ò&ö&ÆVÒ‡2“²f—‚F†Rd”Ç2&÷fR"¢&WGW&â%Æâ"æ¦ö–â†÷WB’Â¢÷WBæVæB€¢b%53¢¶ÆVâ‡6÷VæG2—Ò6÷VæB6Æ÷G272F&ÆR6†V6·2†WfW'’ÖöÖVçB†26Æ÷BÂföÇVÖR–ç6–FRÆ–Ö—G2Â ¢'Æ–&6²7VVBÂw&÷WæBÆö÷fÆs²7VRf–ÆW2W†—7BæB&RVæFW"6V6öæB’â ¢$æ÷B6†V6¶VC¢&VÂÆ–&6²ÂÆ÷VFæW72Â÷fW&Æ÷"F†RÖ—‚öâ†öæRâ ¢¢&WGW&â%Æâ"æ¦ö–â†÷WB’Â   ¦FVb6†V6µö–çWB‡Fƒ¢F‚“ ¢–bæ÷BF‚æ—5öf–ÆR‚“ ¢&WGW&âb&æ÷Bf–ÆS¢·F‡Ò"Â¢G'“ ¢FFÒ§6öâæÆöG2‡F‚ç&VE÷FW‡B†Væ6öF–æsÒ'WFc‚"’¢W†6WB…fÇVTW'&÷"ÂVæ–6öFTFV6öFTW'&÷"’2W'&÷# ¢&WGW&âb&&B6÷VæB¥4ôâ–â·F‡Ó¢¶W'&÷'Ò"Â¢&WGW&â6†V6µöFF†FFÂ$ôõB  ¦FVb6×ÆUöFF‚’ÓâF–7C ¢&WGW&â°¢&w&÷W2#¢°¢&VffV7G2#¢²&ö&¦V7B#¢$VffV7G2"Â'föÇVÖR#¢ã‡ÒÀ¢'&Wv&G2#¢²&ö&¦V7B#¢%&Wv&G2"Â'föÇVÖR#¢ã‡ÒÀ¢&×W6–2#¢²&ö&¦V7B#¢$×W6–2"Â'föÇVÖR#¢ãGÒÀ¢ÒÀ¢'6÷VæG2#¢°¢²&ÖöÖVçB#¢'6µ÷F¶R"Â'6Æ÷B#¢'6µF¶R"Â&–B#¢""Â'föÇVÖR#¢ãrÂ'Æ–&6µ7VVB#¢ãÂ&w&÷W#¢&VffV7G2"Â&Æö÷VB#¢fÇ6WÒÀ¢²&ÖöÖVçB#¢&wV&F–å÷v¶R"Â'6Æ÷B#¢&wV&F–åv¶R"Â&–B#¢""Â'föÇVÖR#¢ã‚Â'Æ–&6µ7VVB#¢ãÂ&w&÷W#¢&VffV7G2"Â&Æö÷VB#¢fÇ6WÒÀ¢²&ÖöÖVçB#¢&6Vv‡B"Â'6Æ÷B#¢&6Vv‡B"Â&–B#¢""Â'föÇVÖR#¢ãƒRÂ'Æ–&6µ7VVB#¢ãÂ&w&÷W#¢&VffV7G2"Â&Æö÷VB#¢fÇ6WÒÀ¢²&ÖöÖVçB#¢&FW÷6—B"Â'6Æ÷B#¢&FW÷6—B"Â&–B#¢""Â'föÇVÖR#¢ãrÂ'Æ–&6µ7VVB#¢ãÂ&w&÷W#¢'&Wv&G2"Â&Æö÷VB#¢fÇ6WÒÀ¢²&ÖöÖVçB#¢'&V&—'F‚"Â'6Æ÷B#¢'&V&—'F‚"Â&–B#¢""Â'föÇVÖR#¢ã‚Â'Æ–&6µ7VVB#¢ãÂ&w&÷W#¢'&Wv&G2"Â&Æö÷VB#¢fÇ6WÒÀ¢²&ÖöÖVçB#¢'Ww&FR"Â'6Æ÷B#¢'Ww&FR"Â&–B#¢""Â'föÇVÖR#¢ãrÂ'Æ–&6µ7VVB#¢ãÂ&w&÷W#¢'&Wv&G2"Â&Æö÷VB#¢fÇ6WÒÀ¢²&ÖöÖVçB#¢&×W6–2"Â'6Æ÷B#¢&×W6–2"Â&–B#¢""Â'föÇVÖR#¢ã3RÂ'Æ–&6µ7VVB#¢ãÂ&w&÷W#¢&×W6–2"Â&Æö÷VB#¢G'VWÒÀ¢ÒÀ¢Ð  ¦FVb6VÆeö6†V6²‚’Óâ–çC ¢f–ÇW&W2Ò  ¢FVb6†V6²†Æ&VÂÂö²“ ¢æöæÆö6Âf–ÇW&W0¢&–çB‚‚%5C¢"–bö²VÇ6R$d”Ã¢"’²Æ&VÂ¢f–ÇW&W2³Ò–bö²VÇ6R ¢FW‡BÂ6öFRÒ6†V6µöFF‡6×ÆUöFF‚’¢6†V6²‚'6×ÆRv—F‚6WfVâÖöÖVçG276W2"Â6öFRÓÒæB%53¢r6÷VæB6Æ÷G272F&ÆR6†V6·2"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%ÒÒ¶Rf÷"R–âFF²'6÷VæG2%Ò–bU²&ÖöÖVçB%ÒÒ'6µ÷F¶R%Ð¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚&Ö—76–ær6µ÷F¶R6Æ÷Bf–Ç2"Â6öFRÓÒæB'&WV—&VBÖöÖVçBÖ—76–æs¢6µ÷F¶R"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%Õ³Õ²'föÇVÖR%ÒÒã“P¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚'föÇVÖR÷fW"VffV7G2Æ–Ö—Bf–Ç2"Â6öFRÓÒæB'föÇVÖRã“R÷WG6–FRFòã’"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%Õ³eÕ²'föÇVÖR%ÒÒã`¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚&×W6–2föÇVÖR÷fW"×W6–2Æ–Ö—Bf–Ç2"Â6öFRÓÒæB'föÇVÖRãb÷WG6–FRFòãRf÷"w&÷W×W6–2"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FVÂFF²'6÷VæG2%Õ³5Õ²&w&÷W%Ð¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚&Ö—76–ærw&÷Wf–Ç2"Â6öFRÓÒæB&Ö—76–ær÷"Væ¶æ÷vâw&÷W"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%Õ³5Õ²&w&÷W%ÒÒ&×W6–2 ¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚'w&öærw&÷Wf–Ç2"Â6öFRÓÒæB&w&÷Wv×W6–2r—2w&öærÂW‡V7FVBw&Wv&G2r"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FVÂFF²&w&÷W2%Õ²&×W6–2%Ð¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚&Ö—76–ær×W6–2w&÷Wf–Ç2"Â6öFRÓÒæB&w&÷W×W6–2Ö—76–ær"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%Õ³Õ²'Æ–&6µ7VVB%ÒÒ"ã ¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚'Æ–&6²7VVB÷fW"Æ–Ö—Bf–Ç2"Â6öFRÓÒæB'Æ–&6µ7VVB"÷WG6–FRãRFòãR"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%Õ³Õ²'6Æ÷B%ÒÒ'w&öæu6Æ÷B ¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚'6Æ÷BæÖRÖ—6ÖF6‚f–Ç2"Â6öFRÓÒæB&FöW2æ÷BÖF6‚w6µF¶Rr"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%Õ³Õ²&–B%ÒÒ##3CR ¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚&–çfÆ–B76WB–Bf–Ç2"Â6öFRÓÒæB&æ÷BV×G’÷"&'†76WF–C¢òóÆF–v—G3â"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%ÒæVæB†6÷’æFVW6÷’†FF²'6÷VæG2%Õ³Ò’¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚&GWÆ–6FRÖöÖVçBf–Ç2"Â6öFRÓÒæB&GWÆ–6FR6÷VæB6Æ÷Bf÷"ÖöÖVçB6µ÷F¶R"–âFW‡B ¢FFÒ6÷’æFVW6÷’‡6×ÆUöFF‚’¢FF²'6÷VæG2%Õ³Õ²&f–ÆR%ÒÒ&76WG2÷6÷VæG2öÖ—76–ærçvb ¢FW‡BÂ6öFRÒ6†V6µöFF†FF¢6†V6²‚&Ö—76–ær7VRf–ÆRf–Ç2"Â6öFRÓÒæB&7VRf–ÆR76WG2÷6÷VæG2öÖ—76–ærçvb—2Ö—76–ær"–âFW‡B ¢FW‡BÂ6öFRÒ6†V6µö–çWB…F‚‚"öæöæW†—7FVçB÷6÷VæG2æ§6öâ"’¢6†V6²‚&Ö—76–ærf–ÆRf–Ç2"Â6öFRÓÒæB&æ÷Bf–ÆR"–âFW‡B¢–bf–ÇW&W3 ¢&–çB†b$d”Ã¢6÷VæEö6†V6²6VÆbÖ6†V6²‡¶f–ÇW&W7Òf–ÆVB’"¢&WGW&â¢&–çB‚%53¢6÷VæEö6†V6²6VÆbÖ6†V6²"¢&WGW&â   ¦FVbÖ–â†&wcÔæöæR’Óâ–çC ¢'6W"Ò&w'6Rä&wVÖVçE'6W"†FW67&—F–öãÒ$6†V6²Fö72÷6÷VæG2æ§6öâv–ç7BF†R6÷VæB'VÆW2â"¢'6W"æFEö&wVÖVçB‚"Ò×F‚"ÂG—SÕF‚Â†VÇÒ'6÷VæBF&ÆR¥4ôâ†FVfVÇC¢Fö72÷6÷VæG2æ§6öâ’"¢'6W"æFEö&wVÖVçB‚"Ò×6VÆbÖ6†V6²"Â7F–öãÒ'7F÷&U÷G'VR"Â†VÇÒ''Vâ'V–ÇBÖ–â6†V6·2æBW†—B"¢&w2Ò'6W"ç'6Uö&w2†&wb¢–b&w2ç6VÆeö6†V6³ ¢&WGW&â6VÆeö6†V6²‚¢F‚Ò&w2çF‚÷"…$ôõBò&Fö72"ò'6÷VæG2æ§6öâ"¢FW‡BÂ6öFRÒ6†V6µö–çWB‡F‚¢&–çB‡FW‡B¢&WGW&â6öFP  ¦–bõöæÖUõòÓÒ%õöÖ–åõò# ¢&—6R7—7FVÔW†—B†Ö–â‚’
+                        fail(f"{moment}: cannot read cue file {cue}: {error}", "rebuild the cue with tools/build_sound_cues.sh")
+                    else:
+                        if seconds > CUE_MAX_SECONDS + EPS:
+                            fail(f"{moment}: cue {cue} is {seconds:.2f} s, over {CUE_MAX_SECONDS:g} s", "make the cue under 1 second")
+                        if is_num(duration) and abs(duration - seconds) > 0.01:
+                            fail(f"{moment}: durationSeconds {duration:g} does not match cue {cue} ({seconds:.2f} s)", "set durationSeconds to the cue length")
+                        lines.append(
+                            f"Sound {moment} ({slot}): group {entry.get('group')}, volume {volume}, speed {speed}, "
+                            f"id {asset_id or '(silent)'}, state {entry.get('moderationState', 'unknown')}, "
+                            f"cue {cue} {seconds:.2f} s"
+                        )
+                        continue
+        if is_num(duration) and duration > CUE_MAX_SECONDS + EPS:
+            fail(f"{moment}: durationSeconds {duration:g} is over {CUE_MAX_SECONDS:g} s", "keep cues under 1 second")
+        lines.append(
+            f"Sound {moment} ({slot}): group {entry.get('group')}, volume {volume}, speed {speed}, "
+            f"id {asset_id or '(silent)'}, state {entry.get('moderationState', 'unknown')}"
+        )
+
+    for moment in MOMENTS:
+        if moment not in seen:
+            fail(f"required moment missing: {moment}", f"add one sound slot for {moment}")
+
+    out = [f"Sound check: {len(sounds)} sound entries, {len(groups)} groups"]
+    out.extend(lines)
+    for detail, fix in failures:
+        out.append(f"FAIL {detail} | fix: {fix}")
+    if failures:
+        out.append(f"FAIL: {len(failures)} problem(s); fix the FAILs above")
+        return "\n".join(out), 1
+    out.append(
+        f"PASS: {len(sounds)} sound slots pass table checks (every moment has a slot, volume inside limits, "
+        "playback speed, group and loop flag; cue files exist and are under 1 second). "
+        "Not checked: real playback, loudness, overlap or the mix on a phone."
+    )
+    return "\n".join(out), 0
+
+
+def check_input(path: Path):
+    if not path.is_file():
+        return f"not a file: {path}", 1
+    try:
+        data = json.loads(path.read_text(encoding="utf8"))
+    except (ValueError, UnicodeDecodeError) as error:
+        return f"bad sound JSON in {path}: {error}", 1
+    return check_data(data, ROOT)
+
+
+def sample_data() -> dict:
+    return {
+        "groups": {
+            "effects": {"object": "Effects", "volume": 0.8},
+            "rewards": {"object": "Rewards", "volume": 0.8},
+            "music": {"object": "Music", "volume": 0.4},
+        },
+        "sounds": [
+            {"moment": "pack_take", "slot": "packTake", "id": "", "volume": 0.7, "playbackSpeed": 1.0, "group": "effects", "looped": False},
+            {"moment": "guardian_wake", "slot": "guardianWake", "id": "", "volume": 0.8, "playbackSpeed": 1.0, "group": "effects", "looped": False},
+            {"moment": "caught", "slot": "caught", "id": "", "volume": 0.85, "playbackSpeed": 1.0, "group": "effects", "looped": False},
+            {"moment": "deposit", "slot": "deposit", "id": "", "volume": 0.7, "playbackSpeed": 1.0, "group": "rewards", "looped": False},
+            {"moment": "rebirth", "slot": "rebirth", "id": "", "volume": 0.8, "playbackSpeed": 1.0, "group": "rewards", "looped": False},
+            {"moment": "upgrade", "slot": "upgrade", "id": "", "volume": 0.7, "playbackSpeed": 1.0, "group": "rewards", "looped": False},
+            {"moment": "music", "slot": "music", "id": "", "volume": 0.35, "playbackSpeed": 1.0, "group": "music", "looped": True},
+        ],
+    }
+
+
+def self_check() -> int:
+    failures = 0
+
+    def check(label, ok):
+        nonlocal failures
+        print(("PASS: " if ok else "FAIL: ") + label)
+        failures += 0 if ok else 1
+
+    text, code = check_data(sample_data())
+    check("sample with seven moments passes", code == 0 and "PASS: 7 sound slots pass table checks" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"] = [e for e in data["sounds"] if e["moment"] != "pack_take"]
+    text, code = check_data(data)
+    check("missing pack_take slot fails", code == 1 and "required moment missing: pack_take" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"][0]["volume"] = 0.95
+    text, code = check_data(data)
+    check("volume over effects limit fails", code == 1 and "volume 0.95 outside 0 to 0.9" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"][6]["volume"] = 0.6
+    text, code = check_data(data)
+    check("music volume over music limit fails", code == 1 and "volume 0.6 outside 0 to 0.5 for group music" in text)
+
+    data = copy.deepcopy(sample_data())
+    del data["sounds"][3]["group"]
+    text, code = check_data(data)
+    check("missing group fails", code == 1 and "missing or unknown group" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"][3]["group"] = "music"
+    text, code = check_data(data)
+    check("wrong group fails", code == 1 and "group 'music' is wrong, expected 'rewards'" in text)
+
+    data = copy.deepcopy(sample_data())
+    del data["groups"]["music"]
+    text, code = check_data(data)
+    check("missing music group fails", code == 1 and "group music missing" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"][0]["playbackSpeed"] = 2.0
+    text, code = check_data(data)
+    check("playback speed over limit fails", code == 1 and "playbackSpeed 2 outside 0.5 to 1.5" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"][0]["slot"] = "wrongSlot"
+    text, code = check_data(data)
+    check("slot name mismatch fails", code == 1 and "does not match 'packTake'" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"][0]["id"] = "12345"
+    text, code = check_data(data)
+    check("invalid asset id fails", code == 1 and "not empty or rbxassetid://<digits>" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"].append(copy.deepcopy(data["sounds"][0]))
+    text, code = check_data(data)
+    check("duplicate moment fails", code == 1 and "duplicate sound slot for moment pack_take" in text)
+
+    data = copy.deepcopy(sample_data())
+    data["sounds"][0]["file"] = "assets/sounds/missing.wav"
+    text, code = check_data(data)
+    check("missing cue file fails", code == 1 and "cue file assets/sounds/missing.wav is missing" in text)
+
+    text, code = check_input(Path("/nonexistent/sounds.json"))
+    check("missing file fails", code == 1 and "not a file" in text)
+    if failures:
+        print(f"FAIL: sound_check self-check ({failures} failed)")
+        return 1
+    print("PASS: sound_check self-check")
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Check docs/sounds.json against the sound rules.")
+    parser.add_argument("--path", type=Path, help="sound table JSON (default: docs/sounds.json)")
+    parser.add_argument("--self-check", action="store_true", help="run built-in checks and exit")
+    args = parser.parse_args(argv)
+    if args.self_check:
+        return self_check()
+    path = args.path or (ROOT / "docs" / "sounds.json")
+    text, code = check_input(path)
+    print(text)
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
