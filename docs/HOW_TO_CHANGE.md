@@ -1,4 +1,4 @@
-# HOW_TO_CHANGE.md — fourteen common changes
+# HOW_TO_CHANGE.md — sixteen common changes
 
 Every recipe names the exact file and line range. Line numbers match the repo
 at this commit. After any change, run the test command from the repo root:
@@ -133,3 +133,19 @@ matching expected numbers in those checks).
 - Zone mapping `((zone - 1) % #units) + 1` changes with a fourth variant, so update the zone mapping check and the variant table in `docs/HATCH.md`, and the `#config.units == 3` checks in `tests/hatch.spec.luau` and `tests/units.spec.luau`.
 - No new rig asset is needed: every unit clones `ServerStorage.GuardianR15` and adds its config accessories through `UnitLook.apply`.
 - Full notes: [`HATCH.md`](HATCH.md). Run `python scripts/verify.py`.
+
+## 15. Move the units panel
+
+- Edit `config.luau` in the HUD block: `hudUnitsButtonX = 166`, `hudUnitsButtonY = 184` move the `UNITS` button; `hudUnitsPanelTopOffset = 120` moves the panel vertically. The panel is right-anchored, so its width and the right edge inset (`hudEdgeInset`) set its left edge.
+- Keep the `UNITS` button 96 x 44 and clear of the thumbstick keep-out (`hudKeepoutThumbstick`, bottom-left), the Cash readout (`hudReadoutTopOffset` + two `hudReadoutHeight` + `hudReadoutGap`) and the `UnitsLabel` readout (`hudUnitsLeftOffset`). Keep the panel inside 812 x 375 and not over its own button.
+- `src/shared/HudLayout.luau` builds `UnitsToggle` and `UnitsPanel` from those config values; `src/client/init.client.luau` places them from HudLayout data with no literals.
+- `tests/units_panel.spec.luau` checks safe area, keep-outs and overlap with every visible widget; `tests/hud.spec.luau` checks the button size and handler. Run `python scripts/verify.py`.
+- Full notes: [`HUD.md`](HUD.md) and [`HATCH.md`](HATCH.md).
+
+## 16. Add a column to the units panel
+
+- Rows are built in `src/shared/UnitPanel.luau` (`UnitPanel.rows`). Each row is `{ id, name, incomePerSecond, color, text }`; `text` comes from `config.hudText.unitsRow` and `Format.number`. Add a field to that table there (for example count or body colour name) and add the matching text template to `config.hudText`.
+- If the new column needs a widget, add it in `src/shared/HudLayout.luau` inside the `UnitsPanel` block (for each row or as one label), keep it 14 px, 4.5:1 contrast, inside `hudUnitsPanelWidth` x `hudUnitsPanelHeight`, and leave room for the footer and the 112 x 44 page buttons. Set its text and colour in `refreshUnits` in `src/client/init.client.luau` from the row data.
+- All numbers must go through `Format.number`; do not add `tostring` or numeric format specifiers to the client.
+- Update `tests/units_panel.spec.luau` (row text and footer checks) and run `python scripts/verify.py`.
+- Full notes: [`HUD.md`](HUD.md).
