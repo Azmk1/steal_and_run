@@ -2,9 +2,9 @@
 	Rules — pure math and layout rules.
 
 	What: carry speed, income, rebirth, upgrade ladder, plot and zone layout,
-	part estimate, pack index rules and config validation. No Roblox APIs, so Lune
-	tests the same functions the server runs. Every function takes config as its
-	first argument.
+	part estimate, pack index rules, hatch and unit rules and config validation.
+	No Roblox APIs, so Lune tests the same functions the server runs. Every
+	function takes config as its first argument.
 	Reads: config passed in by the caller. No globals.
 	Calls: no modules. Pure Luau math only.
 ]]
@@ -63,8 +63,8 @@ function Rules.incomeMultiplier(config, rebirths: number, upgrades: number?): nu
 	return config.rebirthMultiplier ^ rebirths * (1 + config.upgradeIncomeBonus * upgradeCount)
 end
 
-function Rules.incomePerSecond(config, items, rebirths: number, upgrades: number?): number
-	local total = 0
+function Rules.incomePerSecond(config, items, rebirths: number, upgrades: number?, units): number
+	local total = Rules.unitIncomePerSecond(config, units)
 	for zoneIndex, count in items do
 		local rate = config.incomePerSecond[zoneIndex]
 		if rate and count > 0 then
@@ -72,6 +72,113 @@ function Rules.incomePerSecond(config, items, rebirths: number, upgrades: number
 		end
 	end
 	return total * Rules.incomeMultiplier(config, rebirths, upgrades)
+end
+
+-- Units: a deposited pack from zone N hatches variant ((N - 1) % #units) + 1.
+-- A unit is saved as a count per stable variant id in a map (id -> count).
+function Rules.unitVariantForZone(config, zoneIndex: number)
+	if type(config.units) ~= "table" or #config.units < 1 or type(zoneIndex) ~= "number" then
+		return nil
+	end
+	return config.units[((math.floor(zoneIndex) - 1) % #config.units) + 1]
+end
+
+function Rules.unitVariant(config, variantId: string)
+	for _, variant in config.units or {} do
+		if variant.id == variantId then
+			return variant
+		end
+	end
+	return nil
+end
+
+-- Load saved units. Unknown or removed variant ids are dropped and counts
+-- become whole numbers of 1 or more. A nil or wrong saved value (an old save
+-- with no units field) returns an empty map.
+function Rules.normalizeUnits(config, raw): { [string]: number }
+	local units = {}
+	if type(raw) ~= "table" then
+		return units
+	end
+	for _, variant in config.units or {} do
+		local count = raw[variant.id]
+		if type(count) == "number" and count > 0 then
+			units[variant.id] = math.floor(count)
+		end
+	end
+	return units
+end
+
+-- Save units as a map of known variant ids to whole counts.
+function Rules.unitsForSave(config, units): { [string]: number }
+	local saved = {}
+	if type(units) ~= "table" then
+		return saved
+	end
+	for _, variant in config.units or {} do
+		local count = units[variant.id]
+		if type(count) == "number" and count > 0 then
+			saved[variant.id] = math.floor(count)
+		end
+	end
+	return saved
+end
+
+-- Total units a player owns across every variant.
+function Rules.unitCount(units): number
+	local total = 0
+	if type(units) ~= "table" then
+		return total
+	end
+	for _, count in units do
+		if type(count) == "number" and count > 0 then
+			total += math.floor(count)
+		end
+	end
+	return total
+end
+
+-- Unit income per second before the rebirth and upgrade multiplier. Every
+-- owned unit pays, including units over the rig cap.
+function Rules.unitIncomePerSecond(config, units): number
+	local total = 0
+	if type(units) ~= "table" then
+		return total
+	end
+	for _, variant in config.units or {} do
+		local count = units[variant.id]
+		if type(count) == "number" and count > 0 then
+			total += variant.incomePerSecond * count
+		end
+	end
+	return total
+end
+
+-- Walking rigs a plot gets: the first hatchMaxRigsPerPlot units get a rig;
+-- extra units still pay their income but get none.
+function Rules.rigCountForUnits(config, units): number
+	return math.min(Rules.unitCount(units), config.hatchMaxRigsPerPlot)
+end
+
+-- Variant ids for a plot's walking rigs, in config.units order, capped at
+-- hatchMaxRigsPerPlot.
+function Rules.unitRigVariants(config, units): { string }
+	local list = {}
+	if type(units) ~= "table" then
+		return list
+	end
+	for _, variant in config.units or {} do
+		local count = units[variant.id]
+		if type(count) == "number" and count > 0 then
+			for _ = 1, math.floor(count) do
+				if #list >= config.hatchMaxRigsPerPlot then
+					return list
+				end
+				table.insert(list, variant.id)
+			end
+		end
+	end
+	return list
 end
 
 -- Save item counts as a dense array of length zoneCount so JSON keeps every
@@ -213,6 +320,7 @@ end
 -- Rebirth pays the cost, clears deposited items and adds one rebirth.
 -- The income multiplier applies to income earned after the rebirth.
 -- foundPacks is not part of this result: the index survives rebirth.
+-- units is not part of this result either: units stay through rebirth.
 function Rules.rebirth(config, state)
 	if not Rules.canRebirth(config, state) then
 		return nil
@@ -502,6 +610,65 @@ function Rules.validateConfig(config): string?
 	end
 	if config.allowPvp ~= false then
 		return "allowPvp must stay false: this template has no PvP code"
+	end
+	if type(config.hatchTime) ~= "number" or config.hatchTime <= 0 then
+		return "hatchTime must be positive"
+	end
+	if type(config.hatchRipSeconds) ~= "number" or config.hatchRipSeconds < 0 or config.hatchRipSeconds >= config.hatchTime then
+		return "hatchRipSeconds must be from 0 up to hatchTime"
+	end
+	if type(config.hatchLabel) ~= "string" or string.find(config.hatchLabel, "%s", 1, true) == nil then
+		return "hatchLabel must be a template with one %s for seconds left"
+	end
+	if type(config.hatchRingSegments) ~= "number" or config.hatchRingSegments < 4 or config.hatchRingSegments % 1 ~= 0 then
+		return "hatchRingSegments must be a whole number of at least 4"
+	end
+	if type(config.hatchMaxRigsPerPlot) ~= "number" or config.hatchMaxRigsPerPlot < 0 or config.hatchMaxRigsPerPlot % 1 ~= 0 then
+		return "hatchMaxRigsPerPlot must be a whole number of 0 or more"
+	end
+	if type(config.hatchUnitWalkSpeed) ~= "number" or config.hatchUnitWalkSpeed <= 0 then
+		return "hatchUnitWalkSpeed must be positive"
+	end
+	if type(config.hatchUnitWalkStep) ~= "number" or config.hatchUnitWalkStep <= 0 then
+		return "hatchUnitWalkStep must be positive"
+	end
+	if type(config.hatchUnitPauseMin) ~= "number" or type(config.hatchUnitPauseMax) ~= "number" or config.hatchUnitPauseMin < 0 or config.hatchUnitPauseMax < config.hatchUnitPauseMin then
+		return "hatchUnitPauseMin and hatchUnitPauseMax must be 0 or more, with min at most max"
+	end
+	for _, soundKey in { "hatchRipSound", "hatchBurstSound" } do
+		local moment = config[soundKey]
+		if type(moment) ~= "string" then
+			return soundKey .. " must be a sound moment name or an empty string"
+		end
+		if moment ~= "" and (type(config.sounds) ~= "table" or config.sounds[moment] == nil) then
+			return soundKey .. " must name a sound slot in config.sounds or be empty"
+		end
+	end
+	if type(config.units) ~= "table" or #config.units < 1 then
+		return "units must list at least one unit variant"
+	end
+	local seenUnitIds = {}
+	for index, unit in config.units do
+		if type(unit) ~= "table" then
+			return "units entry " .. tostring(index) .. " must be a table"
+		end
+		if type(unit.id) ~= "string" or unit.id == "" or seenUnitIds[unit.id] then
+			return "every unit needs a unique non-empty id"
+		end
+		seenUnitIds[unit.id] = true
+		if type(unit.name) ~= "string" or unit.name == "" then
+			return "unit " .. unit.id .. " needs a non-empty name"
+		end
+		if type(unit.color) ~= "table"
+			or type(unit.color.r) ~= "number"
+			or type(unit.color.g) ~= "number"
+			or type(unit.color.b) ~= "number"
+		then
+			return "unit " .. unit.id .. " needs an rgb color"
+		end
+		if type(unit.incomePerSecond) ~= "number" or unit.incomePerSecond < 0 then
+			return "unit " .. unit.id .. " incomePerSecond must not be negative"
+		end
 	end
 	return nil
 end
