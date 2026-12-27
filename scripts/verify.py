@@ -8,13 +8,17 @@ What: one stop/go gate for the game. Every step prints what it protects, so a
 stranger's AI can tell what it broke.
 Reads: required project files, rokit.toml tools on PATH (selene, lune, rojo),
 config.luau, src/, tests/ and build/game.rbxl.
-Calls: selene lint, lune tests/rules.spec.luau, lune tests/economy.spec.luau,
-animation table check, animation spec, sound cue build (when cues are missing),
-sound table check, sound spec, wake spec, HUD spec, pack index spec, hatch
-spec, unit looks spec, rojo build into build/game.rbxl, place spec, rig spec. It does not run
-the Roblox engine.
+Calls: selene lint, Rojo require-tree check (builds the instance tree from
+default.project.json and checks every require(script...) path), lune
+tests/rules.spec.luau, lune tests/economy.spec.luau, animation table check,
+animation spec, sound cue build (when cues are missing), sound table check,
+sound spec, wake spec, HUD spec, pack index spec, hatch spec, unit looks spec,
+units panel spec, save safety spec, rojo build into build/game.rbxl, place
+spec, rig spec. It does not run the Roblox engine.
 """
 from __future__ import annotations
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +34,7 @@ REQUIRED_FILES = [
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
     "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau", "src/shared/Sound.luau",
     "src/shared/Format.luau", "src/shared/HudLayout.luau", "src/shared/UnitLook.luau", "src/shared/UnitPanel.luau",
+    "src/shared/SaveLock.luau",
     "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/server/Sound.luau", "src/client/init.client.luau",
@@ -37,6 +42,7 @@ REQUIRED_FILES = [
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
     "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
     "tests/hud.spec.luau", "tests/index.spec.luau", "tests/hatch.spec.luau", "tests/units.spec.luau", "tests/units_panel.spec.luau",
+    "tests/save.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
     "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
     "docs/SOUND.md", "docs/HUD.md", "docs/INDEX.md", "docs/HATCH.md",
@@ -51,6 +57,197 @@ CUE_FILES = [
 def fail(message: str) -> int:
     print(f"FAIL: {message}", file=sys.stderr)
     return 1
+
+
+class RojoNode:
+    def __init__(self, name: str, class_name: str, source: str | None = None, parent: "RojoNode | None" = None):
+        self.name = name
+        self.class_name = class_name
+        self.source = source
+        self.parent = parent
+        self.children: dict[str, "RojoNode"] = {}
+
+
+def file_class(path: Path) -> str:
+    name = path.name
+    if name.endswith(".server.luau") or name.endswith(".server.lua"):
+        return "Script"
+    if name.endswith(".client.luau") or name.endswith(".client.lua"):
+        return "LocalScript"
+    return "ModuleScript"
+
+
+def file_instance_name(path: Path) -> str:
+    name = path.name
+    for suffix in (".server.luau", ".client.luau", ".server.lua", ".client.lua", ".luau", ".lua"):
+        if name.endswith(suffix):
+            return name[: -len(suffix)]
+    return path.stem
+
+
+INIT_FILES = (
+    ("init.server.luau", "Script"),
+    ("init.client.luau", "LocalScript"),
+    ("init.luau", "ModuleScript"),
+    ("init.server.lua", "Script"),
+    ("init.client.lua", "LocalScript"),
+    ("init.lua", "ModuleScript"),
+)
+
+
+def add_rojo_path(parent: RojoNode, name: str, rel_path: str) -> RojoNode:
+    """Mirror the way Rojo maps a $path in default.project.json to instances."""
+    full = ROOT / rel_path
+    if full.is_dir():
+        init_script: tuple[Path, str] | None = None
+        for candidate, class_name in INIT_FILES:
+            candidate_path = full / candidate
+            if candidate_path.is_file():
+                init_script = (candidate_path, class_name)
+                break
+        if init_script is not None:
+            node = RojoNode(name, init_script[1], init_script[0].relative_to(ROOT).as_posix(), parent)
+        else:
+            node = RojoNode(name, "Folder", None, parent)
+        parent.children[name] = node
+        for entry in sorted(full.iterdir(), key=lambda item: item.name):
+            if entry.is_dir():
+                add_rojo_path(node, entry.name, entry.relative_to(ROOT).as_posix())
+            elif entry.suffix in (".luau", ".lua"):
+                if init_script is not None and entry == init_script[0]:
+                    continue
+                if entry.name in [candidate for candidate, _ in INIT_FILES]:
+                    continue
+                child = RojoNode(
+                    file_instance_name(entry),
+                    file_class(entry),
+                    entry.relative_to(ROOT).as_posix(),
+                    node,
+                )
+                node.children[child.name] = child
+        return node
+    node = RojoNode(name, file_class(full), full.relative_to(ROOT).as_posix(), parent)
+    parent.children[name] = node
+    return node
+
+
+def build_rojo_tree() -> RojoNode:
+    project = json.loads((ROOT / "default.project.json").read_text(encoding="utf-8"))
+    root = RojoNode("game", "DataModel")
+
+    def walk(parent: RojoNode, spec: dict) -> None:
+        for key, value in spec.items():
+            if key.startswith("$") or not isinstance(value, dict):
+                continue
+            path = value.get("$path")
+            if isinstance(path, str):
+                node = add_rojo_path(parent, key, path)
+            else:
+                node = RojoNode(key, str(value.get("$className", "Folder")), None, parent)
+                parent.children[key] = node
+            walk(node, value)
+
+    walk(root, project.get("tree", {}))
+    return root
+
+
+def iter_nodes(node: RojoNode):
+    yield node
+    for child in node.children.values():
+        yield from iter_nodes(child)
+
+
+def require_expressions(source: str) -> list[tuple[int, str]]:
+    """Return (line, expression) for every require(...) whose argument starts at script."""
+    found: list[tuple[int, str]] = []
+    for match in re.finditer(r"require\s*\(", source):
+        start = match.end()
+        depth = 1
+        index = start
+        while index < len(source) and depth > 0:
+            char = source[index]
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            index += 1
+        if depth != 0:
+            continue
+        expression = source[start : index - 1].strip()
+        if re.match(r"^script(?:$|[.:\[])", expression):
+            line = source.count("\n", 0, match.start()) + 1
+            found.append((line, expression))
+    return found
+
+
+CHAIN_TOKEN = re.compile(
+    r"\s*(?:\.\s*([A-Za-z_][A-Za-z0-9_]*)"
+    r'|:\s*WaitForChild\s*\(\s*["\']([^"\']+)["\']\s*\)'
+    r'|:\s*FindFirstChild\s*\(\s*["\']([^"\']+)["\']\s*\)'
+    r'|\[\s*["\']([^"\']+)["\']\s*\])'
+)
+
+
+def resolve_script_expression(node: RojoNode, expression: str) -> tuple[RojoNode | None, str | None]:
+    current: RojoNode | None = node
+    rest = expression[len("script") :]
+    while rest.strip():
+        match = CHAIN_TOKEN.match(rest)
+        if not match:
+            return None, "cannot parse the path after script"
+        rest = rest[match.end() :]
+        part = match.group(1)
+        if part is not None:
+            if part == "Parent":
+                if current is None:
+                    return None, "script.Parent goes above the DataModel"
+                current = current.parent
+                if current is None:
+                    return None, "script.Parent goes above the DataModel"
+            else:
+                child = current.children.get(part) if current is not None else None
+                if child is None:
+                    where = f"{current.name} ({current.class_name})" if current is not None else "no instance"
+                    return None, f"'{part}' is not a child of {where}"
+                current = child
+        else:
+            name = match.group(2) or match.group(3) or match.group(4)
+            child = current.children.get(name) if current is not None else None
+            if child is None:
+                where = f"{current.name} ({current.class_name})" if current is not None else "no instance"
+                return None, f"'{name}' is not a child of {where}"
+            current = child
+    if current is None:
+        return None, "path has no target instance"
+    return current, None
+
+
+def check_script_requires() -> int:
+    """Build the Rojo instance tree from default.project.json and check every require(script...)."""
+    root = build_rojo_tree()
+    problems: list[str] = []
+    checked = 0
+    for node in iter_nodes(root):
+        if node.source is None or not node.source.endswith((".luau", ".lua")):
+            continue
+        source = (ROOT / node.source).read_text(encoding="utf-8")
+        for line, expression in require_expressions(source):
+            target, error = resolve_script_expression(node, expression)
+            if error is not None:
+                problems.append(f"{node.source}:{line}: require({expression}) -> {error}")
+                continue
+            if target.class_name != "ModuleScript":
+                problems.append(
+                    f"{node.source}:{line}: require({expression}) -> {target.name} is a {target.class_name}, not a ModuleScript"
+                )
+                continue
+            checked += 1
+    if problems:
+        for problem in problems:
+            print(f"  FAIL  {problem}", file=sys.stderr)
+        return len(problems)
+    print(f"  pass  script require paths resolve in the Rojo instance tree ({checked} require(script...) paths checked across server and client)")
+    return 0
 
 
 def run(command: list[str], label: str, protects: str) -> int:
@@ -87,6 +284,14 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  selene lint (protects: no syntax or lint errors in game code)")
+
+    require_problems = check_script_requires()
+    if require_problems:
+        return fail(
+            f"{require_problems} require(script...) path(s) do not resolve to a ModuleScript in the Rojo tree from default.project.json. "
+            "This breaks: server or client startup errors on a bad require"
+        )
+    print("  pass  script require tree check (protects: init.server and init.client require paths point at real child modules)")
 
     code = run(
         [tools["lune"], "run", "tests/rules.spec.luau"],
@@ -206,6 +411,15 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  units panel checks (protects: every unit you own is visible with its income)")
+
+    code = run(
+        [tools["lune"], "run", "tests/save.spec.luau"],
+        "save safety checks",
+        "session lock token rules, retry backoff, UpdateAsync-only saves, save version 3, lock release on leave and close, grown rebirth cost on the HUD",
+    )
+    if code != 0:
+        return code
+    print("  pass  save safety checks (protects: saves cannot overwrite a live session or lose a failed write)")
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():
