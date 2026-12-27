@@ -30,8 +30,8 @@ to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
 The test gate runs Selene lint, Lune rules checks, Lune economy checks, the
 vault animation table check, clip map checks, the sound table check, sound
 controller checks, the headless guardian wake-chain test, the phone HUD check,
-the pack index check, the hatch and unit check, a Rojo build to
-`build/game.rbxl`, Lune place structure checks and the R15 facing gate. It does
+the pack index check, the hatch and unit check, the unit looks check, a Rojo
+build to `build/game.rbxl`, Lune place structure checks and the R15 facing gate. It does
 not run the Roblox engine.
 
 The economy spec (`tests/economy.spec.luau`) is the check that protects the
@@ -100,6 +100,9 @@ stands up and walks inside your plot only. Three variants (`shadow`, `noble`,
 `tower`) have plain-text manhwa names, one colour each and different income per
 second; zone N hatches variant `((N - 1) % 3) + 1`. Up to 6 rigs walk on a
 plot; extra units still pay. Units save in save version 3 and survive rebirth.
+Each unit is the standard R15 body plus its own box-part accessories from
+`config.units` (hair, a cape or crown, a belt, brooch or back sword), so the
+three variants read as three different characters.
 A `UNITS n/6` readout shows the rig count. See [`docs/HATCH.md`](docs/HATCH.md).
 
 ## For an AI or new developer
