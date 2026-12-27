@@ -2,8 +2,11 @@
 
 A small, phone-first Roblox steal-and-run game. Claim a 30 x 26 plot, take a
 free pack from a zone nest, carry it home to your plot, and deposit it for
-coins and coins per second. Buy income upgrades with coins, then rebirth to
-clear deposited packs and raise your income. Progress saves to Roblox DataStore.
+coins, coins per second and an 8 second hatch. The hatch turns the pack into a
+walking R15 character (a unit) that pays its own income per second and wanders
+your plot. Buy income upgrades with coins, then rebirth to clear deposited
+packs and raise your income; units and found packs stay. Progress saves to
+Roblox DataStore.
 
 Hard rules: free packs only, no PvP, no zone gates, flat blocky look, R15 rigs
 only with the facing test, private until 1.0.0.
@@ -27,8 +30,9 @@ to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
 The test gate runs Selene lint, Lune rules checks, Lune economy checks, the
 vault animation table check, clip map checks, the sound table check, sound
 controller checks, the headless guardian wake-chain test, the phone HUD check,
-the pack index check, a Rojo build to `build/game.rbxl`, Lune place structure
-checks and the R15 facing gate. It does not run the Roblox engine.
+the pack index check, the hatch and unit check, a Rojo build to
+`build/game.rbxl`, Lune place structure checks and the R15 facing gate. It does
+not run the Roblox engine.
 
 The economy spec (`tests/economy.spec.luau`) is the check that protects the
 first five minutes.
@@ -42,9 +46,9 @@ first five minutes.
 5. Open `build/game.rbxl` in Roblox Studio and press Play.
 6. You spawn on the middle plot behind the red SAFE LINE. You already own that plot.
 7. Walk forward to the first zone nest and press E (or tap) on the prompt to take a pack. Your speed drops from 16 to 12.8 studs/s, and the guardian wakes after 0.4 s.
-8. Run back across the red line to your plot. Stand on your plot to deposit: you get +10 coins and +1 coin/s, and the pack respawns at its nest after 5 s.
+8. Run back across the red line to your plot. Stand on your plot to deposit: you get +10 coins and +1 coin/s, an 8 second hatch starts on your plot pad, and the pack respawns at its nest after 5 s. At the end of the hatch a walking R15 unit appears and pays its variant income (2, 4 or 7 coins/s).
 9. Look at the HUD: Coins goes up every second. This is the loop working: **take pack -> run home -> deposit -> watch Coins and +/s rise.**
-10. Open `config.luau` and change one number (try `prices` or `guardianSpeed`), run the test command again, rebuild, and press Play to feel the change.
+10. Open `config.luau` and change one number (try `prices`, `guardianSpeed` or `hatchTime`), run the test command again, rebuild, and press Play to feel the change.
 
 ## Numbers
 
@@ -87,7 +91,16 @@ The `INDEX` button opens the pack index: every pack in `config.packs` (plain
 text manhwa titles, no cover art) listed by zone. Found packs show their title
 in their colour, unfound packs show `???`. One new pack of the taken zone is
 marked found on the server at pickup once per player; the list saves in save
-version 2 and survives rebirth. See [`docs/INDEX.md`](docs/INDEX.md).
+version 2 (version 3 adds units) and survives rebirth. See
+[`docs/INDEX.md`](docs/INDEX.md).
+
+A deposited pack hatches into a walking R15 unit on your plot: an 8 second
+timer with a label and a filling ring, a rip, then a burst and a unit that
+stands up and walks inside your plot only. Three variants (`shadow`, `noble`,
+`tower`) have plain-text manhwa names, one colour each and different income per
+second; zone N hatches variant `((N - 1) % 3) + 1`. Up to 6 rigs walk on a
+plot; extra units still pay. Units save in save version 3 and survive rebirth.
+A `UNITS n/6` readout shows the rig count. See [`docs/HATCH.md`](docs/HATCH.md).
 
 ## For an AI or new developer
 
