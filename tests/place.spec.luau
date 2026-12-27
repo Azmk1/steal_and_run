@@ -40,4 +40,18 @@ local shared = replicatedStorage:FindFirstChild("Shared")
 check("ReplicatedStorage.Shared exists", shared ~= nil)
 check("Shared.Rules exists", shared ~= nil and shared:FindFirstChild("Rules") ~= nil)
 
-local serverScriptService = game:GetService("Service")
+local serverScriptService = game:GetService("ServerScriptService")
+local server = serverScriptService:FindFirstChild("Server")
+check("ServerScriptService.Server exists", server ~= nil)
+check("Server is a Script", server ~= nil and server.ClassName == "Script")
+for _, moduleName in { "World", "PlayerData", "Plots", "Items", "Guardians", "Economy" } do
+	check("Server." .. moduleName .. " exists", server ~= nil and server:FindFirstChild(moduleName) ~= nil)
+end
+
+local starterPlayer = game:GetService("StarterPlayer")
+local starterPlayerScripts = starterPlayer:FindFirstChild("StarterPlayerScripts")
+local client = starterPlayerScripts and starterPlayerScripts:FindFirstChild("Client")
+check("StarterPlayerScripts.Client exists", client ~= nil)
+check("Client is a LocalScript", client ~= nil and client.ClassName == "LocalScript")
+
+print(string.format("PASS: %d place checks", checks))
