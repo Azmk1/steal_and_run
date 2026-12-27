@@ -25,7 +25,7 @@ TOOLS = ("selene", "lune", "rojo")
 REQUIRED_FILES = [
     "AGENTS.md", "README.md", "docs/CONFIG.md", "docs/HOW_TO_CHANGE.md",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
-    "src/shared/Rules.luau", "src/server/init.server.luau", "src/server/World.luau",
+    "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/client/init.client.luau",
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",

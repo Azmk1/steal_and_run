@@ -35,7 +35,7 @@ local function updatePlot(plot: Plot)
 	elseif plot.reservedFor ~= nil and os.clock() < plot.lockedUntil then
 		text = "Reserved"
 	end
-	plot.label.Text = string.format("Plot %d • %s", plot.index, text)
+	plot.label.Text = string.format("PLOT %d - %s", plot.index, string.upper(text))
 end
 
 local function openFor(plot: Plot, player: Player, now: number): boolean

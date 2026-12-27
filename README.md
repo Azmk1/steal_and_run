@@ -46,6 +46,11 @@ first five minutes.
 
 ## Numbers
 
+The simple look is built from code parts only: a bright green checker base,
+tall checker side walls, a coloured floor and plain label per zone, box packs,
+block guardians with home rings, and plots with low borders and signs. The
+shared layout plan is [`src/shared/WorldPlan.luau`](src/shared/WorldPlan.luau).
+
 Every number a player can feel is in one file: [`config.luau`](config.luau).
 See [`docs/CONFIG.md`](docs/CONFIG.md) for every setting, its default, its safe
 range and what breaks outside it. For common edits with exact file and line

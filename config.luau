@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.2.0 and stays unpublished until 1.0.0.
-	version = "0.2.0",
+	-- Game version. This build is 0.3.0 and stays unpublished until 1.0.0.
+	version = "0.3.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -24,26 +24,26 @@ local config = {
 	zoneNames = { "Zone 1", "Zone 2", "Zone 3" },
 	-- nestQuarter: where the nest sits inside each zone, as a fraction of zone length.
 	nestQuarter = 0.25,
-	plotThickness = 0.2,
-	plotLift = 0.1,
+	plotThickness = 0.6,
+	plotLift = 0.3,
 	plotSpawnHeight = 3,
-	plotLabelHeight = 5,
-	plotLabelWidth = 12,
+	plotLabelHeight = 3,
+	plotLabelWidth = 6,
 
 	-- World look and fixed geometry
 	baseFloorThickness = 1,
-	safeLineThickness = 0.2,
+	safeLineThickness = 0.5,
 	safeLineDepth = 1,
-	safeLineLift = 0.12,
+	safeLineLift = 0.25,
 	safeLineLabelHeight = 3,
 	safeLineLabelWidth = 8,
 	spawnPlatformSize = 8,
 	spawnPlatformThickness = 1,
 	spawnPlatformLift = 0.6,
 	nestSize = 8,
-	nestThickness = 0.2,
-	nestLift = 0.11,
-	nestTopY = 0.21,
+	nestThickness = 0.5,
+	nestLift = 0.25,
+	nestTopY = 0.5,
 	nestLabelHeight = 4,
 	nestLabelWidth = 12,
 	labelMaxDistance = 400,
@@ -89,7 +89,7 @@ local config = {
 	-- carrySpeedFactor is a multiplier: walk 16 x 0.8 = 12.8 studs/s.
 	carrySpeedFactor = 0.8,
 	pickupDistance = 8,
-	itemSize = 2.5,
+	itemSize = 4.2,
 	carryHeight = 3,
 
 	-- Times
@@ -130,8 +130,6 @@ local config = {
 
 	-- Targets checked by tests/rules.spec.luau
 	partBudget = 3000,
-	partEstimateBase = 3,
-	partEstimatePerZone = 3,
 	firstStealTarget = 60,
 }
 
