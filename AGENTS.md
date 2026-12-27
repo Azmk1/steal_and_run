@@ -16,6 +16,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `src/server/PlayerData.luau` | Per-player state, DataStore load/save and player attributes. |
 | `src/shared/Rules.luau` | Pure math and layout rules shared by server and Lune tests. |
 | `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. |
+| `assets/ExampleR15.rbxm` | Example R15 display character: standard Roblox R15 body plus box-part accessories in its Accessories folder. |
 | `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires four remotes, decides no reward. |
 | `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
 | `tests/place.spec.luau` | Lune checks for the built place script tree and the world look plan. |
@@ -23,13 +24,14 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `scripts/verify.py` | The one gate: lint, rules, build, place structure, R15 rig check. |
 | `docs/CONFIG.md` | Every setting: default, safe range, what breaks outside it. |
 | `docs/HOW_TO_CHANGE.md` | Ten common changes with exact file and line ranges. |
+| `docs/CHARACTERS.md` | How to add a character, where accessories live, the attachment points, and the body rule. |
 
 ## Never-break rules
 
 1. **Free packs only.** No paid packs, no Robux products, no brand words for the item.
 2. **No PvP.** No player-versus-player damage or stealing. `allowPvp` stays `false`.
 3. **No zone gates.** Every zone is open from the start. No locked doors, keys or paywalls.
-4. **R15 rigs only with the facing test.** Any custom rig must pass `tests/rig.spec.luau`: a Humanoid, 15 body parts, Motor6D joints, and a Head that faces the same way as the torso. Do not ship a rig while that test fails.
+4. **R15 rigs only with the facing test.** Any custom rig must pass `tests/rig.spec.luau`: a Humanoid, 15 mesh body parts, 15 Motor6D joints, and a Head that faces the same way as the torso. The body is always Roblox's standard R15 rig; only box-part accessories are ours and they stay in the rig's `Accessories` folder. Do not ship a rig while that test fails.
 5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays below `1.0.0` until launch work is agreed.
 6. **Phone-first, flat blocky look.** No heavy animation, no realistic lighting, no tiny touch targets.
 

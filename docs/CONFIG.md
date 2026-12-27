@@ -10,7 +10,7 @@ checked by `tests/place.spec.luau`.
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.3.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.3.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.4.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.4.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -64,7 +64,7 @@ checked by `tests/place.spec.luau`.
 | `rebirthMultiplier` | `1.5` | Income multiplier applied once per rebirth (compounds). | 1.1 to 3. | Below 1 fails validation. `1` gives no income gain; very high grows income too fast. |
 | `pickupSlack` | `2` | Extra studs allowed on top of `pickupDistance` in server pickup checks. | 0 to 6. | Negative makes server checks stricter than the prompt, so the prompt can show but do nothing. Too large allows pickup from far away. |
 | `itemGhostTransparency` | `0.65` | Transparency of a pick-up while it waits to respawn. | 0 to 1. | Outside 0 to 1 is invalid. `1` hides the waiting pick-up completely. |
-| `maxIncomeStep` | `5` | Maximum seconds of income paid in one HP frame. | 1 to 10. | 0 stops passive income; negative subtracts coins. Huge values pay a lot after a lag spike. |
+| `maxIncomeStep` | `5` | Maximum seconds of income paid in one Heartbeat frame. | 1 to 10. | 0 stops passive income; negative subtracts coins. Huge values pay a lot after a lag spike. |
 
 ## Income upgrades
 

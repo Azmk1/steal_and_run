@@ -1,26 +1,32 @@
 --[[
-	rig.spec.luau — R15 facing gate for custom rigs.
+	rig.spec.luau — R15 facing gate for every rig in the built place.
 
 	What: protects the hard rule "R15 rigs only with the facing test". It checks
-	every custom rig in the built place: a Humanoid, exactly 15 body parts
-	(HumanoidRootPart does not count), Motor6D joints that link the parts, and a
-	Head whose look direction matches the torso. Today the template has no
-	custom rigs, so the place scan finds zero rigs and passes. The self-tests
-	prove the checker fails a bad rig, so the gate is armed for the future.
-	Reads: build/game.rbxl.
-	Calls: no project modules. Uses @lune/fs and @lune/roblox only.
+	every rig model in the built place: a Humanoid, a HumanoidRootPart, exactly
+	15 canonical R15 body parts built from Roblox mesh parts, exactly 15
+	canonical Motor6D joints linking the rig parts, a Head whose look direction
+	matches the torso, and accessories kept to 10 box parts or fewer in an
+	Accessories folder. The place must contain at least one rig, so the gate
+	cannot pass by finding nothing. Self-tests prove each bad-rig case fails.
+	Reads: build/game.rbxl; set STEAL_PLACE_PATH to test another place copy.
+	Calls: no project modules. Uses @lune/fs, @lune/roblox and @lune/process.
 ]]
 
 local fs = require("@lune/fs")
+local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
 local Instance = roblox.Instance
 local CFrame = roblox.CFrame
 local Vector3 = roblox.Vector3
+local Enum = roblox.Enum
 
-local PLACE_PATH = "build/game.rbxl"
+local PLACE_PATH = process.env.STEAL_PLACE_PATH or "build/game.rbxl"
 local BINARY_MAGIC = "<roblox!"
 local REQUIRED_BODY_PARTS = 15
+local REQUIRED_JOINTS = 15
+local MAX_ACCESSORY_PARTS = 10
+local MIN_ACCESSORY_SIZE = 0.5
 local FACING_DOT_MIN = 0.99
 
 -- Canonical R15 body parts. HumanoidRootPart is allowed but does not count
@@ -43,6 +49,52 @@ local BODY_PART_NAMES = {
 	"RightFoot",
 }
 
+local BODY_PART_SET: { [string]: boolean } = {}
+for _, name in BODY_PART_NAMES do
+	BODY_PART_SET[name] = true
+end
+
+-- Canonical R15 Motor6D joint names and the body parts each one joins.
+local JOINT_NAMES = {
+	"Root",
+	"Waist",
+	"Neck",
+	"LeftShoulder",
+	"LeftElbow",
+	"LeftWrist",
+	"RightShoulder",
+	"RightElbow",
+	"RightWrist",
+	"LeftHip",
+	"LeftKnee",
+	"LeftAnkle",
+	"RightHip",
+	"RightKnee",
+	"RightAnkle",
+}
+local JOINT_SET: { [string]: boolean } = {}
+for _, name in JOINT_NAMES do
+	JOINT_SET[name] = true
+end
+
+local JOINT_LINKS: { [string]: { string } } = {
+	Root = { "HumanoidRootPart", "LowerTorso" },
+	Waist = { "LowerTorso", "UpperTorso" },
+	Neck = { "UpperTorso", "Head" },
+	LeftShoulder = { "UpperTorso", "LeftUpperArm" },
+	LeftElbow = { "LeftUpperArm", "LeftLowerArm" },
+	LeftWrist = { "LeftLowerArm", "LeftHand" },
+	RightShoulder = { "UpperTorso", "RightUpperArm" },
+	RightElbow = { "RightUpperArm", "RightLowerArm" },
+	RightWrist = { "RightLowerArm", "RightHand" },
+	LeftHip = { "LowerTorso", "LeftUpperLeg" },
+	LeftKnee = { "LeftUpperLeg", "LeftLowerLeg" },
+	LeftAnkle = { "LeftLowerLeg", "LeftFoot" },
+	RightHip = { "LowerTorso", "RightUpperLeg" },
+	RightKnee = { "RightUpperLeg", "RightLowerLeg" },
+	RightAnkle = { "RightLowerLeg", "RightFoot" },
+}
+
 local checks = 0
 
 local function check(name: string, condition: boolean, detail: string?)
@@ -53,23 +105,65 @@ local function check(name: string, condition: boolean, detail: string?)
 	print(string.format("  ok  %s%s", name, if detail then " — " .. detail else ""))
 end
 
--- Returns a list of plain-word problems for one rig. An empty list means the
--- rig passes the R15 facing rule.
-local function inspectRig(rig: Instance): { string }
+local function isInsideAccessoriesFolder(item: Instance, rig: Instance): boolean
+	local node = item.Parent
+	while node ~= nil and node ~= rig do
+		if node.Name == "Accessories" and node.Parent == rig then
+			return true
+		end
+		node = node.Parent
+	end
+	return false
+end
+
+local function isMeshLikeBodyPart(part: Instance): boolean
+	if part.ClassName == "MeshPart" then
+		return true
+	end
+	if part.ClassName == "Part" and part:FindFirstChildOfClass("SpecialMesh") ~= nil then
+		return true
+	end
+	return false
+end
+
+-- Returns a report for one rig: errors plus counts and the facing dot.
+local function inspectRig(rig: Instance)
 	local errors = {}
 	local humanoid: Instance? = nil
+	local rootPart: Instance? = nil
 	local bodyParts: { [Instance]: boolean } = {}
+	local rigParts: { [Instance]: boolean } = {}
+	local seenBodyNames: { [string]: boolean } = {}
 	local bodyPartCount = 0
+	local meshLikeBodyParts = 0
 	local joints: { Instance } = {}
+	local jointsByName: { [string]: Instance } = {}
+	local accessoryParts: { Instance } = {}
+	local facingDot = -2
 
 	for _, item in rig:GetDescendants() do
 		if item.ClassName == "Humanoid" then
 			humanoid = item
 		elseif item.ClassName == "Motor6D" then
 			table.insert(joints, item)
-		elseif item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
-			bodyParts[item] = true
-			bodyPartCount += 1
+			if jointsByName[item.Name] == nil then
+				jointsByName[item.Name] = item
+			end
+		elseif item:IsA("BasePart") then
+			if item.Parent == rig and item.Name == "HumanoidRootPart" then
+				rootPart = item
+				rigParts[item] = true
+			elseif item.Parent == rig and BODY_PART_SET[item.Name] then
+				bodyParts[item] = true
+				rigParts[item] = true
+				seenBodyNames[item.Name] = true
+				bodyPartCount += 1
+				if isMeshLikeBodyPart(item) then
+					meshLikeBodyParts += 1
+				end
+			else
+				table.insert(accessoryParts, item)
+			end
 		end
 	end
 
@@ -77,39 +171,128 @@ local function inspectRig(rig: Instance): { string }
 		table.insert(errors, "rig has no Humanoid (R15 rigs need one Humanoid)")
 	end
 
-	if bodyPartCount ~= REQUIRED_BODY_PARTS then
+	if rootPart == nil then
+		table.insert(errors, "rig has no HumanoidRootPart")
+	end
+
+	local missingParts = {}
+	for _, name in BODY_PART_NAMES do
+		if not seenBodyNames[name] then
+			table.insert(missingParts, name)
+		end
+	end
+	if bodyPartCount ~= REQUIRED_BODY_PARTS or #missingParts > 0 then
+		local detail = string.format(
+			"rig has %d body parts; R15 rule needs exactly %d (HumanoidRootPart does not count)",
+			bodyPartCount,
+			REQUIRED_BODY_PARTS
+		)
+		if #missingParts > 0 then
+			detail ..= " missing: " .. table.concat(missingParts, ", ")
+		end
+		table.insert(errors, detail)
+	end
+
+	if meshLikeBodyParts ~= REQUIRED_BODY_PARTS then
 		table.insert(
 			errors,
 			string.format(
-				"rig has %d body parts; R15 rule needs exactly %d (HumanoidRootPart does not count)",
-				bodyPartCount,
-				REQUIRED_BODY_PARTS
+				"rig body has %d mesh parts; R15 body parts must be Roblox mesh parts, not parts built by hand",
+				meshLikeBodyParts
 			)
 		)
 	end
 
-	if #joints < REQUIRED_BODY_PARTS - 1 then
+	if #joints ~= REQUIRED_JOINTS then
 		table.insert(
 			errors,
-			string.format(
-				"rig has %d Motor6D joints; needs at least %d to link %d body parts",
-				#joints,
-				REQUIRED_BODY_PARTS - 1,
-				REQUIRED_BODY_PARTS
-			)
+			string.format("rig has %d Motor6D joints; needs exactly %d canonical joints", #joints, REQUIRED_JOINTS)
 		)
 	end
+	local missingJoints = {}
+	for _, name in JOINT_NAMES do
+		if jointsByName[name] == nil then
+			table.insert(missingJoints, name)
+		end
+	end
+	if #missingJoints > 0 then
+		table.insert(errors, "rig is missing Motor6D joints: " .. table.concat(missingJoints, ", "))
+	end
 	for _, joint in joints do
+		if not JOINT_SET[joint.Name] then
+			table.insert(errors, string.format("rig has an unknown Motor6D joint: %s", joint.Name))
+		end
 		local part0 = joint.Part0
 		local part1 = joint.Part1
-		if part0 == nil or part1 == nil or not bodyParts[part0] or not bodyParts[part1] then
-			table.insert(errors, "rig has a Motor6D joint that does not link two body parts in this rig")
-			break
+		if part0 == nil or part1 == nil or not rigParts[part0] or not rigParts[part1] then
+			table.insert(errors, string.format("Motor6D joint %s does not link two parts in this rig", joint.Name))
+		end
+		local expected = JOINT_LINKS[joint.Name]
+		if expected ~= nil and part0 ~= nil and part1 ~= nil then
+			if part0.Name ~= expected[1] or part1.Name ~= expected[2] then
+				table.insert(
+					errors,
+					string.format(
+						"Motor6D joint %s links %s to %s; standard R15 links %s to %s",
+						joint.Name,
+						part0.Name,
+						part1.Name,
+						expected[1],
+						expected[2]
+					)
+				)
+			end
 		end
 	end
 
-	local head = rig:FindFirstChild("Head", true)
-	local torso = rig:FindFirstChild("UpperTorso", true) or rig:FindFirstChild("LowerTorso", true)
+	if #accessoryParts > MAX_ACCESSORY_PARTS then
+		table.insert(
+			errors,
+			string.format(
+				"rig has %d accessory parts; keep accessories to %d parts or fewer",
+				#accessoryParts,
+				MAX_ACCESSORY_PARTS
+			)
+		)
+	end
+	for _, item in accessoryParts do
+		if not isInsideAccessoriesFolder(item, rig) then
+			table.insert(
+				errors,
+				"rig has a part outside the 15 body parts and HumanoidRootPart; put accessories in the Accessories folder"
+			)
+			break
+		end
+	end
+	for _, item in accessoryParts do
+		if item.ClassName ~= "Part" then
+			table.insert(
+				errors,
+				string.format("accessory %s is a %s; accessories must be plain box Parts", item.Name, item.ClassName)
+			)
+		else
+			local shapeText = string.lower(tostring(item.Shape))
+			if string.find(shapeText, "block", 1, true) == nil then
+				table.insert(errors, string.format("accessory %s is not a box Block part", item.Name))
+			end
+			local size = item.Size
+			local smallest = math.min(size.X, size.Y, size.Z)
+			if smallest < MIN_ACCESSORY_SIZE - 1e-9 then
+				table.insert(
+					errors,
+					string.format(
+						"accessory %s is %.2f studs on its smallest axis; keep parts at %.1f studs or more",
+						item.Name,
+						smallest,
+						MIN_ACCESSORY_SIZE
+					)
+				)
+			end
+		end
+	end
+
+	local head = rig:FindFirstChild("Head")
+	local torso = rig:FindFirstChild("UpperTorso") or rig:FindFirstChild("LowerTorso")
 	if head == nil or not head:IsA("BasePart") then
 		table.insert(errors, "rig has no Head part for the facing test")
 	elseif torso == nil or not torso:IsA("BasePart") then
@@ -117,20 +300,27 @@ local function inspectRig(rig: Instance): { string }
 	else
 		local headLook = head.CFrame.LookVector
 		local torsoLook = torso.CFrame.LookVector
-		local dot = headLook.X * torsoLook.X + headLook.Y * torsoLook.Y + headLook.Z * torsoLook.Z
-		if dot < FACING_DOT_MIN then
+		facingDot = headLook.X * torsoLook.X + headLook.Y * torsoLook.Y + headLook.Z * torsoLook.Z
+		if facingDot < FACING_DOT_MIN then
 			table.insert(
 				errors,
 				string.format(
 					"Head faces away from the torso: facing dot is %.3f, needs %.2f or more",
-					dot,
+					facingDot,
 					FACING_DOT_MIN
 				)
 			)
 		end
 	end
 
-	return errors
+	return {
+		errors = errors,
+		bodyPartCount = bodyPartCount,
+		meshLikeBodyParts = meshLikeBodyParts,
+		jointCount = #joints,
+		facingDot = facingDot,
+		accessoryCount = #accessoryParts,
+	}
 end
 
 local function makeFakeRig(options: { [string]: any }): Instance
@@ -144,29 +334,42 @@ local function makeFakeRig(options: { [string]: any }): Instance
 	end
 
 	local parts: { [string]: Instance } = {}
-	local names = {}
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.CFrame = CFrame.new()
+	root.Parent = rig
+	parts.HumanoidRootPart = root
+
 	for _, name in BODY_PART_NAMES do
 		if options.missingPart ~= name then
-			table.insert(names, name)
-			local part = Instance.new("Part")
+			local part = Instance.new(if options.partBody then "Part" else "MeshPart")
 			part.Name = name
 			part.CFrame = CFrame.new()
+			part.Size = Vector3.new(1, 1, 1)
 			part.Parent = rig
+			if not options.partBody then
+				part.MeshId = "rbxassetid://532219996"
+			end
 			parts[name] = part
 		end
 	end
 
 	if options.headTurned and parts.Head then
-		parts.Head.CFrame = CFrame.lookAt(Vector3.new(0, 0, 0), Vector3.new(0, 0, 1))
+		parts.Head.CFrame = CFrame.new(Vector3.new(0, 0, 0)) * CFrame.Angles(0, math.pi, 0)
 	end
 
 	if not options.noJoints then
-		for index = 2, #names do
-			local joint = Instance.new("Motor6D")
-			joint.Name = "Joint" .. tostring(index)
-			joint.Part0 = parts[names[index - 1]]
-			joint.Part1 = parts[names[index]]
-			joint.Parent = rig
+		for _, name in JOINT_NAMES do
+			local links = JOINT_LINKS[name]
+			local part0 = parts[links[1]]
+			local part1 = parts[links[2]]
+			if part0 ~= nil and part1 ~= nil then
+				local joint = Instance.new("Motor6D")
+				joint.Name = name
+				joint.Part0 = part0
+				joint.Part1 = part1
+				joint.Parent = rig
+			end
 		end
 	end
 
@@ -196,38 +399,44 @@ check("place deserializes for the rig scan (protects: the rig scan sees real ins
 
 -- Self-tests: a fake good rig passes and each bad rig fails for its own reason.
 local goodRig = makeFakeRig({})
-local goodErrors = inspectRig(goodRig)
+local goodReport = inspectRig(goodRig)
 check(
 	"a correct fake R15 rig passes (protects: valid rigs are not blocked)",
-	#goodErrors == 0,
-	string.format("%d problems", #goodErrors)
+	#goodReport.errors == 0,
+	string.format("%d problems", #goodReport.errors)
 )
 
 local noHumanoid = inspectRig(makeFakeRig({ missingHumanoid = true }))
 check(
 	"a rig with no Humanoid fails (protects: R15 rigs always have a Humanoid)",
-	hasError(noHumanoid, "no Humanoid")
+	hasError(noHumanoid.errors, "no Humanoid")
 )
 
 local shortRig = inspectRig(makeFakeRig({ missingPart = "LowerTorso" }))
 check(
 	"a rig with 14 body parts fails (protects: the 15-part R15 rule)",
-	hasError(shortRig, "body parts; R15 rule needs exactly 15")
+	hasError(shortRig.errors, "body parts; R15 rule needs exactly 15")
+)
+
+local handBuiltBody = inspectRig(makeFakeRig({ partBody = true }))
+check(
+	"a body built from plain parts fails (protects: the body is Roblox's mesh R15 rig)",
+	hasError(handBuiltBody.errors, "must be Roblox mesh parts")
 )
 
 local noJoints = inspectRig(makeFakeRig({ noJoints = true }))
 check(
 	"a rig with no Motor6D joints fails (protects: R15 limbs are joined by Motor6D)",
-	hasError(noJoints, "Motor6D joints")
+	hasError(noJoints.errors, "Motor6D joints")
 )
 
 local turnedHead = inspectRig(makeFakeRig({ headTurned = true }))
 check(
 	"a rig with the Head turned away from the torso fails (protects: the facing test)",
-	hasError(turnedHead, "Head faces away from the torso")
+	hasError(turnedHead.errors, "Head faces away from the torso")
 )
 
--- Place scan: every custom rig in the built place must pass the same check.
+-- Place scan: every rig model in the built place must pass the same check.
 local rigs = {}
 for _, item in game:GetDescendants() do
 	if item.ClassName == "Model" and item:FindFirstChildOfClass("Humanoid") then
@@ -235,22 +444,38 @@ for _, item in game:GetDescendants() do
 	end
 end
 local failedRigs = {}
+local rigSummaries = {}
 for _, rig in rigs do
-	local errors = inspectRig(rig)
-	if #errors > 0 then
-		table.insert(failedRigs, string.format("%s: %s", rig.Name, table.concat(errors, "; ")))
+	local report = inspectRig(rig)
+	if #report.errors > 0 then
+		table.insert(failedRigs, string.format("%s: %s", rig.Name, table.concat(report.errors, "; ")))
+	else
+		table.insert(
+			rigSummaries,
+			string.format(
+				"%s: %d body parts, %d Motor6D joints, facing dot %.3f, %d accessory parts",
+				rig.Name,
+				report.bodyPartCount,
+				report.jointCount,
+				report.facingDot,
+				report.accessoryCount
+			)
+		)
 	end
 end
+local rigWord = if #rigs == 1 then "rig" else "rigs"
+check(
+	"the built place has at least one R15 rig (protects: the gate actually sees a real rig)",
+	#rigs >= 1,
+	string.format("%d %s found", #rigs, rigWord)
+)
+local summary = if #failedRigs > 0
+	then table.concat(failedRigs, " | ")
+	else string.format("%d %s: %s", #rigs, rigWord, table.concat(rigSummaries, " | "))
 check(
 	"every custom rig in the built place passes the R15 facing gate (protects: no bad rig ships)",
-	#failedRigs == 0,
-	string.format("%d rigs found today%s", #rigs, if #failedRigs > 0 then "; " .. table.concat(failedRigs, " | ") else "")
+	#failedRigs == 0 and #rigs >= 1,
+	summary
 )
-
-if #failedRigs > 0 then
-	for _, line in failedRigs do
-		print("  bad rig  " .. line)
-	end
-end
 
 print(string.format("PASS: %d rig checks", checks))

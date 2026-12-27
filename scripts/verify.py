@@ -23,7 +23,8 @@ BUILD = ROOT / "build" / "game.rbxl"
 BINARY_MAGIC = b"<roblox!\x89\xff\r\n\x1a\n"
 TOOLS = ("selene", "lune", "rojo")
 REQUIRED_FILES = [
-    "AGENTS.md", "README.md", "docs/CONFIG.md", "docs/HOW_TO_CHANGE.md",
+    "AGENTS.md", "README.md", "docs/CONFIG.md", "docs/HOW_TO_CHANGE.md", "docs/CHARACTERS.md",
+    "assets/ExampleR15.rbxm",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
     "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
@@ -117,7 +118,7 @@ def main() -> int:
     code = run(
         [tools["lune"], "run", "tests/rig.spec.luau"],
         "R15 rig facing checks",
-        "the R15 rule: Humanoid, 15 body parts, Motor6D joints and Head facing the same way as the torso",
+        "the R15 rule: Humanoid, 15 mesh body parts, 15 Motor6D joints, Head facing the torso and box accessories in a folder",
     )
     if code != 0:
         return code
