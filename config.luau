@@ -11,8 +11,8 @@ you trust a feel or balance claim.
 ]]
 
 local config = {
-	-- Game version. This build is 0.9.0 and stays unpublished until 1.0.0.
-	version = "0.9.0",
+	-- Game version. This build is 0.10.0 and stays unpublished until 1.0.0.
+	version = "0.10.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -103,11 +103,60 @@ local config = {
 	--   name            = plain-text manhwa title shown in docs and reports
 	--   color           = body colour of the standard R15 unit rig (rgb)
 	--   incomePerSecond = coins per second one unit of this variant pays
+	--   accessories     = look built only from box-part accessories. Every entry:
+	--     name    = part name, unique inside the variant (never a standard R15 body part)
+	--     weldTo  = standard R15 body part the accessory welds to (WeldConstraint)
+	--     size    = { x, y, z } in studs, 0.5 or more on every axis
+	--     offset  = { x, y, z } studs from the weldTo part centre (rig faces -Z, +Y is up)
+	--     color   = rgb colour of the accessory
+	-- A variant keeps 1 to 10 accessories. The body stays Roblox's standard R15
+	-- body: no body part is added, resized or replaced. See docs/HATCH.md.
 	-- A deposited pack from zone N hatches variant ((N - 1) % #units) + 1.
 	units = {
-		{ id = "shadow", name = "Solo Leveling", color = { r = 90, g = 40, b = 160 }, incomePerSecond = 2 },
-		{ id = "noble", name = "Noblesse", color = { r = 128, g = 18, b = 30 }, incomePerSecond = 4 },
-		{ id = "tower", name = "Tower of God", color = { r = 0, g = 70, b = 60 }, incomePerSecond = 7 },
+		{
+			id = "shadow",
+			name = "Solo Leveling",
+			color = { r = 90, g = 40, b = 160 },
+			incomePerSecond = 2,
+			-- Hooded hunter: dark swept hair, long violet cape with bright lapels, gold-buckled belt.
+			accessories = {
+				{ name = "HairTop", weldTo = "Head", size = { x = 2.2, y = 0.6, z = 1.2 }, offset = { x = 0, y = 0.65, z = 0.05 }, color = { r = 34, g = 18, b = 60 } },
+				{ name = "HairFringe", weldTo = "Head", size = { x = 1.9, y = 0.5, z = 0.5 }, offset = { x = 0, y = 0.25, z = -0.62 }, color = { r = 34, g = 18, b = 60 } },
+				{ name = "Cape", weldTo = "UpperTorso", size = { x = 2.2, y = 2.6, z = 0.5 }, offset = { x = 0, y = -0.7, z = 0.68 }, color = { r = 52, g = 24, b = 96 } },
+				{ name = "CoatLeft", weldTo = "UpperTorso", size = { x = 0.6, y = 1.5, z = 0.5 }, offset = { x = -0.6, y = 0, z = -0.6 }, color = { r = 122, g = 66, b = 200 } },
+				{ name = "CoatRight", weldTo = "UpperTorso", size = { x = 0.6, y = 1.5, z = 0.5 }, offset = { x = 0.6, y = 0, z = -0.6 }, color = { r = 122, g = 66, b = 200 } },
+				{ name = "Belt", weldTo = "LowerTorso", size = { x = 2.1, y = 0.5, z = 1.1 }, offset = { x = 0, y = 0.05, z = 0 }, color = { r = 28, g = 14, b = 48 } },
+				{ name = "Buckle", weldTo = "LowerTorso", size = { x = 0.6, y = 0.5, z = 0.5 }, offset = { x = 0, y = 0.05, z = -0.65 }, color = { r = 255, g = 214, b = 64 } },
+			},
+		},
+		{
+			id = "noble",
+			name = "Noblesse",
+			color = { r = 128, g = 18, b = 30 },
+			incomePerSecond = 4,
+			-- Noble lord: gold crown, dark crimson shoulder mantle with long coat tail, gold brooch.
+			accessories = {
+				{ name = "CrownBand", weldTo = "Head", size = { x = 1.6, y = 0.5, z = 1.4 }, offset = { x = 0, y = 0.72, z = 0 }, color = { r = 240, g = 196, b = 84 } },
+				{ name = "CrownSpikeLeft", weldTo = "Head", size = { x = 0.5, y = 0.6, z = 0.5 }, offset = { x = -0.5, y = 1.15, z = 0 }, color = { r = 240, g = 196, b = 84 } },
+				{ name = "CrownSpikeRight", weldTo = "Head", size = { x = 0.5, y = 0.6, z = 0.5 }, offset = { x = 0.5, y = 1.15, z = 0 }, color = { r = 240, g = 196, b = 84 } },
+				{ name = "Mantle", weldTo = "UpperTorso", size = { x = 2.6, y = 0.7, z = 1.4 }, offset = { x = 0, y = 0.65, z = 0 }, color = { r = 84, g = 10, b = 20 } },
+				{ name = "CoatTail", weldTo = "LowerTorso", size = { x = 2.2, y = 1.6, z = 0.5 }, offset = { x = 0, y = -0.65, z = 0.45 }, color = { r = 84, g = 10, b = 20 } },
+				{ name = "Brooch", weldTo = "UpperTorso", size = { x = 0.7, y = 0.7, z = 0.5 }, offset = { x = 0, y = 0.15, z = -0.62 }, color = { r = 255, g = 222, b = 110 } },
+			},
+		},
+		{
+			id = "tower",
+			name = "Tower of God",
+			color = { r = 0, g = 70, b = 60 },
+			incomePerSecond = 7,
+			-- Tower climber: pale teal headband, bright teal chest plate, silver sword on the back.
+			accessories = {
+				{ name = "Headband", weldTo = "Head", size = { x = 2.1, y = 0.5, z = 1.1 }, offset = { x = 0, y = 0.35, z = 0 }, color = { r = 120, g = 225, b = 200 } },
+				{ name = "ChestPlate", weldTo = "UpperTorso", size = { x = 2.1, y = 1.2, z = 0.5 }, offset = { x = 0, y = 0.05, z = -0.68 }, color = { r = 24, g = 140, b = 118 } },
+				{ name = "Blade", weldTo = "UpperTorso", size = { x = 0.6, y = 2.0, z = 0.5 }, offset = { x = 0.55, y = -0.1, z = 0.78 }, color = { r = 205, g = 215, b = 225 } },
+				{ name = "Hilt", weldTo = "UpperTorso", size = { x = 0.6, y = 0.5, z = 0.5 }, offset = { x = 0.55, y = 1.0, z = 0.78 }, color = { r = 24, g = 30, b = 40 } },
+			},
+		},
 	},
 	-- hatchMaxRigsPerPlot: walking rigs allowed on one plot. Extra units still pay
 	-- their incomePerSecond but get no rig.
@@ -393,6 +442,13 @@ for _, pack in config.packs do
 end
 table.freeze(config.packs)
 for _, unit in config.units do
+	for _, accessory in unit.accessories do
+		table.freeze(accessory.size)
+		table.freeze(accessory.offset)
+		table.freeze(accessory.color)
+		table.freeze(accessory)
+	end
+	table.freeze(unit.accessories)
 	table.freeze(unit.color)
 	table.freeze(unit)
 end
