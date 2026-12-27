@@ -1,0 +1,19 @@
+Triangle count
+==============
+
+Built character (Blender file, before export): 6537 triangles
+  plain body (R15 blocky):          1514
+  shirt:                              68
+  trousers:                          725
+  boots + soles:                     582
+  belt + buckle:                      96
+  jacket + hood + sleeves:          1058
+  forearm wraps:                     928
+  hair (scalp + 58 locks):          1566
+
+Exported for Roblox: 5000 triangles, 89 meshes, largest 416 triangles
+  Export budget: 5000 (blocky limit)
+  Reducer took away 1537 triangles (24 %): 748 never seen + 789 seen.
+  Export warning: 14 % of what one sees is gone; soft shapes can get lumpy.
+
+FBX read-back check: every piece in its place, every triangle there.
