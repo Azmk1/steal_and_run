@@ -42,9 +42,24 @@ Headless cannot show how bright an effect reads, whether it hides the guardian, 
 4. Get caught: the red burst reads; the ghost pack on the nest is still visible.
 5. Deposit: gold reads on your plot; the coin and income labels stay readable.
 6. Rebirth: the milestone effect reads; nothing covers the HUD.
-7. Watch the lane and sky: no effect fills the screen; no moment flashes more than twice.
-8. Frame cost: on a low-end Android (2 to 4 GB), run 3 chases with 2 or 3 effects at once. Note any drop you can feel; read baseline, active and recovered frame time in MicroProfiler. No measured phone frame times exist in the vault yet; record real ones.
-9. Write pass or fail for each step and look at a frame strip. Record what you saw.
+7. Hatch: the gold rip at 7.4 s and the gold burst at 8 s read on the plot pad; the unit, timer label and HUD stay visible.
+8. Watch the lane and sky: no effect fills the screen; no moment flashes more than twice.
+9. Frame cost: on a low-end Android (2 to 4 GB), run 3 chases with 2 or 3 effects at once. Note any drop you can feel; read baseline, active and recovered frame time in MicroProfiler. No measured phone frame times exist in the vault yet; record real ones.
+10. Write pass or fail for each step and look at a frame strip. Record what you saw.
+### Hatch cues (0.9.0)
+
+Two more short moments reuse the existing palette (gold only, no new asset ids)
+and the budgets of the pack_take and deposit rows:
+
+| Moment | What it looks like | Length | Where it sits | Budget |
+| --- | --- | --- | --- | --- |
+| `hatchRip` | small gold core pulse and 4 gold shards as the pack parts spread | 0.4 s | at the plot pad, on the pack | 5 parts, 1 emitter, 8 particles, 0 lights |
+| `hatchBurst` | gold ring expands, core pulse, 3 gold shards | 0.45 s | at the plot pad, where the unit appears | 8 parts, 1 emitter, 14 particles, 0 lights |
+
+Both tween and destroy their folder when done. The matching sound cues are
+existing moments: `hatchRipSound = "packTake"`, `hatchBurstSound = "deposit"`.
+See `docs/HATCH.md`.
+
 ## 8. Checklist: a new effect
 - Name the moment and the one thing the player must know.
 - Fill one table row: layers in order, parts, emitters, particles, lights, duration, flashes, size_studs, distance_studs, texture_size_px, colours.

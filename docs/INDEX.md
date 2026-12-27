@@ -28,10 +28,12 @@ missing, or a pack colour is under 4.5:1 on navy.
 same DataStore record as coins, items, rebirths, upgrades, plot index and sound
 settings.
 
-- **Save version 2** adds `foundPacks`. `SAVE_VERSION` in `PlayerData.luau` is 2.
+- **Save version 2** added `foundPacks`. Save version 3 (the current
+  `SAVE_VERSION` in `PlayerData.luau`, from the hatch stage) adds `units` and
+  keeps `foundPacks` unchanged.
 - **Old saves:** a version 1 save has no `foundPacks` field. It loads with an
-  empty found list (`{}`), nothing is lost, and the next save writes the record
-  as version 2 with `foundPacks`.
+  empty found list (`{}`) and no units, nothing is lost, and the next save
+  writes the record as version 3 with `foundPacks` and `units`.
 - **Normalize rule:** `Rules.normalizeFoundPacks(config, raw)` drops unknown
   ids, removes duplicates and returns the list in `config.packs` order, so the
   saved and shown order never depends on the order of the save. A wrong type or
@@ -102,7 +104,7 @@ python scripts/verify.py
 contrast, the normalize rule (unknown ids, duplicates, stable order, old
 saves), one mark per take and no pack counted twice, every pack shown across
 pages with unfound packs never named, no dead INDEX button, sizes and contrast
-inside 812 x 375, save version 2 and the per-player send, and that found packs
+inside 812 x 375, save version 3 and the per-player send, and that found packs
 survive rebirth.
 
 ## What only a phone can confirm
