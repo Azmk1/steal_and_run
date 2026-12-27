@@ -40,6 +40,12 @@ WorldPlan.GUARDIAN_RING_HEIGHT = 0.5
 WorldPlan.PACK_VISIBLE_DISTANCE = 60
 WorldPlan.PACK_MIN_PIXELS_AT_60 = 24
 WorldPlan.PACK_MAX_NEON_PARTS = 1
+WorldPlan.R15_GUARDIAN_ZONE = 1
+
+-- Zone 1 uses the R15 rig from ServerStorage.GuardianR15; other zones stay box parts.
+function WorldPlan.usesR15Guardian(zoneIndex: number): boolean
+	return zoneIndex == WorldPlan.R15_GUARDIAN_ZONE
+end
 
 local COLORS = {
 	WHITE = rgb(255, 255, 255),
@@ -600,7 +606,9 @@ function WorldPlan.build(config)
 		local homes = guardianHomes(config, zoneIndex)
 		for guardianIndex, home in homes do
 			table.insert(props, ringProp(config, zoneIndex, guardianIndex, home))
-			table.insert(props, guardianProp(config, zoneIndex, guardianIndex, home))
+			if not WorldPlan.usesR15Guardian(zoneIndex) then
+				table.insert(props, guardianProp(config, zoneIndex, guardianIndex, home))
+			end
 		end
 
 		zones[zoneIndex] = {
