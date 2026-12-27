@@ -38,10 +38,13 @@ The hatch is server-side only. The client adds one readout, `UNITS n/6`.
 
 Three variants live in `config.units`. Names are plain-text manhwa titles
 only: no cover art, no character likeness, no logos. Each unit is Roblox's
-standard R15 body (cloned from `ServerStorage.GuardianR15`) with the same box
-accessories; only the 15 body parts and the two shoulder pads are tinted to the
-variant colour. The R15 facing gate (`tests/rig.spec.luau`) still covers the
-template, and `tests/hatch.spec.luau` runs the same R15 rules per variant.
+standard R15 body (cloned from `ServerStorage.GuardianR15`) tinted to the
+variant colour, plus the variant's own box-part accessories from
+`config.units[i].accessories` (applied by `src/shared/UnitLook.luau`). No body
+part is added, resized or replaced, and the guardian accessories in the
+template are removed at spawn. The R15 facing gate (`tests/rig.spec.luau`)
+still covers the template, and `tests/hatch.spec.luau` and
+`tests/units.spec.luau` run the R15 rules per variant.
 
 | id | name | colour (rgb) | income per second |
 | --- | --- | --- | --- |
@@ -57,6 +60,48 @@ higher risk. `Rules.unitVariantForZone` holds that rule.
 Colours must stay visible on every plot floor colour and distinct from each
 other: `tests/hatch.spec.luau` checks at least 3:1 against all four plot floor
 colours and a colour distance of 90 or more between variants.
+
+## Unit looks (accessories only)
+
+A unit looks like its character at a glance from the default camera because
+the whole 15-part R15 body takes the variant colour, and each variant adds a
+few box-part accessories for silhouette. Every accessory lives in
+`config.units[i].accessories` and is built by `UnitLook.apply`: one plain `Part`
+(`Shape = Block`, `SmoothPlastic`, `Transparency = 0`), placed at the weld
+part's position plus `offset`, put in the rig's `Accessories` folder and held by
+a `WeldConstraint` (`Part0` = body part, `Part1` = accessory). Nothing is
+hardcoded in `Hatch.luau`.
+
+Each accessory entry has: `name` (unique in the variant, never an R15 body part
+name), `weldTo` (one of the 15 R15 body parts), `size` (`x, y, z` studs, at
+least 0.5 on every axis), `offset` (`x, y, z` studs from the weld part centre;
+the rig faces `-Z`, `+Y` is up, `-X` is the rig's left) and `color` (rgb).
+
+| Variant | Body colour | Headgear or hair | Torso piece | Small detail | Parts |
+| --- | --- | --- | --- | --- | --- |
+| `shadow` | rgb(90, 40, 160) | `HairTop`, `HairFringe` on `Head` (dark violet) | `Cape` on `UpperTorso` (deep purple) plus bright `CoatLeft` / `CoatRight` lapels | `Belt` and gold `Buckle` on `LowerTorso` | 7 |
+| `noble` | rgb(128, 18, 30) | gold `CrownBand` with `CrownSpikeLeft` / `CrownSpikeRight` on `Head` | dark crimson `Mantle` on `UpperTorso` plus `CoatTail` on `LowerTorso` | gold `Brooch` on `UpperTorso` | 6 |
+| `tower` | rgb(0, 70, 60) | pale teal `Headband` on `Head` | bright teal `ChestPlate` on `UpperTorso` | silver `Blade` with dark `Hilt` on the back (`UpperTorso`) | 4 |
+
+Limits (checked by `Rules.validateConfig` and `tests/units.spec.luau`):
+
+- 1 to 10 accessories per variant; the rig gate allows 10 accessory Parts max.
+- Every accessory is at least 0.5 studs on every axis and welds to one of the
+  15 R15 body parts.
+- An accessory name must not be a standard R15 body part name and must be
+  unique inside the variant.
+- The 15 body parts stay the Roblox R15 mesh body: same size, same position,
+  same joints. Only their colour changes.
+- A look needs hair or headgear (`Head`, `offset.y` 0.3 or more), a torso piece
+  (`UpperTorso` or `LowerTorso`, longest side 1.5 or more) and one small detail
+  (longest side 0.75 or less).
+- Accessories are destroyed with the unit model on leave, release, rebirth
+  cleanup and over-cap cleanup (`Hatch.clearPlot` calls `model:Destroy()`), so
+  nothing leaks: the spec runs 20 spawn/despawn cycles and checks the part
+  count returns to 0.
+
+Walk behaviour is unchanged: a new unit stands up over `hatchUnitStandSeconds`,
+then walks in throttled steps inside the owner's plot only.
 
 ## Every hatch number (defaults and safe range)
 
@@ -192,18 +237,45 @@ that cue, the sound controller logs once and nothing errors.
    `hatchTime == 8`, so update that default check only if 8 is no longer the
    intended default.
 
+## How to restyle one unit
+
+1. Open `config.luau` and find the variant in `config.units` (for example
+   `id = "shadow"`). Its look is the `accessories` list right under it.
+2. Edit an entry or add a new one:
+   `{ name = "Scarf", weldTo = "UpperTorso", size = { x = 1.8, y = 0.5, z = 0.5 }, offset = { x = 0, y = 0.5, z = -0.6 }, color = { r = 220, g = 60, b = 90 } }`.
+3. Keep 1 to 10 accessories, every side 0.5 studs or more, `weldTo` one of the
+   15 R15 body parts, and the name unique and not an R15 body part name.
+4. Keep at least one hair or headgear part, one torso piece and one small
+   detail, so `tests/units.spec.luau` finds all three roles.
+5. Snap to the 0.5 stud grid where you can: R15 bodies and limbs are whole or
+   half studs, so accessories sit cleanly and are less likely to clip in the
+   walk. The rig faces `-Z`; the front of the torso is `z = -0.5` and the back
+   is `z = +0.5`.
+6. Change `color` on the variant only if you also keep 3:1 contrast against
+   every plot floor and 90 RGB distance from the other variants.
+7. Run `python scripts/verify.py`. The `unit looks checks` step builds all
+   three rigs and checks welds, sizes, colours and the 20-cycle leak count.
+8. Open `build/game.rbxl` in Studio (or test on a phone) to check the look at
+   the default camera distance and that nothing clips while the unit walks.
+
 ## How to add a unit variant
 
-1. Add one row to `config.units` in `config.luau`:
-   `{ id = "new_id", name = "Plain Text Title", color = { r = 20, g = 80, b = 140 }, incomePerSecond = 5 }`.
-   Use a unique, stable `id`: it is the saved key, so never rename it later
-   without a save migration. Keep the name plain text only; no cover art.
-2. Pick a colour that is at least 3:1 against every plot floor colour and at
-   least 90 RGB distance from the other unit colours; the hatch spec enforces
-   both.
+1. Add one row to `config.units` in `config.luau`: a unique stable `id`, a
+   plain-text `name`, a `color`, an `incomePerSecond`, and an `accessories`
+   list of 1 to 10 entries (`name`, `weldTo`, `size`, `offset`, `color`). Copy
+   an existing variant's list as the starting point, then change the names,
+   colours and offsets so the new look is its own character. Use a unique,
+   stable `id`: it is the saved key, so never rename it later without a save
+   migration. Keep the name plain text only; no cover art or likeness.
+2. Pick a body colour that is at least 3:1 against every plot floor colour and
+   at least 90 RGB distance from the other unit colours; the hatch spec enforces
+   both. Give the accessories a different set of names and colours and a
+   different silhouette from the other variants; the units spec enforces it.
 3. Zone-to-variant mapping is `((zone - 1) % #units) + 1`, so adding a fourth
-   variant changes which variant each zone hatches. Check `docs/HATCH.md` and
-   the zone mapping check in `tests/hatch.spec.luau`.
+   variant changes which variant each zone hatches. Check `docs/HATCH.md`, the
+   variant table in `tests/hatch.spec.luau` (zone 1 shadow, zone 2 noble, zone 3
+   tower) and the `#config.units == 3` checks in `tests/hatch.spec.luau` and
+   `tests/units.spec.luau`.
 4. Run `python scripts/verify.py`. The R15 facing check runs once per variant
    from `assets/GuardianR15.rbxm`; no new rig asset is needed.
 
@@ -225,11 +297,22 @@ and respawn, throttled walking and in-plot targets, the R15 facing rules for
 every variant, sound/VFX cue skipping, the HUD `UNITS n/6` readout, units kept
 through rebirth, and config validation.
 
+`tests/units.spec.luau` checks: every variant has 1 to 10 accessories with a
+weld target, size 0.5+ studs, offset and colour, plus hair or headgear, a torso
+piece and one small detail; every built rig is R15 (`RigType = R15`, never R6),
+15 mesh body parts, 15 `Motor6D` joints and no extra body part; every accessory
+is a box `Part` in `Accessories` welded with `WeldConstraint` to its configured
+body part at the configured offset and colour, `Transparency = 0`; no body part
+is resized, moved or replaced; the three variants differ in body colour,
+accessory names, accessory colours and silhouette; 20 spawn/despawn cycles keep
+the same part count and leave 0 parts; `Hatch` hardcodes no accessory; and
+config validation rejects bad accessories.
+
 ## What only a phone can confirm
 
 Headless checks prove numbers, timings, ledger counts, save shapes and rig
 structure, not the look or the feel. On a real phone, with the place saved
-version at 0.9.0, confirm in order:
+version at 0.10.0, confirm in order:
 
 1. Deposit a pack on your own plot: the pack sits on the pad, the timer label
    counts `HATCH 8` down to `HATCH 1`, and the ring lights up part by part.
@@ -247,3 +330,10 @@ version at 0.9.0, confirm in order:
    plot. Respawn your character: the rig count does not double.
 8. The timer label and ring are readable against the plot floor in bright
    light, and the gold effects do not cover the HUD or the guardians.
+9. Unit looks: from the default camera distance the three variants read as
+   three different characters (shadow: dark hair, violet cape and gold buckle;
+   noble: gold crown, crimson mantle and gold brooch; tower: teal headband,
+   chest plate and back sword) and each reads as its own colour. Watch one of
+   each walk for 15 seconds: no accessory clips into the body or another limb
+   and none floats away from its limb. Check the three units still read at
+   thumbnail size on a phone screen.
