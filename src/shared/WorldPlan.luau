@@ -41,10 +41,15 @@ WorldPlan.PACK_VISIBLE_DISTANCE = 60
 WorldPlan.PACK_MIN_PIXELS_AT_60 = 24
 WorldPlan.PACK_MAX_NEON_PARTS = 1
 WorldPlan.R15_GUARDIAN_ZONE = 1
+WorldPlan.GUARDIAN_RIG_BY_ZONE = { "GuardianR15", "GuardianR15Zone2", "GuardianR15Zone3" }
 
--- Zone 1 uses the R15 rig from ServerStorage.GuardianR15; other zones stay box parts.
+-- Every zone uses its R15 guardian template from ServerStorage.
 function WorldPlan.usesR15Guardian(zoneIndex: number): boolean
-	return zoneIndex == WorldPlan.R15_GUARDIAN_ZONE
+	return WorldPlan.GUARDIAN_RIG_BY_ZONE[zoneIndex] ~= nil
+end
+
+function WorldPlan.guardianRigName(zoneIndex: number): string
+	return WorldPlan.GUARDIAN_RIG_BY_ZONE[zoneIndex] or WorldPlan.GUARDIAN_RIG_BY_ZONE[1]
 end
 
 local COLORS = {
@@ -552,35 +557,6 @@ local function packProp(config, zoneIndex: number, nestZ: number)
 	}
 end
 
-local function guardianProp(config, zoneIndex: number, guardianIndex: number, home)
-	local template = WorldPlan.guardianTemplate(config)
-	local parts = {}
-	for _, item in template.parts do
-		table.insert(parts, {
-			name = string.format("%s_%d_%d", item.name, zoneIndex, guardianIndex),
-			role = item.role,
-			size = item.size,
-			position = vec(home.x + item.offset.x, home.y + item.offset.y, home.z + item.offset.z),
-			offset = item.offset,
-			color = item.color,
-			material = item.material,
-			shape = item.shape,
-		})
-	end
-	return {
-		kind = "Guardian",
-		name = string.format("Guardian_%d_%d", zoneIndex, guardianIndex),
-		zoneIndex = zoneIndex,
-		guardianIndex = guardianIndex,
-		parts = parts,
-		checkers = {},
-		texts = {},
-		stateColors = template.stateColors,
-		height = template.height,
-		home = home,
-	}
-end
-
 function WorldPlan.promptAction(config): string
 	return "Take " .. config.itemName
 end
@@ -606,9 +582,6 @@ function WorldPlan.build(config)
 		local homes = guardianHomes(config, zoneIndex)
 		for guardianIndex, home in homes do
 			table.insert(props, ringProp(config, zoneIndex, guardianIndex, home))
-			if not WorldPlan.usesR15Guardian(zoneIndex) then
-				table.insert(props, guardianProp(config, zoneIndex, guardianIndex, home))
-			end
 		end
 
 		zones[zoneIndex] = {
