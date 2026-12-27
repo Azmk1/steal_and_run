@@ -105,4 +105,65 @@ check(
 	if #contentProblems == 0 then "7 clips" else table.concat(contentProblems, ", ")
 )
 
+-- Each guardian zone loads every role through GuardianAnimations with its zone
+-- parameter. If one zone's clip map or wiring is broken, this gate fails.
+local function makeTrackRuntime()
+	local runtime = {}
+	function runtime.findAnimator(humanoid)
+		return humanoid.Animator
+	end
+	function runtime.createAnimator(humanoid)
+		if humanoid.Animator ~= nil then
+			return humanoid.Animator
+		end
+		local animator = { Parent = humanoid, loaded = {} }
+		humanoid.Animator = animator
+		return animator
+	end
+	function runtime.newAnimation(clipId: string)
+		return { AnimationId = clipId }
+	end
+	function runtime.load(animator, animation)
+		local track = { animationId = animation.AnimationId, priorityNumber = nil, Looped = nil, IsPlaying = false }
+		table.insert(animator.loaded, track)
+		return track
+	end
+	function runtime.setPriority(track, priority: number)
+		track.priorityNumber = priority
+	end
+	function runtime.setLooped(track, looped: boolean)
+		track.Looped = looped
+	end
+	return runtime
+end
+
+local zoneMapProblems = {}
+for zoneIndex = 1, config.zoneCount do
+	local runtime = makeTrackRuntime()
+	local humanoid = { Name = "Humanoid", Animator = nil }
+	local controller = GuardianAnimations.new(zoneIndex, humanoid, config.guardianClips, runtime)
+	if controller.zoneIndex ~= zoneIndex then
+		table.insert(zoneMapProblems, string.format("zone %d controller zone index", zoneIndex))
+	end
+	for _, role in GuardianAnimations.ROLE_ORDER do
+		local track = controller:getTrack(role)
+		local meta = GuardianAnimations.CLIPS[role]
+		if track == nil
+			or track.animationId ~= config.guardianClips[role]
+			or track.priorityNumber ~= meta.priority
+			or track.Looped ~= meta.loop
+		then
+			table.insert(zoneMapProblems, string.format("zone %d role %s", zoneIndex, role))
+		end
+	end
+	if humanoid.Animator == nil or humanoid.Animator.Parent ~= humanoid then
+		table.insert(zoneMapProblems, string.format("zone %d Animator is not under Humanoid", zoneIndex))
+	end
+end
+check(
+	"every guardian zone loads all seven clips through the shared GuardianAnimations module",
+	#zoneMapProblems == 0,
+	if #zoneMapProblems == 0 then string.format("%d zones x 7 clips", config.zoneCount) else table.concat(zoneMapProblems, ", ")
+)
+
 print(string.format("PASS: %d animation table checks", checks))
