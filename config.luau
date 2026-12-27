@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.5.0 and stays unpublished until 1.0.0.
-	version = "0.5.0",
+	-- Game version. This build is 0.6.0 and stays unpublished until 1.0.0.
+	version = "0.6.0",
 
 	-- Plots and lane
 	plotCount = 7,
