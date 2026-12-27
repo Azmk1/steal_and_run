@@ -1,11 +1,11 @@
 --[[
 	World — builds the static world.
 
-	- One row of plots behind the red safe line.
-	- One straight lane of zones. Each zone has a nest and guardian homes.
-	- One spawn point.
-
-	Items and guardians are created by their own modules.
+	What: builds the base floor, red safe line, one spawn point, one row of
+	plots and one straight lane of zones, each with a nest and guardian homes.
+	Reads: config (plot, lane, zone, label and geometry settings).
+	Calls: Rules.validateConfig, Rules.plotWidth, Rules.plotCenter,
+	Rules.zoneBounds. Items and guardians are built by their own modules.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +31,7 @@ local function makeLabel(part: BasePart, text: string, height: number, width: nu
 	billboard.Name = "Label"
 	billboard.Size = UDim2.fromScale(width, 1)
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
-	billboard.MaxDistance = 400
+	billboard.MaxDistance = config.labelMaxDistance
 	billboard.Parent = part
 
 	local label = Instance.new("TextLabel")
@@ -42,7 +42,7 @@ local function makeLabel(part: BasePart, text: string, height: number, width: nu
 	label.TextScaled = true
 	label.Font = Enum.Font.GothamBold
 	label.TextColor3 = Color3.fromRGB(255, 255, 255)
-	label.TextStrokeTransparency = 0.25
+	label.TextStrokeTransparency = config.labelTextStrokeTransparency
 	label.Parent = billboard
 	return label
 end
@@ -79,15 +79,27 @@ function World.build()
 
 	local baseWidth = Rules.plotWidth(config)
 	local baseDepth = config.plotSize.z + config.plotGap
-	newPart("BaseFloor", Vector3.new(baseWidth, 1, baseDepth), Vector3.new(0, -0.5, -baseDepth / 2), Color3.fromRGB(238, 242, 248), folder)
-	local safeLine = newPart("SafeLine", Vector3.new(config.laneWidth, 0.2, 1), Vector3.new(0, 0.12, 0), Color3.fromRGB(220, 45, 45), folder)
-	makeLabel(safeLine, "SAFE LINE", 3, 8)
+	newPart(
+		"BaseFloor",
+		Vector3.new(baseWidth, config.baseFloorThickness, baseDepth),
+		Vector3.new(0, -config.baseFloorThickness / 2, -baseDepth / 2),
+		Color3.fromRGB(238, 242, 248),
+		folder
+	)
+	local safeLine = newPart(
+		"SafeLine",
+		Vector3.new(config.laneWidth, config.safeLineThickness, config.safeLineDepth),
+		Vector3.new(0, config.safeLineLift, 0),
+		Color3.fromRGB(220, 45, 45),
+		folder
+	)
+	makeLabel(safeLine, "SAFE LINE", config.safeLineLabelHeight, config.safeLineLabelWidth)
 
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Name = "BaseSpawn"
 	spawnLocation.Anchored = true
-	spawnLocation.Size = Vector3.new(8, 1, 8)
-	spawnLocation.Position = Vector3.new(0, 0.6, -config.plotSize.z / 2 - config.plotGap)
+	spawnLocation.Size = Vector3.new(config.spawnPlatformSize, config.spawnPlatformThickness, config.spawnPlatformSize)
+	spawnLocation.Position = Vector3.new(0, config.spawnPlatformLift, -config.plotSize.z / 2 - config.plotGap)
 	spawnLocation.Color = Color3.fromRGB(120, 190, 255)
 	spawnLocation.Material = Enum.Material.SmoothPlastic
 	spawnLocation.TopSurface = Enum.SurfaceType.Smooth
@@ -101,12 +113,12 @@ function World.build()
 		local x, z = Rules.plotCenter(config, index)
 		local floor = newPart(
 			"Plot" .. index,
-			Vector3.new(config.plotSize.x, 0.2, config.plotSize.z),
-			Vector3.new(x, 0.1, z),
+			Vector3.new(config.plotSize.x, config.plotThickness, config.plotSize.z),
+			Vector3.new(x, config.plotLift, z),
 			PLOT_COLORS[(index - 1) % #PLOT_COLORS + 1],
 			plotsFolder
 		)
-		local label = makeLabel(floor, "Plot " .. index .. " • Free", 5, 12)
+		local label = makeLabel(floor, "Plot " .. index .. " • Free", config.plotLabelHeight, config.plotLabelWidth)
 		plots[index] = { label = label }
 	end
 
@@ -115,28 +127,34 @@ function World.build()
 		local bounds = Rules.zoneBounds(config, index)
 		newPart(
 			"ZoneFloor" .. index,
-			Vector3.new(config.laneWidth, 1, bounds.length),
-			Vector3.new(0, -0.5, (bounds.startZ + bounds.endZ) / 2),
+			Vector3.new(config.laneWidth, config.baseFloorThickness, bounds.length),
+			Vector3.new(0, -config.baseFloorThickness / 2, (bounds.startZ + bounds.endZ) / 2),
 			ZONE_COLORS[(index - 1) % #ZONE_COLORS + 1],
 			laneFolder
 		)
-		local nest = newPart("Nest" .. index, Vector3.new(8, 0.2, 8), Vector3.new(0, 0.11, bounds.nestZ), Color3.fromRGB(120, 84, 58), laneFolder)
+		local nest = newPart(
+			"Nest" .. index,
+			Vector3.new(config.nestSize, config.nestThickness, config.nestSize),
+			Vector3.new(0, config.nestLift, bounds.nestZ),
+			Color3.fromRGB(120, 84, 58),
+			laneFolder
+		)
 		makeLabel(
 			nest,
 			string.format("%s • %s coins • %s/s", bounds.name, tostring(config.prices[index]), tostring(config.incomePerSecond[index])),
-			4,
-			12
+			config.nestLabelHeight,
+			config.nestLabelWidth
 		)
 
 		local guardianHomes = {}
 		for guardianIndex = 1, config.guardianCount do
-			local offsetX = (guardianIndex - (config.guardianCount + 1) / 2) * (config.guardianSize + 1)
+			local offsetX = (guardianIndex - (config.guardianCount + 1) / 2) * (config.guardianSize + config.guardianSpacing)
 			guardianHomes[guardianIndex] = Vector3.new(offsetX, config.guardianSize / 2, bounds.nestZ + config.guardianHomeOffset)
 		end
 
 		zones[index] = {
 			name = bounds.name,
-			nestPosition = Vector3.new(0, 0.21 + config.itemSize / 2, bounds.nestZ),
+			nestPosition = Vector3.new(0, config.nestTopY + config.itemSize / 2, bounds.nestZ),
 			guardianHomes = guardianHomes,
 		}
 	end

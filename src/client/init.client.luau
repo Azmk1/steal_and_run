@@ -1,8 +1,13 @@
 --[[
-	Client — a small HUD.
+	Client — a small phone-first HUD.
 
-	It reads player attributes set by the server and fires four requests:
-	ClaimPlot, ReleasePlot, DropItem and Rebirth. It never decides a reward.
+	What: shows coins, income, rebirths, plot, session clock and save status.
+	It also shows CLAIM PLOT / RELEASE PLOT, DROP ITEM and REBIRTH buttons.
+	It never decides a reward.
+	Reads: config (HUD layout, itemName, rebirthCost, sessionLength); player
+	attributes Coins, Income, Rebirths, Carrying, Plot, SessionLeft, SaveStatus;
+	ReplicatedStorage.Remotes events ClaimPlot, ReleasePlot, DropItem, Rebirth.
+	Calls: fires those four RemoteEvents to the server. No server modules.
 ]]
 
 local Players = game:GetService("Players")
@@ -27,7 +32,7 @@ local function makeLabel(name: string, position: UDim2, size: UDim2, text: strin
 	label.Position = position
 	label.Size = size
 	label.BackgroundColor3 = Color3.fromRGB(24, 28, 40)
-	label.BackgroundTransparency = 0.15
+	label.BackgroundTransparency = config.hudPanelTransparency
 	label.BorderSizePixel = 0
 	label.Text = text
 	label.Font = Enum.Font.GothamBold
@@ -36,7 +41,7 @@ local function makeLabel(name: string, position: UDim2, size: UDim2, text: strin
 	label.Parent = screenGui
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
+	corner.CornerRadius = UDim.new(0, config.hudPanelCorner)
 	corner.Parent = label
 	return label
 end
@@ -56,25 +61,59 @@ local function makeButton(name: string, position: UDim2, size: UDim2, text: stri
 	button.Parent = screenGui
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
+	corner.CornerRadius = UDim.new(0, config.hudButtonCorner)
 	corner.Parent = button
 	return button
 end
 
-local infoLabel = makeLabel("Info", UDim2.fromOffset(12, 12), UDim2.new(0.68, -24, 0, 48), "Loading...")
-local saveLabel = makeLabel("SaveStatus", UDim2.new(0.68, 12, 0, 12), UDim2.new(0.32, -24, 0, 48), "Save: ...")
-local hintLabel = makeLabel("Hint", UDim2.new(0.5, -180, 1, -196), UDim2.fromOffset(360, 36), "")
+local edge = config.hudEdgeInset
+local infoLabel = makeLabel(
+	"Info",
+	UDim2.fromOffset(edge, edge),
+	UDim2.new(config.hudInfoWidthFraction, -edge * 2, 0, config.hudTopHeight),
+	"Loading..."
+)
+local saveLabel = makeLabel(
+	"SaveStatus",
+	UDim2.new(config.hudInfoWidthFraction, edge, 0, edge),
+	UDim2.new(config.hudSaveWidthFraction, -edge * 2, 0, config.hudTopHeight),
+	"Save: ..."
+)
+local hintLabel = makeLabel(
+	"Hint",
+	UDim2.new(config.hudCenter, -config.hudHintWidth / 2, 1, -config.hudHintBottomOffset),
+	UDim2.fromOffset(config.hudHintWidth, config.hudHintHeight),
+	""
+)
 hintLabel.TextWrapped = true
 
-local swapButton = makeButton("SwapPlot", UDim2.new(0.5, -180, 1, -72), UDim2.fromOffset(170, 52), "CLAIM PLOT", Color3.fromRGB(54, 120, 210))
-local rebirthButton = makeButton("Rebirth", UDim2.new(0.5, 10, 1, -72), UDim2.fromOffset(170, 52), "REBIRTH", Color3.fromRGB(150, 80, 210))
-local dropButton = makeButton("Drop", UDim2.new(0.5, -90, 1, -136), UDim2.fromOffset(180, 52), "DROP ITEM", Color3.fromRGB(214, 52, 52))
+local swapButton = makeButton(
+	"SwapPlot",
+	UDim2.new(config.hudCenter, -config.hudButtonWidth - config.hudButtonGap / 2, 1, -config.hudButtonBottomOffset),
+	UDim2.fromOffset(config.hudButtonWidth, config.hudButtonHeight),
+	"CLAIM PLOT",
+	Color3.fromRGB(54, 120, 210)
+)
+local rebirthButton = makeButton(
+	"Rebirth",
+	UDim2.new(config.hudCenter, config.hudButtonGap / 2, 1, -config.hudButtonBottomOffset),
+	UDim2.fromOffset(config.hudButtonWidth, config.hudButtonHeight),
+	"REBIRTH",
+	Color3.fromRGB(150, 80, 210)
+)
+local dropButton = makeButton(
+	"Drop",
+	UDim2.new(config.hudCenter, -config.hudDropWidth / 2, 1, -config.hudDropBottomOffset),
+	UDim2.fromOffset(config.hudDropWidth, config.hudButtonHeight),
+	"DROP ITEM",
+	Color3.fromRGB(214, 52, 52)
+)
 
 local function formatNumber(value: number): string
 	if value % 1 == 0 then
 		return string.format("%d", value)
 	end
-	return string.format("%.2f", value)
+	return string.format("%." .. tostring(config.hudNumberDecimals) .. "f", value)
 end
 
 local function refresh()
@@ -85,8 +124,8 @@ local function refresh()
 	local carrying = player:GetAttribute("Carrying") == true
 	local sessionLeft = math.floor(tonumber(player:GetAttribute("SessionLeft")) or config.sessionLength)
 	local saveStatus = tostring(player:GetAttribute("SaveStatus") or "Loading")
-	local minutes = math.floor(sessionLeft / 60)
-	local seconds = sessionLeft % 60
+	local minutes = math.floor(sessionLeft / config.timeSecondsPerMinute)
+	local seconds = sessionLeft % config.timeSecondsPerMinute
 
 	infoLabel.Text = string.format(
 		"Coins: %d  +%s/s  |  Rebirths: %d  |  Plot: %s  |  Session: %02d:%02d",

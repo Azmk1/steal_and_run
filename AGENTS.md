@@ -1,0 +1,62 @@
+# AGENTS.md — read this first
+
+Steal and Run is a small phone-first Roblox steal-and-run game. One player claims a plot, takes a free pack from a zone nest, carries it past guardians to their own plot, and deposits it for coins and coins per second. Rebirth costs coins, clears deposited packs and raises income; progress saves through Roblox DataStore.
+
+## Folder map
+
+| Path | What it is |
+| --- | --- |
+| `config.luau` | The one settings file. Every number a player can feel lives here. |
+| `src/server/init.server.luau` | Server entry point. Wires remotes, hooks, save timers and player setup. |
+| `src/server/World.luau` | Builds the base floor, safe line, spawn, plots and lane of zones. |
+| `src/server/Plots.luau` | Claim, release and reserve a plot. Teleports a player onto their plot. |
+| `src/server/Items.luau` | One free pick-up per zone nest: prompt, carry, drop, deposit and respawn. |
+| `src/server/Guardians.luau` | Guardian balls: sleep, wake, chase, catch, return home. |
+| `src/server/Economy.luau` | Deposit payout, income per second and rebirth. |
+| `src/server/PlayerData.luau` | Per-player state, DataStore load/save and player attributes. |
+| `src/shared/Rules.luau` | Pure math and layout rules shared by server and Lune tests. |
+| `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires four remotes, decides no reward. |
+| `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
+| `tests/place.spec.luau` | Lune checks for the built place script tree. |
+| `tests/rig.spec.luau` | R15 facing gate. Fails any custom rig that breaks the R15 rule. |
+| `scripts/verify.py` | The one gate: lint, rules, build, place structure, R15 rig check. |
+| `docs/CONFIG.md` | Every setting: default, safe range, what breaks outside it. |
+| `docs/HOW_TO_CHANGE.md` | Ten common changes with exact file and line ranges. |
+
+## Never-break rules
+
+1. **Free packs only.** No paid packs, no Robux products, no brand words for the item.
+2. **No PvP.** No player-versus-player damage or stealing. `allowPvp` stays `false`.
+3. **No zone gates.** Every zone is open from the start. No locked doors, keys or paywalls.
+4. **R15 rigs only with the facing test.** Any custom rig must pass `tests/rig.spec.luau`: a Humanoid, 15 body parts, Motor6D joints, and a Head that faces the same way as the torso. Do not ship a rig while that test fails.
+5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays `0.1.0` until launch work is agreed.
+6. **Phone-first, flat blocky look.** No heavy animation, no realistic lighting, no tiny touch targets.
+
+## Build and test
+
+From the repo root:
+
+```sh
+# one-time setup (installs pinned Lune, Rojo and Selene)
+rokit install
+export PATH="$HOME/.rokit/bin:$PATH"
+
+# build the place file
+rojo build default.project.json -o build/game.rbxl
+
+# run the full gate (lint, rules, build, place tree, R15 rig check)
+python scripts/verify.py
+```
+
+Run `python scripts/verify.py` after every change. A nonzero exit is a stop. It does not run the Roblox engine; open `build/game.rbxl` in Roblox Studio to test play.
+
+## Never touch
+
+- Do not edit `build/game.rbxl` by hand. It is rebuilt from source.
+- Do not put a number a player can feel in game code. Put it in `config.luau`.
+- Do not raise `guardianSpeed` or lower `guardianMinGap` in a way that lets a guardian fail to catch, and do not make guardians slower than a carrier.
+- Do not set `allowPvp = true`, add paid packs, add zone gates, or add player damage.
+- Do not add a custom rig without updating and passing `tests/rig.spec.luau`.
+- Do not set the experience to Public, and do not republish the place for docs-only work.
+- Do not weaken, skip or delete checks in `tests/` or `scripts/verify.py` to make a red gate pass.
+- Do not use the old `Azmk1/steal_a_manwah` repo, its `Place1.rbxl`, models, animations, art, scripts or numbers.

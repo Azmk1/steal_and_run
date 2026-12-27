@@ -1,5 +1,9 @@
 --[[
-	config.luau — every number a new game changes.
+	config.luau — one settings file for every number a player can feel.
+
+	What: holds the game version and every gameplay, world, HUD and timing setting.
+	Reads: nothing.
+	Calls: nothing. Returns a frozen table. The server, client and tests require it.
 
 	Change values here first. Use generic words only: item, pack, zone, guardian.
 	All numbers are starting values, not measured facts. Test in Studio before
@@ -7,7 +11,7 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.1.0 and stays unpublished.
+	-- Game version. This build is 0.1.0 and stays unpublished until 1.0.0.
 	version = "0.1.0",
 
 	-- Plots and lane
@@ -18,6 +22,32 @@ local config = {
 	laneWidth = 24,
 	zoneCount = 3,
 	zoneNames = { "Zone 1", "Zone 2", "Zone 3" },
+	-- nestQuarter: where the nest sits inside each zone, as a fraction of zone length.
+	nestQuarter = 0.25,
+	plotThickness = 0.2,
+	plotLift = 0.1,
+	plotSpawnHeight = 3,
+	plotLabelHeight = 5,
+	plotLabelWidth = 12,
+
+	-- World look and fixed geometry
+	baseFloorThickness = 1,
+	safeLineThickness = 0.2,
+	safeLineDepth = 1,
+	safeLineLift = 0.12,
+	safeLineLabelHeight = 3,
+	safeLineLabelWidth = 8,
+	spawnPlatformSize = 8,
+	spawnPlatformThickness = 1,
+	spawnPlatformLift = 0.6,
+	nestSize = 8,
+	nestThickness = 0.2,
+	nestLift = 0.11,
+	nestTopY = 0.21,
+	nestLabelHeight = 4,
+	nestLabelWidth = 12,
+	labelMaxDistance = 400,
+	labelTextStrokeTransparency = 0.25,
 
 	-- Item and economy
 	itemName = "pack",
@@ -28,15 +58,23 @@ local config = {
 	itemRespawnTime = 5,
 	rebirthCost = 100,
 	rebirthMultiplier = 1.5,
+	-- pickupSlack: extra studs allowed on top of pickupDistance in server checks.
+	pickupSlack = 2,
+	itemGhostTransparency = 0.65,
+	maxIncomeStep = 5,
 
 	-- Guardians: one per zone by default
 	guardianCount = 1,
-	-- guardianSpeed must be at least 2 above the carry speed.
+	-- guardianSpeed must be at least guardianMinGap above the carry speed.
 	guardianSpeed = 15,
 	guardianHomeOffset = 40,
 	guardianCatchDistance = 3,
 	wakeTime = 0.4,
 	guardianSize = 4,
+	guardianSpacing = 1,
+	guardianMinGap = 2,
+	guardianReturnDistance = 0.5,
+	guardianSafeLineZ = 1,
 
 	-- Player movement and carries
 	walkSpeed = 16,
@@ -52,12 +90,39 @@ local config = {
 	-- sessionLength: seconds on the session clock; at zero the server saves everyone.
 	sessionLength = 900,
 	saveInterval = 60,
+	timeSecondsPerMinute = 60,
+	saveWaitSeconds = 5,
+	saveWaitStep = 0.05,
+	saveAllDeadline = 20,
+	saveAllStep = 0.1,
+
+	-- HUD layout and display (phone-first offsets in pixels and screen fractions)
+	hudPanelTransparency = 0.15,
+	hudPanelCorner = 12,
+	hudButtonCorner = 14,
+	hudEdgeInset = 12,
+	hudTopHeight = 48,
+	hudInfoWidthFraction = 0.68,
+	hudSaveWidthFraction = 0.32,
+	hudHintWidth = 360,
+	hudHintHeight = 36,
+	hudHintBottomOffset = 196,
+	hudButtonBottomOffset = 72,
+	hudButtonWidth = 170,
+	hudButtonHeight = 52,
+	hudButtonGap = 20,
+	hudDropBottomOffset = 136,
+	hudDropWidth = 180,
+	hudCenter = 0.5,
+	hudNumberDecimals = 2,
 
 	-- Rule: this starter has no PvP code. Keep false.
 	allowPvp = false,
 
 	-- Targets checked by tests/rules.spec.luau
 	partBudget = 3000,
+	partEstimateBase = 3,
+	partEstimatePerZone = 3,
 	firstStealTarget = 60,
 }
 

@@ -1,9 +1,13 @@
 --[[
 	Plots — claim, release and reserve a plot.
 
-	- One plot per player. Claim picks the saved plot if it is open, else a free one.
-	- Release frees the plot at once; drop a carried item first.
-	- Leaving reserves the plot for baseLockTime seconds so a quick rejoin gets it back.
+	What: one plot per player. Claim picks the saved plot if it is open, else a
+	free one. Release frees the plot at once; drop a carried item first. Leaving
+	reserves the plot for baseLockTime seconds so a quick rejoin gets it back.
+	Reads: config (plotCount, baseLockTime, plotSpawnHeight); World plots;
+	PlayerData state; player character.
+	Calls: Rules.plotCenter, Rules.isInsidePlot, PlayerData.get; sets player
+	attributes Plot.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -151,7 +155,7 @@ function Plots.teleportToPlot(player: Player): boolean
 		return false
 	end
 	local x, z = Rules.plotCenter(config, index)
-	character:PivotTo(CFrame.new(x, 3, z))
+	character:PivotTo(CFrame.new(x, config.plotSpawnHeight, z))
 	return true
 end
 

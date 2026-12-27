@@ -1,10 +1,14 @@
 --[[
 	Guardians — one or more guardians per zone, asleep at home.
 
-	- Taking a zone's item wakes its guardians. They move after wakeTime.
-	- A guardian chases the carrier at guardianSpeed, never crosses the safe line,
-	  and catches when the carrier is within guardianCatchDistance.
-	- On delivery or loss it walks home and sleeps.
+	What: taking a zone's item wakes its guardians after wakeTime. A guardian
+	chases the carrier at guardianSpeed, never crosses the safe line, and catches
+	when the carrier is within guardianCatchDistance. On delivery or loss it
+	walks home and sleeps.
+	Reads: config (wakeTime, guardianSpeed, guardianCatchDistance, guardianSize,
+	guardianReturnDistance, guardianSafeLineZ, laneWidth, guardianHomeOffset);
+	PlayerData state and root part; player attribute CarryingZone.
+	Calls: PlayerData.get, PlayerData.getRoot; calls Items.lose through hooks.onCatch.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -122,7 +126,7 @@ local function step(guardian: Guardian, dt: number, now: number)
 			local move = math.min(distance, config.guardianSpeed * dt)
 			local maxX = config.laneWidth / 2 - config.guardianSize / 2
 			local newX = math.clamp(position.X + (dx / distance) * move, -maxX, maxX)
-			local newZ = math.max(position.Z + (dz / distance) * move, 1)
+			local newZ = math.max(position.Z + (dz / distance) * move, config.guardianSafeLineZ)
 			guardian.part.CFrame = CFrame.new(newX, guardian.home.Y, newZ)
 		end
 		return
@@ -133,7 +137,7 @@ local function step(guardian: Guardian, dt: number, now: number)
 		local dx = guardian.home.X - position.X
 		local dz = guardian.home.Z - position.Z
 		local distance = math.sqrt(dx * dx + dz * dz)
-		if distance <= 0.5 then
+		if distance <= config.guardianReturnDistance then
 			guardian.part.CFrame = CFrame.new(guardian.home)
 			guardian.state = "asleep"
 			guardian.target = nil

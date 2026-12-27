@@ -1,10 +1,16 @@
 --[[
 	Items — one free item per zone nest: pickup, carry, drop and deposit.
 
-	- The server checks range, state, health and plot ownership.
-	- One item per player. Drop, catch, death or leaving returns it to its zone.
-	- Deposit works only inside the carrier's own plot.
-	- No PvP: zone items are the only pickups; deposited items are counts in data.
+	What: the server checks range, state, health and plot ownership. One item
+	per player. Drop, catch, death or leaving returns it to its zone. Deposit
+	works only inside the carrier's own plot. No PvP: zone items are the only
+	pickups; deposited items are counts in data.
+	Reads: config (itemName, itemSize, itemRespawnTime, pickupDistance,
+	pickupSlack, carryHeight, itemGhostTransparency, allowPvp, zone values);
+	World zones; PlayerData state and root part; player attributes.
+	Calls: PlayerData.get, PlayerData.getRoot, PlayerData.refresh,
+	PlayerData.applySpeed, Plots.getIndex, Plots.plotIndexAtPosition; calls
+	hooks.onPickup, hooks.onDeposit and hooks.onLost set by init.server.
 ]]
 
 local Players = game:GetService("Players")
@@ -48,7 +54,7 @@ local function returnItem(item: Item, now: number)
 	item.available = false
 	item.respawnAt = now + config.itemRespawnTime
 	item.prompt.Enabled = false
-	item.part.Transparency = 0.65
+	item.part.Transparency = config.itemGhostTransparency
 	item.part.CFrame = CFrame.new(restPositions[item.zoneIndex])
 end
 
@@ -75,7 +81,7 @@ function Items.tryPickup(player: Player, zoneIndex: number): boolean
 	if not root then
 		return false
 	end
-	if (root.Position - item.part.Position).Magnitude > config.pickupDistance + 2 then
+	if (root.Position - item.part.Position).Magnitude > config.pickupDistance + config.pickupSlack then
 		return false
 	end
 
@@ -196,7 +202,7 @@ function Items.init(world)
 				return
 			end
 			local root = PlayerData.getRoot(player)
-			if not root or (root.Position - item.part.Position).Magnitude > config.pickupDistance + 2 then
+			if not root or (root.Position - item.part.Position).Magnitude > config.pickupDistance + config.pickupSlack then
 				return
 			end
 			Items.tryPickup(player, zoneIndex)

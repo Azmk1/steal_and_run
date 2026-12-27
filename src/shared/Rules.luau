@@ -1,6 +1,11 @@
 --[[
-	Rules — pure math and layout rules. No Roblox APIs, so Lune tests the same
-	functions the server runs. The server passes config in.
+	Rules — pure math and layout rules.
+
+	What: carry speed, income, rebirth, plot and zone layout, part estimate and
+	config validation. No Roblox APIs, so Lune tests the same functions the
+	server runs. Every function takes config as its first argument.
+	Reads: config passed in by the caller. No globals.
+	Calls: no modules. Pure Luau math only.
 ]]
 
 local Rules = {}
@@ -88,7 +93,7 @@ function Rules.isInsidePlot(config, plotIndex: number, position): boolean
 		and math.abs(position.Z - z) <= config.plotSize.z / 2
 end
 
--- Zones split the lane evenly. The nest sits at one quarter of its zone.
+-- Zones split the lane evenly. The nest sits at nestQuarter of its zone.
 function Rules.zoneBounds(config, zoneIndex: number)
 	local length = config.laneLength / config.zoneCount
 	local startZ = (zoneIndex - 1) * length
@@ -97,7 +102,7 @@ function Rules.zoneBounds(config, zoneIndex: number)
 		startZ = startZ,
 		endZ = endZ,
 		length = length,
-		nestZ = startZ + length * 0.25,
+		nestZ = startZ + length * config.nestQuarter,
 		name = config.zoneNames[zoneIndex],
 	}
 end
@@ -130,7 +135,7 @@ end
 
 -- Base parts built by World.build plus the parts created at runtime.
 function Rules.estimatedPartCount(config): number
-	return 3 + config.plotCount + config.zoneCount * (3 + config.guardianCount)
+	return config.partEstimateBase + config.plotCount + config.zoneCount * (config.partEstimatePerZone + config.guardianCount)
 end
 
 function Rules.validateConfig(config): string?
@@ -204,8 +209,8 @@ function Rules.validateConfig(config): string?
 	if type(config.guardianCount) ~= "number" or config.guardianCount < 1 or config.guardianCount % 1 ~= 0 then
 		return "guardianCount must be a whole number of at least 1"
 	end
-	if type(config.guardianSpeed) ~= "number" or config.guardianSpeed < Rules.carrySpeed(config) + 2 then
-		return "guardianSpeed must be at least 2 above the carry speed"
+	if type(config.guardianSpeed) ~= "number" or config.guardianSpeed < Rules.carrySpeed(config) + config.guardianMinGap then
+		return "guardianSpeed must be at least " .. tostring(config.guardianMinGap) .. " above the carry speed"
 	end
 	if type(config.guardianHomeOffset) ~= "number" or config.guardianHomeOffset < 0 then
 		return "guardianHomeOffset must not be negative"
