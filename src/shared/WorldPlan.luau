@@ -26,6 +26,9 @@ WorldPlan.MIN_FACE_GAP = 0.005
 WorldPlan.MIN_TEXT_CONTRAST = 4.5
 WorldPlan.WALL_HEIGHT = 10
 WorldPlan.WALL_THICKNESS = 1
+-- Zone border strips are 4 studs deep: readable at player height and a clean tone
+-- step at the start of each zone. Owner chose stage 2 map polish.
+WorldPlan.ZONE_BORDER_DEPTH = 4
 -- Wall checker tiles are 5 x 5 studs: 64 columns over the 320 stud lane, 2 rows over 10 studs.
 -- Owner chose square checker tiles (stage 1 map polish).
 WorldPlan.CHECKER_WALL_COLUMNS = 64
@@ -88,13 +91,29 @@ local PLOT_FLOORS = {
 }
 WorldPlan.PLOT_FLOORS = PLOT_FLOORS
 
+-- The game's three locked colours from docs/VFX.md: green #5CA86E (calm),
+-- gold #FFD040 (reward), red #DC4646 (danger). The lane uses no other hue.
+WorldPlan.LOCKED_COLORS = {
+	green = rgb(92, 168, 110),
+	gold = rgb(255, 208, 64),
+	red = rgb(220, 70, 70),
+}
+-- Zone floor tones are darker shades of the locked colours so the white entry
+-- label stays at 4.5:1 or better and each pack stays at 3:1 or better. Zone 1
+-- starts in calm green, zone 2 steps to gold, zone 3 ends in danger red.
 local ZONE_FLOORS = {
-	rgb(34, 78, 160),
-	rgb(150, 72, 24),
-	rgb(92, 48, 145),
-	rgb(18, 72, 42),
+	rgb(44, 104, 68),
+	rgb(130, 92, 20),
+	rgb(132, 34, 38),
 }
 WorldPlan.ZONE_FLOORS = ZONE_FLOORS
+-- Each zone starts with a full-width border strip in its locked colour.
+local ZONE_BORDERS = {
+	WorldPlan.LOCKED_COLORS.green,
+	WorldPlan.LOCKED_COLORS.gold,
+	WorldPlan.LOCKED_COLORS.red,
+}
+WorldPlan.ZONE_BORDERS = ZONE_BORDERS
 
 local PACK_PALETTES = {
 	{ body = rgb(255, 214, 64), band = rgb(84, 52, 30), accent = rgb(255, 255, 255) },
@@ -331,6 +350,10 @@ end
 local function zoneFloorProp(config, zoneIndex: number)
 	local bounds = zoneBounds(config, zoneIndex)
 	local floorColor = ZONE_FLOORS[(zoneIndex - 1) % #ZONE_FLOORS + 1]
+	local borderColor = ZONE_BORDERS[(zoneIndex - 1) % #ZONE_BORDERS + 1]
+	local borderDepth = WorldPlan.ZONE_BORDER_DEPTH
+	local floorStart = bounds.startZ + borderDepth
+	local floorLength = bounds.length - borderDepth
 	return {
 		kind = "ZoneFloor",
 		name = "ZoneFloor" .. zoneIndex,
@@ -338,9 +361,15 @@ local function zoneFloorProp(config, zoneIndex: number)
 		parts = {
 			part(
 				"ZoneFloor" .. zoneIndex,
-				vec(config.laneWidth, config.baseFloorThickness, bounds.length),
-				vec(0, -config.baseFloorThickness / 2, (bounds.startZ + bounds.endZ) / 2),
+				vec(config.laneWidth, config.baseFloorThickness, floorLength),
+				vec(0, -config.baseFloorThickness / 2, (floorStart + bounds.endZ) / 2),
 				floorColor
+			),
+			part(
+				"ZoneBorder" .. zoneIndex,
+				vec(config.laneWidth, config.baseFloorThickness, borderDepth),
+				vec(0, -config.baseFloorThickness / 2, bounds.startZ + borderDepth / 2),
+				borderColor
 			),
 		},
 		checkers = {},

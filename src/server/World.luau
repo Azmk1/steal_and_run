@@ -3,8 +3,9 @@
 
 	What: creates the base field (one bright green studded slab), checker walls
 	with square tiles, the full-width red safe line, spawn point, plots with
-	borders and signs, zone floors with entry labels, nests and guardian base
-	rings. Packs and guardians are built by Items and Guardians from the same
+	borders and signs, zone floors with tone-step border strips and entry
+	labels, nests and guardian base rings. Packs and guardians are built by
+	Items and Guardians from the same
 	WorldPlan tables. Top studs are a Roblox SurfaceType, not extra parts.
 	Reads: config (plot, lane, zone, label and geometry settings); WorldPlan.
 	Calls: Rules.validateConfig, WorldPlan.build. No meshes or asset textures:
