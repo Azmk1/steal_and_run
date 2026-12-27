@@ -15,21 +15,23 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `src/server/Economy.luau` | Deposit payout, income per second and rebirth. |
 | `src/server/PlayerData.luau` | Per-player state, DataStore load/save and player attributes. |
 | `src/shared/Rules.luau` | Pure math and layout rules shared by server and Lune tests. |
-| `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. Zone 1 uses the R15 guardian rig; zones 2 and 3 stay box parts. |
-| `src/shared/GuardianAnimations.luau` | Clip-map animation controller for the zone 1 R15 guardian: tracks per role, Animator under Humanoid, IsPlaying check, held one-shots with timeout, 0.1 s loop fades. |
+| `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. All three zones use their R15 guardian rig templates. |
+| `src/shared/GuardianAnimations.luau` | Clip-map animation controller for all R15 guardians with zone as a parameter: tracks per role, Animator under Humanoid, IsPlaying check, held one-shots with timeout, 0.1 s loop fades. |
 | `assets/ExampleR15.rbxm` | Example R15 display character: standard Roblox R15 body plus box-part accessories in its Accessories folder. |
 | `assets/GuardianR15.rbxm` | Zone 1 guardian R15 template: standard R15 body plus 9 box-part guardian accessories in its Accessories folder. |
+| `assets/GuardianR15Zone2.rbxm` | Zone 2 guardian R15 template: same body plus 10 wide accessories for a bigger, wider silhouette. |
+| `assets/GuardianR15Zone3.rbxm` | Zone 3 guardian R15 template: same body plus 10 thin accessories for the tallest, thinnest silhouette. |
 | `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires four remotes, decides no reward. |
 | `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
 | `tests/place.spec.luau` | Lune checks for the built place script tree and the world look plan. |
-| `tests/rig.spec.luau` | R15 facing gate. Fails any custom rig that breaks the R15 rule and requires `ServerStorage.GuardianR15`. |
+| `tests/rig.spec.luau` | R15 facing gate. Fails any custom rig that breaks the R15 rule, requires all three guardian rigs under `ServerStorage`, and checks their silhouettes. |
 | `tests/animation.spec.luau` | Clip map and clip table metadata checks against `docs/guardian_clips.json` and `docs/guardian_asset_ids.json`. |
 | `tests/wake.spec.luau` | Headless wake-chain test; fails if the wake chain throws or the wake track never starts. |
 | `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, wake chain, build, place structure, R15 rig check. |
 | `tools/animation_check.py` | Vault animation table checker copied unchanged for offline gate use. |
 | `tools/build_guardian_animations.py` | Rebuilds the guardian clip `.rbxmx` files and `docs/guardian_clips.json`. |
 | `tools/upload_guardian_animations.py` | Uploads guardian clips and records `docs/guardian_asset_ids.json`. |
-| `tools/build_guardian_rig.luau` | Rebuilds `assets/GuardianR15.rbxm` from the example R15 pattern. |
+| `tools/build_guardian_rig.luau` | Rebuilds all three guardian `.rbxm` templates from the example R15 pattern. |
 | `docs/CONFIG.md` | Every setting: default, safe range, what breaks outside it. |
 | `docs/HOW_TO_CHANGE.md` | Ten common changes with exact file and line ranges. |
 | `docs/CHARACTERS.md` | How to add a character, where accessories live, the attachment points, and the body rule. |
