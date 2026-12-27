@@ -49,6 +49,7 @@ box. "Group" is a layout tag used by the checks.
 | `SoundToggle` | Top right, 12 px in, 68 px from top | 96 x 44 | `SOUND`: opens or closes the sound panel (unchanged position and look) | `toggleSound` | client |
 | `SpeedLabel` | Bottom left, 144 px from left (right of `IndexToggle`), 120 px from top | 132 x 28 | `Speed: 16` or `Speed: 12.8` from the humanoid WalkSpeed, refreshed every `hudSpeedRefreshSeconds` | none (label) | client |
 | `CashLabel` | Bottom left, 144 px from left, below Speed | 132 x 28 | `Cash: 1.2K` from the `Coins` attribute | none (label) | client |
+| `UnitsLabel` | Bottom left, 284 px from left (right of Speed), 120 px from top | 132 x 28 | `UNITS n/6`: rigged units on your plot (`Units` attribute, capped at `hatchMaxRigsPerPlot`) over the cap, both through `Format.number`. Same navy glass style, 14 px, no panel of its own. | none (label) | client |
 | `HotbarSlot1`..`HotbarSlot5` | Bottom centre, 12 px from bottom | 44 x 44 each, 6 px gap | Slot number; a carried pack locks into the slot that matches its zone index (`CarryingZone`), turns blue and shows the item name in `HotbarSlotNName`; tapping the locked slot drops the pack. Empty slots stay navy with only their number and are not active. | `drop` | client |
 | `PlotButton` | Right side, left of the row, 120 px from top | 56 x 56 | `CLAIM PLOT` / `RELEASE PLOT`; shows `DROP FIRST` and disables while carrying on your plot | `plot` | client |
 | `UpgradeButton` | Right side, middle of the row | 56 x 56 | `BUY`: buys the next income upgrade; disabled when coins are below the next cost | `upgrade` | client |
@@ -71,10 +72,18 @@ buttons, ShopBuy, 6 sound step buttons and 2 INDEX page buttons). Every one of
 the 20 has a handler, from a fixed set of 12 handlers, and every handler has at
 least one widget.
 
+## Hatch units readout
+
+The `UNITS n/6` readout is one extra label in the readout group. `n` is the
+number of rigged units on the player's plot (`Rules.rigCountForUnits`), so it
+holds at `6/6` while units over `hatchMaxRigsPerPlot` keep paying income.
+No new panel is added for units in this stage. See [`HATCH.md`](HATCH.md).
+
 ## Pack index (INDEX)
 
 `INDEX` has a real system behind it: the pack list `config.packs`, the saved
-`foundPacks` list in `PlayerData` (save version 2), `Rules.normalizeFoundPacks`,
+`foundPacks` list in `PlayerData` (added in save version 2; save version 3 adds
+units), `Rules.normalizeFoundPacks`,
 `Rules.markPackFound`, and the `FoundPacks` remote that sends the list to that
 player only. The server marks one unfound pack of the taken pack's zone at the
 moment the pack is taken, once per pack per player. The index is a collection
@@ -97,7 +106,8 @@ The full data and rules are in [`INDEX.md`](INDEX.md).
   168 including the 12 px edge margin) and `hudKeepoutJump` (bottom-right,
   130 x 95 including the 12 px edge margin) are clear of every visible widget.
   `IndexToggle` sits at x=40, y=120 above the thumbstick box; the Speed and
-  Cash readouts sit to its right (x=144) and left of the hotbar; the right
+  Cash readouts sit to its right (x=144), the `UnitsLabel` readout sits at
+  x=284 on the Speed line, all left of the hotbar and above the thumbstick; the right
   buttons sit in one row at 120 px from the top, 8 px below the SOUND button
   and well above the jump box.
 - **No overlap:** visible widgets do not overlap each other, and the three
@@ -122,7 +132,9 @@ python scripts/verify.py
 ## What only a phone can confirm
 
 Headless checks prove sizes, contrast maths, positions, handlers and text. A
-real phone must confirm: the widgets sit clear of the actual Roblox thumbstick
+real phone must confirm: the `UNITS n/6` readout sits in the navy glass style
+and stays clear of the thumbstick, jump button and readouts; the widgets sit
+clear of the actual Roblox thumbstick
 and jump button on the device safe area; the 14 px text is readable in bright
 zones; tapping SHOP, BUY, PLOT, REBIRTH and the locked hotbar slot feels right
 at 44 to 56 px; the notice appears on steal and caught only for that player
