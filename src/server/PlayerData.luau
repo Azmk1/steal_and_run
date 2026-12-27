@@ -4,24 +4,30 @@
 	What: holds each player's state and saves loads and attributes. Saved shape:
 	version, coins, items (zone index -> count), rebirths, upgrades, plotIndex,
 	soundSettings (effects, rewards, music each 0 to 100), foundPacks (array of
-	pack ids from config.packs). A failed load makes the session in-memory only;
-	it never writes defaults over a real save. Missing or wrong saved sound
-	settings fall back to config.soundDefaults. Save version is 2: a version 1
-	save has no foundPacks field, so it loads with an empty found list and is
-	written back as version 2 on the next save. foundPacks is a collection: it
-	is only added to (PlayerData.markFound) and never cleared, including on
-	rebirth. This starter has no session lock and no retry queue.
+	pack ids from config.packs), units (variant id -> count from config.units).
+	A failed load makes the session in-memory only; it never writes defaults
+	over a real save. Missing or wrong saved sound settings fall back to
+	config.soundDefaults. Save version is 3: a version 1 save has no foundPacks
+	or units and loads with an empty found list and no units; a version 2 save
+	has foundPacks but no units and loads with no units. Both are written back
+	as version 3 on the next save. foundPacks is a collection: it is only added
+	to (PlayerData.markFound) and never cleared, including on rebirth. units are
+	only added to (PlayerData.addUnit) and also stay through rebirth. This
+	starter has no session lock and no retry queue.
 	Reads: config (plotCount, walkSpeed, carrySpeedFactor, incomePerSecond,
-	rebirthMultiplier, upgrade settings, saveWaitSeconds, saveWaitStep,
-	saveAllDeadline, saveAllStep); DataStore key player_<UserId>; player
+	rebirthMultiplier, upgrade settings, units, hatchMaxRigsPerPlot,
+	saveWaitSeconds, saveWaitStep, saveAllDeadline, saveAllStep); DataStore key
+	player_<UserId>; player
 	character Humanoid and
 	HumanoidRootPart.
 	Calls: DataStoreService:GetDataStore/GetAsync/SetAsync; Rules.normalizeItems,
 	Rules.itemsForSave, Rules.incomePerSecond, Rules.carrySpeed,
 	Rules.normalizeSoundSettings, Rules.normalizeSoundSetting,
-	Rules.normalizeFoundPacks, Rules.markPackFound; calls the found listener
-	(foundPacks:FireClient to that player only) on load and when a pack is marked.
-]]
+	Rules.normalizeFoundPacks, Rules.markPackFound, Rules.normalizeUnits,
+	Rules.unitsForSave, Rules.rigCountForUnits, Rules.unitVariant; calls the
+	found listener (foundPacks:FireClient to that player only) on load and when
+	a pack is marked.
+]]--
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
@@ -32,8 +38,9 @@ local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rul
 local PlayerData = {}
 
 local STORE_NAME = "StealRunTemplate"
--- Save version 2 adds foundPacks. Version 1 saves load with foundPacks = {}.
-local SAVE_VERSION = 2
+-- Save version 3 adds units. Version 1 saves load with foundPacks = {} and
+-- no units; version 2 saves load with no units. The next save writes version 3.
+local SAVE_VERSION = 3
 local store = DataStoreService:GetDataStore(STORE_NAME)
 local foundListener: ((Player, { string }) -> ())? = nil
 
@@ -45,6 +52,7 @@ export type State = {
 	plotIndex: number,
 	soundSettings: { [string]: number },
 	foundPacks: { string },
+	units: { [string]: number },
 	carryingZone: number?,
 	income: number,
 	canSave: boolean,
@@ -62,6 +70,7 @@ local function defaultState(): State
 		plotIndex = 0,
 		soundSettings = Rules.normalizeSoundSettings(config, nil),
 		foundPacks = {},
+		units = {},
 		carryingZone = nil,
 		income = 0,
 		canSave = true,
@@ -93,6 +102,7 @@ local function cleanSave(raw: any): State
 	state.items = Rules.normalizeItems(config, raw.items)
 	state.soundSettings = Rules.normalizeSoundSettings(config, raw.soundSettings)
 	state.foundPacks = Rules.normalizeFoundPacks(config, raw.foundPacks)
+	state.units = Rules.normalizeUnits(config, raw.units)
 	return state
 end
 
@@ -148,6 +158,7 @@ function PlayerData.save(player: Player): boolean
 			music = state.soundSettings.music,
 		},
 		foundPacks = table.clone(state.foundPacks),
+		units = Rules.unitsForSave(config, state.units),
 	}
 	local ok, err = pcall(function()
 		store:SetAsync(saveKey(player), snapshot)
@@ -218,6 +229,20 @@ function PlayerData.markFound(player: Player, zoneIndex: number): string?
 	return packId
 end
 
+-- Add one hatched unit of a known variant to the player. Unknown variant ids
+-- are rejected. Unit income is refreshed at once; the units stay through
+-- rebirth and are saved with the next save.
+function PlayerData.addUnit(player: Player, variantId: string): number?
+	local state = states[player]
+	if state == nil or Rules.unitVariant(config, variantId) == nil then
+		return nil
+	end
+	local count = (state.units[variantId] or 0) + 1
+	state.units[variantId] = count
+	PlayerData.refresh(player)
+	return count
+end
+
 function PlayerData.getHumanoid(player: Player): Humanoid?
 	local character = player.Character
 	if not character then
@@ -243,9 +268,10 @@ function PlayerData.refresh(player: Player)
 	if not state then
 		return
 	end
-	state.income = Rules.incomePerSecond(config, state.items, state.rebirths, state.upgrades)
+	state.income = Rules.incomePerSecond(config, state.items, state.rebirths, state.upgrades, state.units)
 	player:SetAttribute("Coins", math.floor(state.coins))
 	player:SetAttribute("Income", state.income)
+	player:SetAttribute("Units", Rules.rigCountForUnits(config, state.units))
 	player:SetAttribute("Rebirths", state.rebirths)
 	player:SetAttribute("UpgradeLevel", state.upgrades)
 	player:SetAttribute("UpgradeCost", Rules.upgradeCost(config, state.upgrades) or 0)

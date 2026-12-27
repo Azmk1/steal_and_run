@@ -413,16 +413,21 @@ check(
 	string.format("%d slots of 44 x 44", #hotbarSlots)
 )
 
-local readoutOk = #readouts == 2
+local readoutOk = #readouts == 3
 for _, widget in readouts do
 	if widget.textSize < MIN_TEXT then
 		readoutOk = false
 	end
 end
 check(
-	"bottom left has the Speed and Cash readouts, one line each",
-	readoutOk and string.find(byName.SpeedLabel.text, "%s", 1, true) ~= nil and string.find(byName.CashLabel.text, "%s", 1, true) ~= nil,
-	byName.SpeedLabel.text .. " / " .. byName.CashLabel.text
+	"bottom left has the Speed, Cash and Units readouts, one line each",
+	readoutOk
+		and string.find(byName.SpeedLabel.text, "%s", 1, true) ~= nil
+		and string.find(byName.CashLabel.text, "%s", 1, true) ~= nil
+		and byName.UnitsLabel ~= nil
+		and byName.UnitsLabel.text == config.hudText.units
+		and string.find(byName.UnitsLabel.text, "%s", 1, true) ~= nil,
+	byName.SpeedLabel.text .. " / " .. byName.CashLabel.text .. " / " .. byName.UnitsLabel.text
 )
 
 local rightSizes = true

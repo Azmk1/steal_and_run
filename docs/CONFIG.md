@@ -10,7 +10,7 @@ checked by `tests/place.spec.luau`.
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.8.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.8.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.9.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.9.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -66,6 +66,40 @@ checked by `tests/place.spec.luau`.
 | `pickupSlack` | `2` | Extra studs allowed on top of `pickupDistance` in server pickup checks. | 0 to 6. | Negative makes server checks stricter than the prompt, so the prompt can show but do nothing. Too large allows pickup from far away. |
 | `itemGhostTransparency` | `0.65` | Transparency of a pick-up while it waits to respawn. | 0 to 1. | Outside 0 to 1 is invalid. `1` hides the waiting pick-up completely. |
 | `maxIncomeStep` | `5` | Maximum seconds of income paid in one Heartbeat frame. | 1 to 10. | 0 stops passive income; negative subtracts coins. Huge values pay a lot after a lag spike. |
+
+## Hatch and units
+
+A pack deposited in your own plot starts an 8 second hatch on the plot pad.
+When the timer ends one walking R15 unit appears, stands up and walks inside
+the owner's plot only. Each unit pays its variant income per second and stays
+through rebirth. The full loop is in [`HATCH.md`](HATCH.md).
+
+| Setting | Default | What it does | Safe range | What breaks outside it |
+| --- | --- | --- | --- | --- |
+| `hatchTime` | `8` | Seconds a deposited pack takes to hatch. | 2 to 30. | 0 or less fails `Rules.validateConfig`. Very short removes the visible timer; very long makes the plot feel dead. `tests/hatch.spec.luau` pins the default to 8. |
+| `hatchRipSeconds` | `0.6` | Seconds before the timer ends when the pack rips (sound and a small VFX). | 0 up to `hatchTime`. | At or past `hatchTime` fails validation. `0` fires the rip on the same tick as the burst. |
+| `hatchLabel` | `"HATCH %s"` | Timer text above the pack; `%s` is seconds left from `Format.number`. | A string with one `%s`. | Missing `%s` fails validation. |
+| `hatchLabelTextSize` | `14` | Text size of the timer label in pixels. | 14 to 20. | Below 14 is hard to read on a phone. |
+| `hatchLabelWidth` | `5` | Billboard width scale of the timer label in studs. | 3 to 8. | Too narrow clips `HATCH 8`. |
+| `hatchLabelHeight` | `3.5` | Studs above the pack for the timer label. | 2 to 6. | Too low hides behind the pack. |
+| `hatchRingSegments` | `12` | Ring blocks around the pad; they light from 0 to 12 as the hatch fills. | Whole number 4 to 24. | Not a whole number or below 4 fails validation. |
+| `hatchRingRadius` | `3.2` | Ring radius in studs from the pad centre. | 2 to 5. | Too small clips the pack; too large crosses the plot edge on small plots. |
+| `hatchRingBlock` | `0.7` | Ring block length in studs. | 0.5 to 1.5. | Below 0.5 is too thin to see. |
+| `hatchRingHeight` | `0.3` | Ring block height in studs. | 0.2 to 0.6. | Too low is hard to see from the play camera. |
+| `hatchRingThickness` | `0.25` | Ring block depth in studs. | 0.2 to 0.6. | Too thin flickers at distance. |
+| `hatchRipSound` | `"packTake"` | Existing sound moment for the rip. `""` skips the cue. | A moment in `config.sounds`, or `""`. | An unknown moment fails validation. An empty or missing id plays nothing, logs once and carries on. |
+| `hatchBurstSound` | `"deposit"` | Existing sound moment for the burst. `""` skips the cue. | A moment in `config.sounds`, or `""`. | Same as the rip cue. |
+| `hatchRipOpen` | `0.8` | Studs each pack part moves out when the pack rips. | 0.3 to 2. | Too large flies off the pad; 0 gives no rip motion. |
+| `units` | 3 entries: `shadow` "Solo Leveling" rgb(90,40,160) 2/s, `noble` "Noblesse" rgb(128,18,30) 4/s, `tower` "Tower of God" rgb(0,70,60) 7/s | Every unit variant: stable `id` (saved key), plain-text manhwa `name` (no cover art or likeness), rgb body `color`, `incomePerSecond`. | One or more; unique non-empty ids; non-empty names; income 0 or more; colour at least 3:1 on every plot floor and 90 RGB distance from the other variants. | Duplicate or empty id, empty name, bad colour or negative income fails `Rules.validateConfig` / `tests/hatch.spec.luau`. Renaming an id drops old saved counts on load. A deposited pack from zone N hatches variant `((N - 1) % #units) + 1`. See `docs/HATCH.md`. |
+| `hatchMaxRigsPerPlot` | `6` | Walking unit rigs allowed on one plot. Extra units still pay income but get no rig. | Whole number 0 to 12; 6 is the HUD target. | Fractional or negative fails validation. More rigs cost more parts and frame time. |
+| `hatchUnitWalkSpeed` | `6` | Unit walk speed in studs/s. | 2 to 12. | 0 or less fails validation. Too fast looks like sliding; very slow looks frozen. |
+| `hatchUnitWalkStep` | `0.3` | Seconds between walking AI steps. The loop is throttled, never per frame. | 0.15 to 0.5. | 0 or less fails validation. Too small becomes a per-frame walk; too large jumps the unit. |
+| `hatchUnitPauseMin` | `1.0` | Shortest stand-still pause between walks in seconds. | 0.2 to 3. | Above `hatchUnitPauseMax` fails validation. |
+| `hatchUnitPauseMax` | `2.5` | Longest stand-still pause between walks in seconds. | `hatchUnitPauseMin` to 6. | Below `hatchUnitPauseMin` fails validation. |
+| `hatchUnitMargin` | `2` | Studs kept inside the plot edge while walking. | 0.5 to half the smaller plot side. | 0 lets a unit walk across the border onto another plot or the lane. |
+| `hatchUnitSpread` | `2` | Studs between units lined up at the pad. | 1 to 4. | Units overlap at spawn when too small. |
+| `hatchUnitStandSeconds` | `0.8` | Seconds a new unit rises into standing before it walks. | 0.2 to 2. | 0 pops straight into walking. |
+| `hatchUnitStandRise` | `0.6` | Studs the unit rises from the pad while standing up. | 0.1 to 1.5. | Too large sinks the body into the floor at spawn. |
 
 ## Income upgrades
 
@@ -174,6 +208,10 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | `hudReadoutHeight` | `28` | Height of one readout line. | 24 to 36. | Below 24 clips 14 px text. |
 | `hudReadoutGap` | `4` | Pixels between the Speed and Cash lines. | 0 to 12. | Negative overlaps the lines. |
 | `hudReadoutTopOffset` | `120` | Pixels from the top to the Speed line; Cash sits below it. | 112 to 130; keep the pair above the thumbstick keep-out box. | Lower overlaps the thumbstick zone; higher crowds the SHOP button. |
+| `hudUnitsLeftOffset` | `284` | Pixels from the left to the `UNITS n/6` readout (right of Speed and Cash, left of the right buttons). | 284 to 300. | Too low overlaps the readouts; too high reaches the right buttons. |
+| `hudUnitsTopOffset` | `120` | Pixels from the top to the `UNITS n/6` readout. | 104 to 130. | Lower overlaps the hint; higher moves toward the thumbstick keep-out. |
+| `hudUnitsWidth` | `132` | Width of the `UNITS n/6` readout. | 110 to 150. | Too small clips `UNITS 6/6`. |
+| `hudUnitsHeight` | `28` | Height of the `UNITS n/6` readout. | 24 to 36. | Below 24 clips 14 px text. |
 | `hudHotbarSlots` | `5` | Number of numbered hotbar slots. | 3 to 5; a carried pack locks into the slot that matches its zone index (1 to `zoneCount`). | Fewer slots than zones hides a carried zone pack; more than 5 crowds the bottom centre. |
 | `hudHotbarSlotSize` | `44` | Width and height of one hotbar slot. | 44 to 56. | Below 44 fails the touch target rule. |
 | `hudHotbarSlotGap` | `6` | Pixels between hotbar slots. | 4 to 12. | Negative overlaps slots. |
@@ -208,9 +246,9 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | `hudIndexButtonGap` | `12` | Pixels between the PREV and NEXT buttons. | 0 to 20. | Negative overlaps the buttons; large shrinks them below 44 px. |
 | `hudSpeedRefreshSeconds` | `0.25` | Seconds between Speed readout polls of the humanoid WalkSpeed. | 0.1 to 0.5. | Too small polls every frame; too large the readout lags. |
 | `hudKeepoutThumbstick` | `{ x = 12, y = 12, width = 150, height = 168 }` | Bottom-left box kept clear for the Roblox thumbstick (offsets from the bottom-left corner). | At least 150 x 150; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the thumbstick on a phone. |
-| `hudKeepoutJump` | `{ x = 12, y = 12, width = 130, height = 95 }` | Bottom-right box kept clear for the Roblox jump button (offsets from the bottom-right corner). | At least 120 x 90; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the jump button. |
+| `hudKeepoutJump` | `{ x = 12, y = 12, width = 130, height = 95 }` | Bottom-right box kept clear for the Roblox jump button (offsets from the bottom-right corner). | At least 120 x 90; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the jump button on a phone. |
 | `hudColors` | `{ panel = rgb(24,28,40), text = rgb(255,255,255), accent = rgb(120,220,255), blue = rgb(44,104,190), blueDark = rgb(38,58,96), green = rgb(36,120,80), purple = rgb(120,64,170), red = rgb(184,44,44), slotEmpty = rgb(24,28,40), slotLocked = rgb(44,104,190), dim = rgb(150,160,180) }` | Every HUD colour: navy glass panel, white text, cyan accent, blue, green, purple and red buttons, empty and locked hotbar slots, dim colour for unfound INDEX rows. | Text on each background must be at least 4.5:1; white on blue 5.47:1, on green 5.42:1, on purple 6.75:1, on red 6.10:1, on navy 16.9:1; cyan on navy 10.91:1; dim on navy 6.46:1. | A colour pair under 4.5:1 fails `tests/hud.spec.luau` and `tests/index.spec.luau`. |
-| `hudText` | table of every HUD string and `%s` template | All HUD words: top info, save prefix, hints, Speed and Cash templates, SHOP panel words, INDEX words (`index`, `indexTitle`, `indexRow`, `indexHidden`, `indexPrev`, `indexNext`), button labels, notice lines, SOUND panel words. | Non-empty strings; templates use `%s` only, filled with `Format.number` output or config text. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. The steal and caught notices must differ. `indexHidden` is the only text an unfound pack shows. |
+| `hudText` | table of every HUD string and `%s` template | All HUD words: top info, save prefix, hints, Speed, Cash and Units templates (`units = "UNITS %s/%s"`), SHOP panel words, INDEX words (`index`, `indexTitle`, `indexRow`, `indexHidden`, `indexPrev`, `indexNext`), button labels, notice lines, SOUND panel words. | Non-empty strings; templates use `%s` only, filled with `Format.number` output or config text. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. The steal and caught notices must differ. `indexHidden` is the only text an unfound pack shows. |
 
 ## Rules and targets
 

@@ -381,8 +381,8 @@ for _ in string.gmatch(serverSource, "foundPacks:FireClient%(") do
 	foundFireSites += 1
 end
 check(
-	"the server marks one pack at pickup, saves foundPacks in save version 2, and sends the list only to that player",
-	string.find(playerDataSource, "local SAVE_VERSION = 2", 1, true) ~= nil
+	"the server marks one pack at pickup, saves foundPacks in save version 3, and sends the list only to that player",
+	string.find(playerDataSource, "local SAVE_VERSION = 3", 1, true) ~= nil
 		and string.find(playerDataSource, "foundPacks = table.clone(state.foundPacks)", 1, true) ~= nil
 		and string.find(playerDataSource, "state.foundPacks = Rules.normalizeFoundPacks(config, raw.foundPacks)", 1, true) ~= nil
 		and string.find(playerDataSource, "Rules.markPackFound(config, state.foundPacks, zoneIndex)", 1, true) ~= nil
@@ -393,7 +393,7 @@ check(
 		and string.find(serverSource, "newRemote(\"FoundPacks\")", 1, true) ~= nil
 		and string.find(serverSource, "PlayerData.setFoundListener(function(player: Player, list: { string })", 1, true) ~= nil
 		and foundFireSites == 1,
-	string.format("save version 2; foundPacks saved with each save; markFound called once in Items.tryPickup; %d FoundPacks:FireClient site in server", foundFireSites)
+	string.format("save version 3; foundPacks saved with each save; markFound called once in Items.tryPickup; %d FoundPacks:FireClient site in server", foundFireSites)
 )
 
 -- 8. The index is a collection and survives rebirth; old saves with no found list load empty.

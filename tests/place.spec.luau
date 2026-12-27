@@ -14,7 +14,7 @@
 	Reads: build/game.rbxl, config.luau, src/shared/WorldPlan.luau,
 	src/shared/Rules.luau.
 	Calls: no server or client modules. Uses @lune/fs and @lune/roblox only.
-]]
+]]--
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -57,7 +57,7 @@ local serverScriptService = game:GetService("ServerScriptService")
 local server = serverScriptService:FindFirstChild("Server")
 check("ServerScriptService.Server exists (protects: the server entry point runs)", server ~= nil)
 check("Server is a Script (protects: init.server.luau runs on the server)", server ~= nil and server.ClassName == "Script")
-for _, moduleName in { "World", "PlayerData", "Plots", "Items", "Guardians", "Economy" } do
+for _, moduleName in { "World", "PlayerData", "Plots", "Items", "Guardians", "Economy", "Hatch" } do
 	check("Server." .. moduleName .. " exists (protects: server require path for " .. moduleName .. ")", server ~= nil and server:FindFirstChild(moduleName) ~= nil)
 end
 

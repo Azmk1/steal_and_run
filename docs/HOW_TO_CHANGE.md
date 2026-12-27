@@ -1,4 +1,4 @@
-# HOW_TO_CHANGE.md — ten common changes
+# HOW_TO_CHANGE.md — twelve common changes
 
 Every recipe names the exact file and line range. Line numbers match the repo
 at this commit. After any change, run the test command from the repo root:
@@ -97,3 +97,20 @@ matching expected numbers in those checks).
 - Keep zone floor colours dark enough for the white zone entry label, and keep each pack's primary colour at least 3:1 against its zone floor and distinct from the other zone packs.
 - Do not add lock, gate, need, speed, unlock or require words to visible world text. The place check scans every label, sign and prompt.
 - Run `python scripts/verify.py`. Open `build/game.rbxl` in Studio to confirm the look and text orientation.
+
+## 11. Make the hatch faster
+
+- Edit `config.luau`: `hatchTime = 8` (try `5` or `12`). This is the whole hatch timer in seconds.
+- Keep `hatchRipSeconds` smaller than `hatchTime`: the pack rips at `hatchTime - hatchRipSeconds` (default 7.4 s).
+- `src/shared/HatchCore.luau` starts each job at `now + config.hatchTime`; `src/server/Hatch.luau` reads the same config for the label and the ring. No code edit is needed.
+- `tests/hatch.spec.luau` follows `config.hatchTime` for timing and pins the default `hatchTime == 8`; update that default check only if 8 is no longer the default.
+- Full notes: [`HATCH.md`](HATCH.md). Run `python scripts/verify.py`.
+
+## 12. Add a new unit
+
+- Edit `config.luau`: add one row to `config.units`, for example `{ id = "new_id", name = "Plain Text Title", color = { r = 20, g = 80, b = 140 }, incomePerSecond = 5 }`.
+- Use a unique, stable `id`: it is the saved key in `PlayerData` `units`. Never rename it without a save migration. Keep the name plain text only; no cover art or character likeness.
+- Pick a colour at least 3:1 against every plot floor colour and 90 RGB distance from the other unit colours. `tests/hatch.spec.luau` checks both.
+- A pack from zone N hatches variant `((N - 1) % #units) + 1`, so a fourth variant changes the zone mapping; update the zone mapping check in `tests/hatch.spec.luau` and the variant table in `docs/HATCH.md`.
+- No rig asset is needed: every unit clones `ServerStorage.GuardianR15` and tints the 15 body parts and two shoulder pads. The R15 facing check runs once per variant.
+- Full notes: [`HATCH.md`](HATCH.md). Run `python scripts/verify.py`.
