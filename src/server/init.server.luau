@@ -8,7 +8,7 @@
 	and ShowNotice to one client ("steal" on a successful pack pickup, "caught"
 	on a guardian catch).
 	Reads: config (sessionLength, saveInterval, sounds); player characters and
-the eight RemoteEvents under ReplicatedStorage.Remotes.
+	the eight RemoteEvents under ReplicatedStorage.Remotes.
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
 	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
 	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove/
@@ -55,7 +55,7 @@ local world = World.build()
 Plots.init(world)
 Items.init(world)
 Guardians.init(world)
-Economy.init()
+Economy.init(world)
 VFX.init(world)
 Sound.init(playSound)
 
