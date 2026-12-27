@@ -469,6 +469,17 @@ check(
 	#rigs >= 1,
 	string.format("%d %s found", #rigs, rigWord)
 )
+local guardianRig: Instance? = nil
+for _, rig in rigs do
+	if rig.Name == "GuardianR15" then
+		guardianRig = rig
+	end
+end
+check(
+	"the built place has the GuardianR15 rig under ServerStorage (protects: zone 1 guardian rig is in the place)",
+	guardianRig ~= nil and guardianRig.Parent ~= nil and guardianRig.Parent.Name == "ServerStorage",
+	if guardianRig ~= nil and guardianRig.Parent ~= nil then guardianRig.Parent.Name .. ".GuardianR15" else "missing"
+)
 local summary = if #failedRigs > 0
 	then table.concat(failedRigs, " | ")
 	else string.format("%d %s: %s", #rigs, rigWord, table.concat(rigSummaries, " | "))
