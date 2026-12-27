@@ -168,7 +168,7 @@ function HudLayout.build(config)
 		add(plus)
 	end
 
-	-- Bottom-left readouts: Speed and Cash, one line each, above the thumbstick box.
+	-- Bottom-left readouts: Speed, Cash and Units, one line each, above the thumbstick box.
 	local speed = base(config, "SpeedLabel", "label", rect(0, config.hudReadoutLeftOffset, 0, config.hudReadoutTopOffset, 0, config.hudReadoutWidth, 0, config.hudReadoutHeight), colors)
 	speed.group = "readout"
 	speed.text = text.speed
@@ -186,6 +186,20 @@ function HudLayout.build(config)
 	cash.text = text.cash
 	cash.textX = "left"
 	add(cash)
+
+	-- Units readout: UNITS n/6 in the same navy glass style, right of Speed.
+	local units = base(
+		config,
+		"UnitsLabel",
+		"label",
+		rect(0, config.hudUnitsLeftOffset, 0, config.hudUnitsTopOffset, 0, config.hudUnitsWidth, 0, config.hudUnitsHeight),
+		colors
+	)
+	units.group = "readout"
+	units.text = text.units
+	units.numeric = true
+	units.textX = "left"
+	add(units)
 
 	-- Bottom-centre hotbar: 5 numbered 44 x 44 slots. A carried pack locks into the slot
 	-- that matches its zone index and shows the item name; tapping it drops the pack.

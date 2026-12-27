@@ -3,13 +3,15 @@
 
 	What: builds every HUD widget from Shared.HudLayout (top info and save
 	status, hint, left SHOP button, top-right SOUND button and panel, bottom-left
-	Speed and Cash readouts, bottom-centre 5-slot hotbar, right-side plot, buy
-	and rebirth buttons, SHOP upgrade list and centre notice). It never decides
-	a reward or a price: it reads player attributes and fires request remotes.
+	Speed, Cash and Units readouts, bottom-centre 5-slot hotbar, right-side plot,
+	buy and rebirth buttons, SHOP upgrade list and centre notice). It never
+	decides a reward or a price: it reads player attributes and fires request
+	remotes.
 	Reads: config (hud layout, hudText, hudColors, itemName, rebirthCost,
-	sessionLength, sound settings, upgrade ladder); player attributes Coins,
-	Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying, CarryingZone, Plot,
-	SessionLeft, SaveStatus, SoundEffects, SoundRewards, SoundMusic;
+	sessionLength, sound settings, upgrade ladder, hatchMaxRigsPerPlot); player
+	attributes Coins, Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying,
+	CarryingZone, Plot, SessionLeft, SaveStatus, Units, SoundEffects,
+	SoundRewards, SoundMusic;
 	ReplicatedStorage.Remotes events ClaimPlot, ReleasePlot, DropItem, Rebirth,
 	BuyUpgrade, PlaySound, SetSoundVolume, ShowNotice and FoundPacks (the pack
 	index list for this player).
@@ -213,6 +215,12 @@ local function refreshInfo()
 	)
 	labels.SaveStatus.Text = config.hudText.savePrefix .. saveStatus
 	labels.CashLabel.Text = string.format(config.hudText.cash, Format.number(config, coins))
+	local unitsShown = math.floor(tonumber(player:GetAttribute("Units")) or 0)
+	labels.UnitsLabel.Text = string.format(
+		config.hudText.units,
+		Format.number(config, unitsShown),
+		Format.number(config, config.hatchMaxRigsPerPlot)
+	)
 end
 
 local function refreshHintAndPlot()
@@ -415,7 +423,7 @@ for _, key in soundGroupsOrder do
 	applySoundSetting(key)
 end
 
-for _, attributeName in { "Coins", "Income", "Rebirths", "UpgradeCost", "UpgradeLevel", "Carrying", "CarryingZone", "Plot", "SessionLeft", "SaveStatus" } do
+	for _, attributeName in { "Coins", "Income", "Rebirths", "UpgradeCost", "UpgradeLevel", "Carrying", "CarryingZone", "Plot", "SessionLeft", "SaveStatus", "Units" } do
 	player:GetAttributeChangedSignal(attributeName):Connect(refresh)
 end
 
