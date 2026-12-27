@@ -446,22 +446,13 @@ check(
 	)
 )
 
-local guardianCount = 0
+local boxGuardianCount = 0
 local ringCount = 0
 local ringZones = {}
-local boxZones = {}
 local guardianProblems = {}
 for _, prop in plan.props do
 	if prop.kind == "Guardian" then
-		guardianCount += 1
-		boxZones[prop.zoneIndex] = true
-		local names = {}
-		for _, part in prop.parts do
-			names[part.name:match("^(%a+)") or part.name] = true
-		end
-		if not (names.Body and names.Head and names.EyeLeft and names.EyeRight and names.Mouth) then
-			table.insert(guardianProblems, prop.name .. " is missing a readable body part")
-		end
+		boxGuardianCount += 1
 	elseif prop.kind == "GuardianBase" then
 		ringZones[prop.zoneIndex] = true
 		ringCount = #prop.parts
@@ -477,18 +468,24 @@ for _, prop in plan.props do
 		end
 	end
 end
-local expectedBoxGuardians = (config.zoneCount - 1) * config.guardianCount
-local zone1 = WorldPlan.R15_GUARDIAN_ZONE
-if boxZones[zone1] then
-	table.insert(guardianProblems, "zone 1 still has a box guardian; it must use the R15 rig")
+local rigNameSet = {}
+for zoneIndex = 1, config.zoneCount do
+	if not WorldPlan.usesR15Guardian(zoneIndex) then
+		table.insert(guardianProblems, string.format("zone %d does not use an R15 guardian", zoneIndex))
+	end
+	rigNameSet[WorldPlan.guardianRigName(zoneIndex)] = true
+	if not ringZones[zoneIndex] then
+		table.insert(guardianProblems, string.format("zone %d guardian home ring is missing", zoneIndex))
+	end
 end
-if not ringZones[zone1] then
-	table.insert(guardianProblems, "zone 1 guardian home ring is missing")
+if boxGuardianCount ~= 0 then
+	table.insert(guardianProblems, string.format("%d box guardian props remain; all zones must use R15 rigs", boxGuardianCount))
 end
+local uniqueRigCount = countKeys(rigNameSet)
 check(
-	"zone 1 guardian home uses the R15 rig and other zones stay readable box guardians with flat rings",
-	#guardianProblems == 0 and guardianCount == expectedBoxGuardians and ringCount == WorldPlan.GUARDIAN_RING_COUNT,
-	string.format("%d box guardians (zones 2-%d), zone 1 uses R15 rig, %d ring blocks around each home, ring height %.2f studs%s", guardianCount, config.zoneCount, ringCount, WorldPlan.GUARDIAN_RING_HEIGHT, if #guardianProblems > 0 then "; " .. table.concat(guardianProblems, "; ") else "")
+	"all zones use R15 guardian templates and keep flat home rings (no box guardian props)",
+	#guardianProblems == 0 and boxGuardianCount == 0 and ringCount == WorldPlan.GUARDIAN_RING_COUNT and uniqueRigCount == config.zoneCount,
+	string.format("%d zones, %d rig templates, 0 box guardian props, %d ring blocks around each home, ring height %.2f studs%s", config.zoneCount, uniqueRigCount, ringCount, WorldPlan.GUARDIAN_RING_HEIGHT, if #guardianProblems > 0 then "; " .. table.concat(guardianProblems, "; ") else "")
 )
 local asleepColor = WorldPlan.GUARDIAN_STATES.asleep.color
 local awakeColor = WorldPlan.GUARDIAN_STATES.awake.color
