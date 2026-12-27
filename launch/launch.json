@@ -1,0 +1,46 @@
+{
+  "game": "Steal and Run",
+  "page": {
+    "title_words": null,
+    "custom_thumbnail": false,
+    "thumbnail_count_1920x1080_distinct": 0,
+    "gameplay_video": false,
+    "icon_512_checked_at_128": false,
+    "page_unchanged_days": null
+  },
+  "first_120_seconds": {
+    "load_seconds": null,
+    "first_action_seconds": null,
+    "first_reward_seconds": null,
+    "first_upgrade_seconds": null,
+    "popups_at_spawn": null
+  },
+  "phone": {
+    "fps_low_end_android": null,
+    "crash_rate_percent": null
+  },
+  "week_one": {
+    "home_click_rate_percent": null,
+    "under_60s_bounce_percent": null,
+    "onboarding_action_percent": null,
+    "onboarding_reward_percent": null,
+    "onboarding_upgrade_percent": null,
+    "average_session_minutes": null,
+    "day_one_return_percent": null,
+    "like_ratio_percent": null
+  },
+  "retention": {
+    "offline_progress_saved": true,
+    "five_minute_reset": null,
+    "thirty_minute_event": false,
+    "weekly_saturday_update": false
+  },
+  "fair_money": {
+    "free_player_percent": null,
+    "random_paid_items": false,
+    "purchase_prompt_first_5_min": false
+  },
+  "off_platform": {
+    "posting_days": 0
+  }
+}
