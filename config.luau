@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.6.0 and stays unpublished until 1.0.0.
-	version = "0.6.0",
+	-- Game version. This build is 0.6.1 and stays unpublished until 1.0.0.
+	version = "0.6.1",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -83,8 +83,9 @@ local config = {
 	guardianMinGap = 2,
 	guardianReturnDistance = 0.5,
 	guardianSafeLineZ = 1,
-	-- guardianClips: one clip id per role for the zone 1 R15 guardian. The clip
-	-- table is docs/guardian_clips.json and the ids come from docs/guardian_asset_ids.json.
+	-- guardianClips: one shared clip map (one clip id per role) for all R15
+	-- guardians. The clip table is docs/guardian_clips.json and the ids come
+	-- from docs/guardian_asset_ids.json.
 	guardianClips = {
 		idle = "rbxassetid://75548162677739",
 		wake = "rbxassetid://139503707780641",

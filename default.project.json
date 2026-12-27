@@ -12,6 +12,12 @@
       "$className": "ServerStorage",
       "GuardianR15": {
         "$path": "assets/GuardianR15.rbxm"
+      },
+      "GuardianR15Zone2": {
+        "$path": "assets/GuardianR15Zone2.rbxm"
+      },
+      "GuardianR15Zone3": {
+        "$path": "assets/GuardianR15Zone3.rbxm"
       }
     },
     "ReplicatedStorage": {

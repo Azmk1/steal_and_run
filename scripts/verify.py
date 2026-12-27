@@ -24,7 +24,7 @@ BINARY_MAGIC = b"<roblox!\x89\xff\r\n\x1a\n"
 TOOLS = ("selene", "lune", "rojo")
 REQUIRED_FILES = [
     "AGENTS.md", "README.md", "docs/CONFIG.md", "docs/HOW_TO_CHANGE.md", "docs/CHARACTERS.md",
-    "assets/ExampleR15.rbxm", "assets/GuardianR15.rbxm",
+    "assets/ExampleR15.rbxm", "assets/GuardianR15.rbxm", "assets/GuardianR15Zone2.rbxm", "assets/GuardianR15Zone3.rbxm",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
     "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau",
     "src/server/init.server.luau", "src/server/World.luau",

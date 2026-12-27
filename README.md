@@ -54,11 +54,11 @@ shared layout plan is [`src/shared/WorldPlan.luau`](src/shared/WorldPlan.luau).
 
 An example R15 display character stands on the base in front of the gap between
 plots 4 and 5. Its body is Roblox's standard R15 rig and its hat and backpack
-are plain box-part accessories. The zone 1 guardian is also a standard R15 rig
-with 9 box-part accessories and real R15 clips (idle, wake, chase, strike,
-carry, run and celebrate); zones 2 and 3 still use box-part guardians. See
-[`docs/CHARACTERS.md`](docs/CHARACTERS.md) for the character rule and
-[`docs/ANIMATION.md`](docs/ANIMATION.md) for the clips and wiring.
+are plain box-part accessories. All three zone guardians are standard R15 rigs
+with box-part accessories and the same seven real R15 clips (idle, wake, chase,
+strike, carry, run and celebrate). Zone 2 is wider and bigger; zone 3 is tallest
+and thinnest. See [`docs/CHARACTERS.md`](docs/CHARACTERS.md) for the character
+rule and [`docs/ANIMATION.md`](docs/ANIMATION.md) for the clips and wiring.
 
 Every number a player can feel is in one file: [`config.luau`](config.luau).
 See [`docs/CONFIG.md`](docs/CONFIG.md) for every setting, its default, its safe

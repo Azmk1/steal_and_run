@@ -15,6 +15,8 @@
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
+local config = require("../config")
+local WorldPlan = require("../src/shared/WorldPlan")
 
 local Instance = roblox.Instance
 local CFrame = roblox.CFrame
@@ -140,6 +142,9 @@ local function inspectRig(rig: Instance)
 	local jointsByName: { [string]: Instance } = {}
 	local accessoryParts: { Instance } = {}
 	local facingDot = -2
+	local totalPartCount = 0
+	local minX, maxX = math.huge, -math.huge
+	local minY, maxY = math.huge, -math.huge
 
 	for _, item in rig:GetDescendants() do
 		if item.ClassName == "Humanoid" then
@@ -150,6 +155,13 @@ local function inspectRig(rig: Instance)
 				jointsByName[item.Name] = item
 			end
 		elseif item:IsA("BasePart") then
+			totalPartCount += 1
+			local position = item.CFrame.Position
+			local size = item.Size
+			minX = math.min(minX, position.X - size.X / 2)
+			maxX = math.max(maxX, position.X + size.X / 2)
+			minY = math.min(minY, position.Y - size.Y / 2)
+			maxY = math.max(maxY, position.Y + size.Y / 2)
 			if item.Parent == rig and item.Name == "HumanoidRootPart" then
 				rootPart = item
 				rigParts[item] = true
@@ -320,6 +332,9 @@ local function inspectRig(rig: Instance)
 		jointCount = #joints,
 		facingDot = facingDot,
 		accessoryCount = #accessoryParts,
+		totalPartCount = totalPartCount,
+		boundsWidth = if totalPartCount > 0 then maxX - minX else 0,
+		boundsHeight = if totalPartCount > 0 then maxY - minY else 0,
 	}
 end
 
@@ -445,18 +460,21 @@ for _, item in game:GetDescendants() do
 end
 local failedRigs = {}
 local rigSummaries = {}
+local reportsByName = {}
 for _, rig in rigs do
 	local report = inspectRig(rig)
+	reportsByName[rig.Name] = report
 	if #report.errors > 0 then
 		table.insert(failedRigs, string.format("%s: %s", rig.Name, table.concat(report.errors, "; ")))
 	else
 		table.insert(
 			rigSummaries,
 			string.format(
-				"%s: %d body parts, %d Motor6D joints, facing dot %.3f, %d accessory parts",
+				"%s: %d body parts, %d Motor6D joints, %d total parts, facing dot %.3f, %d accessory parts",
 				rig.Name,
 				report.bodyPartCount,
 				report.jointCount,
+				report.totalPartCount,
 				report.facingDot,
 				report.accessoryCount
 			)
@@ -469,16 +487,53 @@ check(
 	#rigs >= 1,
 	string.format("%d %s found", #rigs, rigWord)
 )
-local guardianRig: Instance? = nil
-for _, rig in rigs do
-	if rig.Name == "GuardianR15" then
-		guardianRig = rig
+local requiredGuardianNames = {}
+for zoneIndex = 1, config.zoneCount do
+	table.insert(requiredGuardianNames, WorldPlan.guardianRigName(zoneIndex))
+end
+local guardianMissing = {}
+for _, rigName in requiredGuardianNames do
+	local found = nil
+	for _, rig in rigs do
+		if rig.Name == rigName then
+			found = rig
+		end
+	end
+	if found == nil or found.Parent == nil or found.Parent.Name ~= "ServerStorage" then
+		table.insert(guardianMissing, rigName)
 	end
 end
 check(
-	"the built place has the GuardianR15 rig under ServerStorage (protects: zone 1 guardian rig is in the place)",
-	guardianRig ~= nil and guardianRig.Parent ~= nil and guardianRig.Parent.Name == "ServerStorage",
-	if guardianRig ~= nil and guardianRig.Parent ~= nil then guardianRig.Parent.Name .. ".GuardianR15" else "missing"
+	string.format("the built place has all %d guardian R15 rigs under ServerStorage (protects: every zone guardian rig is in the place)", #requiredGuardianNames),
+	#guardianMissing == 0,
+	if #guardianMissing == 0 then table.concat(requiredGuardianNames, ", ") else "missing: " .. table.concat(guardianMissing, ", ")
+)
+local zone1Report = reportsByName[WorldPlan.guardianRigName(1)]
+local zone2Report = reportsByName[WorldPlan.guardianRigName(2)]
+local zone3Report = reportsByName[WorldPlan.guardianRigName(3)]
+local silhouetteOk = zone1Report ~= nil and zone2Report ~= nil and zone3Report ~= nil
+	and zone2Report.boundsWidth > zone1Report.boundsWidth + 1
+	and zone2Report.boundsHeight > zone1Report.boundsHeight
+	and zone3Report.boundsHeight > zone1Report.boundsHeight
+	and zone3Report.boundsHeight > zone2Report.boundsHeight
+	and zone3Report.boundsWidth < zone1Report.boundsWidth
+	and zone3Report.boundsWidth < zone2Report.boundsWidth
+local silhouetteDetail = "missing guardian report"
+if zone1Report ~= nil and zone2Report ~= nil and zone3Report ~= nil then
+	silhouetteDetail = string.format(
+		"zone 1 %.2f x %.2f, zone 2 %.2f x %.2f, zone 3 %.2f x %.2f (width x height studs)",
+		zone1Report.boundsWidth,
+		zone1Report.boundsHeight,
+		zone2Report.boundsWidth,
+		zone2Report.boundsHeight,
+		zone3Report.boundsWidth,
+		zone3Report.boundsHeight
+	)
+end
+check(
+	"guardian accessories give each zone its own silhouette (zone 2 wider and bigger; zone 3 tallest and thinnest)",
+	silhouetteOk,
+	silhouetteDetail
 )
 local summary = if #failedRigs > 0
 	then table.concat(failedRigs, " | ")

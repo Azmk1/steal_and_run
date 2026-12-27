@@ -158,14 +158,12 @@ function Rules.escapeMarginSeconds(config, zoneIndex: number): number
 end
 
 -- Parts in the planned world: base floor, 2 walls, safe line, spawn, 5 per
--- plot, per zone floor, nest and 3 pack parts, 12 ring parts per guardian, and
--- 5 box guardian parts per guardian in zones 2 and up. Zone 1 uses the R15 rig
--- asset (25 parts: 15 body, 1 root, 9 accessories) in place of the 5 box parts.
+-- plot, per zone floor, nest and 3 pack parts, and 12 ring parts per guardian.
+-- All zone guardians use R15 rig templates cloned at run time; their parts are
+-- not part of the planned static world count.
 function Rules.estimatedPartCount(config): number
 	local ringParts = config.zoneCount * config.guardianCount * 12
-	local boxZoneCount = math.max(0, config.zoneCount - 1)
-	local boxGuardianParts = boxZoneCount * config.guardianCount * 5
-	return 5 + config.plotCount * 5 + config.zoneCount * 5 + ringParts + boxGuardianParts
+	return 5 + config.plotCount * 5 + config.zoneCount * 5 + ringParts
 end
 
 function Rules.validateConfig(config): string?

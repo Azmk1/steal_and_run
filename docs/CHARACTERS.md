@@ -1,13 +1,22 @@
 # CHARACTERS.md — the R15 characters and how to add more
 
-This repo has two standard R15 characters, both built from Roblox's mesh R15 rig:
+This repo has a standard R15 display character and three standard R15 guardian
+templates, all built from Roblox's mesh R15 rig:
 
 - `Workspace.ExampleR15` — the static display example rig on the base, made from
   [`assets/ExampleR15.rbxm`](../assets/ExampleR15.rbxm).
-- `ServerStorage.GuardianR15` — the zone 1 gameplay guardian template, made from
-  [`assets/GuardianR15.rbxm`](../assets/GuardianR15.rbxm). `Guardians.luau` clones
-  it into `Workspace.World.Guardians` at play time. Zones 2 and 3 keep the plain
-  box-part guardians from `WorldPlan.guardianTemplate` for now; only zone 1 is R15.
+- `ServerStorage.GuardianR15` — the zone 1 guardian template, made from
+  [`assets/GuardianR15.rbxm`](../assets/GuardianR15.rbxm), with 9 accessory Parts.
+- `ServerStorage.GuardianR15Zone2` — the zone 2 guardian template, made from
+  [`assets/GuardianR15Zone2.rbxm`](../assets/GuardianR15Zone2.rbxm), with 10
+  accessory Parts for a bigger, wider silhouette.
+- `ServerStorage.GuardianR15Zone3` — the zone 3 guardian template, made from
+  [`assets/GuardianR15Zone3.rbxm`](../assets/GuardianR15Zone3.rbxm), with 10
+  accessory Parts for the tallest, thinnest silhouette.
+
+`Guardians.luau` clones the matching template for each zone into
+`Workspace.World.Guardians` at play time. All three use the same R15 body, the
+same seven clips and the same colour states.
 
 ## The one rule
 
@@ -27,10 +36,12 @@ This repo has two standard R15 characters, both built from Roblox's mesh R15 rig
 | File | What it holds |
 | --- | --- |
 | `assets/ExampleR15.rbxm` | The static example character: standard R15 body, 15 `Motor6D` joints, standard attachments, and the `Accessories` folder with `Hat` and `Backpack` (6 accessory Parts). |
-| `assets/GuardianR15.rbxm` | The zone 1 guardian template: standard R15 body, 15 `Motor6D` joints, standard attachments, and the `Accessories` folder with 9 box-part guardian Parts. |
-| `tools/build_guardian_rig.luau` | Rebuilds `assets/GuardianR15.rbxm` from the example rig pattern (`lune run tools/build_guardian_rig.luau`). |
-| `default.project.json` | Maps `ExampleR15.rbxm` to `Workspace.ExampleR15` and `GuardianR15.rbxm` to `ServerStorage.GuardianR15`. |
-| `tests/rig.spec.luau` | The R15 rig gate. Checks both rigs in the real place, requires `GuardianR15` under `ServerStorage`, prints rig counts, and fails a bad rig or a place with no rig. |
+| `assets/GuardianR15.rbxm` | Zone 1 guardian template: standard R15 body, 15 `Motor6D` joints, standard attachments, and 9 box-part guardian accessories. |
+| `assets/GuardianR15Zone2.rbxm` | Zone 2 guardian template: same body and joints, 10 box-part accessories for a wider, bigger silhouette. |
+| `assets/GuardianR15Zone3.rbxm` | Zone 3 guardian template: same body and joints, 10 box-part accessories for a tall, thin silhouette. |
+| `tools/build_guardian_rig.luau` | Rebuilds all three guardian `.rbxm` templates from the example rig pattern (`lune run tools/build_guardian_rig.luau`). |
+| `default.project.json` | Maps `ExampleR15.rbxm` to `Workspace.ExampleR15` and all three guardian `.rbxm` files to `ServerStorage`. |
+| `tests/rig.spec.luau` | The R15 rig gate. Checks every rig in the real place, requires all three guardian rigs under `ServerStorage`, checks their silhouettes, prints rig counts, and fails a bad rig or a place with no rig. |
 | `scripts/verify.py` | Runs the rig gate in the full verify step. |
 | `docs/CHARACTERS.md` | This file. |
 
@@ -51,7 +62,7 @@ Workspace
       Backpack                -- Model, 3 Parts
 ```
 
-GuardianR15 (zone 1 gameplay guardian):
+GuardianR15 (zone 1 guardian; zones 2 and 3 use `GuardianR15Zone2` and `GuardianR15Zone3` with the same body and different accessories):
 
 ```
 ServerStorage
@@ -65,13 +76,17 @@ ServerStorage
       Armor                   -- Model: ShoulderPadLeft, ShoulderPadRight, ChestPlate, BackFin (4 Parts)
 ```
 
-`GuardianR15` has **9 accessory Parts** (under the limit of 10). Every accessory
-Part is a plain `Part` with `Shape = Block`, at least 0.5 studs on every axis,
-`SmoothPlastic`, `Anchored = false`, `Massless = true`, `CanCollide = false`, and
-is held by a `WeldConstraint` to a body part. The body parts stay `Anchored = true`
-in the template. At play time the root stays anchored, the body parts unanchor so
-the R15 `Motor6D` joints and clips can move the limbs, and the welds carry the
-accessories.
+`GuardianR15` has **9 accessory Parts**; zones 2 and 3 each have **10** (under
+the limit of 10). Every accessory Part is a plain `Part` with `Shape = Block`,
+at least 0.5 studs on every axis, `SmoothPlastic`, `Anchored = false`,
+`Massless = true`, `CanCollide = false`, and is held by a `WeldConstraint` to a
+body part. The body parts stay `Anchored = true` in the template. At play time
+the root stays anchored, the body parts unanchor so the R15 `Motor6D` joints and
+clips can move the limbs, and the welds carry the accessories.
+
+Silhouette sizes (width x height in studs): zone 1 is 4.50 x 6.25, zone 2 is
+6.90 x 6.80 (bigger and wider), and zone 3 is 4.00 x 7.55 (tallest and
+thinnest). The gate checks these bounds.
 
 ## Guardian colour and face
 
@@ -129,7 +144,8 @@ Use the standard R15 attachment points on the body as mount points:
 place. It checks:
 
 - at least one rig exists (zero rigs is a gate failure);
-- the built place has `GuardianR15` under `ServerStorage`;
+- the built place has all three guardian rigs (`GuardianR15`, `GuardianR15Zone2`, `GuardianR15Zone3`) under `ServerStorage`;
+- the three guardian silhouettes differ as required: zone 2 is wider and taller than zone 1, and zone 3 is the tallest and thinnest;
 - the rig has a `Humanoid` and a `HumanoidRootPart`;
 - exactly the 15 canonical R15 body parts, all direct children of the rig;
 - all 15 body parts are Roblox mesh parts (`MeshPart`, or the R15 `Head` with
@@ -153,10 +169,10 @@ Delete the copy after the check.
 
 ## What only Studio can confirm
 
-The headless gate proves structure and facing math, not rendering. Open
-`build/game.rbxl` in Studio to confirm the R15 body meshes load with the
-expected colours, the guardian horns, brow, eyes, shoulder pads, chest plate and
-back fin sit correctly on the body, the display rig is visible from spawn, and
-the zone 1 guardian does not fall, slide, or show a name/health bar at Play.
+The headless gate proves structure, facing math and silhouette bounds, not
+rendering. Open `build/game.rbxl` in Studio to confirm the R15 body meshes load
+with the expected colours, each zone's accessories sit correctly on the body and
+are easy to tell apart from far away, the display rig is visible from spawn, and
+none of the three guardians falls, slides, or shows a name/health bar at Play.
 Studio is also the only place to see the clips play and blend (foot sliding,
 snap between clips, and how the strike reads at phone distance).
