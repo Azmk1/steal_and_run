@@ -1,13 +1,15 @@
 --[[
-	VFX — the five short, phone-cheap moment effects.
+	VFX — the short, phone-cheap moment effects.
 
 	What: builds one tweened effect per moment from a few anchored parts, one
 	ParticleEmitter per layer of sparks and at most one PointLight. Effects are
 	local to the moment, never full screen, and destroy themselves when the
-	tween ends so the part count returns to baseline. No gameplay numbers or
-	guardian state are changed here; hooks only read positions and config.
-	Reads: config (carryHeight, guardianSize, prices, itemSize); world zones
-	(guardian homes); PlayerData root part.
+tween ends so the part count returns to baseline. Hatch adds two more cues:
+	hatchRip (the pack tears just before the timer ends) and hatchBurst (the
+	unit appears). No gameplay numbers or guardian state are changed here;
+	hooks only read positions and config.
+	Reads: config (carryHeight, guardianSize, prices, itemSize, hatch*); world
+	zones (guardian homes); PlayerData root part.
 	Calls: PlayerData.getRoot; TweenService and task.delay cleanup only. No
 	per-frame script work.
 ]]--
@@ -540,6 +542,67 @@ function VFX.rebirth(player: Player)
 	light.Parent = pillar
 	tween(light, duration, { Brightness = 0 })
 	cleanupLater(folder, duration + 0.15)
+end
+
+-- Hatch cue 1: the pack rips just before the timer ends. One small gold
+-- core pulse and four short gold shards at the pad. 5 parts, 1 emitter,
+-- 8 particles, 0 lights, no full-screen flash.
+function VFX.hatchRip(center: Vector3)
+	if center == nil then
+		return
+	end
+	local duration = 0.4
+	local folder = effectFolder("VFX_HatchRip")
+
+	local core = newPart(
+		folder,
+		"Core",
+		Vector3.new(0.8, 0.8, 0.8),
+		CFrame.new(center + Vector3.new(0, 0.8, 0)),
+		GOLD,
+		0.1,
+		Enum.Material.Neon
+	)
+	tween(core, duration, {
+		Size = Vector3.new(2.2, 2.2, 2.2),
+		Transparency = 1,
+	})
+
+	burstShards(folder, center + Vector3.new(0, 0.8, 0), 4, GOLD, 1.4, duration, 0.3)
+	emitSparks(core, 8, GOLD, duration, 6, 0.3)
+	cleanupLater(folder, duration + 0.1)
+end
+
+-- Hatch cue 2: the unit appears. Gold ring at the pad, one core pulse, three
+-- short gold shards and 14 sparks. 8 parts, 1 emitter, 14 particles, 0 lights.
+function VFX.hatchBurst(center: Vector3)
+	if center == nil then
+		return
+	end
+	local duration = 0.45
+	local folder = effectFolder("VFX_HatchBurst")
+	local pad = center + Vector3.new(0, 0.15, 0)
+
+	local core = newPart(
+		folder,
+		"Core",
+		Vector3.new(1.2, 1.2, 1.2),
+		CFrame.new(pad + Vector3.new(0, 1.0, 0)),
+		GOLD,
+		0.1,
+		Enum.Material.Neon
+	)
+	tween(core, 0.3, {
+		Size = Vector3.new(3.0, 3.0, 3.0),
+		Transparency = 1,
+	})
+
+	local ring = makeRing(folder, pad, 1.2, 4, 1.3, 0.2, 0.65, GOLD, "HatchRing")
+	expandRing(ring, pad, 1.2, 3.0, 1.3, 2.2, 0.2, 0.65, duration)
+
+	burstShards(folder, pad + Vector3.new(0, 1.0, 0), 3, GOLD, 1.6, duration, 0.3)
+	emitSparks(core, 14, GOLD, duration, 8, 0.35)
+	cleanupLater(folder, duration + 0.1)
 end
 
 return VFX
