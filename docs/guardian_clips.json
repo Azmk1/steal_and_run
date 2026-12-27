@@ -1,0 +1,1867 @@
+{
+  "rig": "R15",
+  "clips": [
+    {
+      "role": "idle",
+      "name": "GuardianR15_Idle",
+      "length_seconds": 2.0,
+      "loop": true,
+      "priority": 1,
+      "joints": [
+        "LeftShoulder",
+        "Neck",
+        "RightShoulder",
+        "Waist"
+      ],
+      "keys": [
+        {
+          "time": 0.0,
+          "joint": "LeftShoulder",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.0,
+          "joint": "Neck",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.0,
+          "joint": "RightShoulder",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.0,
+          "joint": "Waist",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.8,
+          "joint": "LeftShoulder",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.8,
+          "joint": "Neck",
+          "angle_deg": 2
+        },
+        {
+          "time": 0.8,
+          "joint": "RightShoulder",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.8,
+          "joint": "Waist",
+          "angle_deg": -3
+        },
+        {
+          "time": 1.4,
+          "joint": "LeftShoulder",
+          "angle_deg": -3
+        },
+        {
+          "time": 1.4,
+          "joint": "Neck",
+          "angle_deg": -10
+        },
+        {
+          "time": 1.4,
+          "joint": "RightShoulder",
+          "angle_deg": 3
+        },
+        {
+          "time": 1.4,
+          "joint": "Waist",
+          "angle_deg": 8
+        },
+        {
+          "time": 2.0,
+          "joint": "LeftShoulder",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 2.0,
+          "joint": "Neck",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 2.0,
+          "joint": "RightShoulder",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 2.0,
+          "joint": "Waist",
+          "angle_deg": 0.0
+        }
+      ],
+      "beats": [
+        {
+          "time": 0.0,
+          "pose": "tall"
+        },
+        {
+          "time": 0.8,
+          "pose": "breath"
+        },
+        {
+          "time": 1.4,
+          "pose": "watch_left"
+        },
+        {
+          "time": 2.0,
+          "pose": "settle"
+        }
+      ]
+    },
+    {
+      "role": "wake",
+      "name": "GuardianR15_Wake",
+      "length_seconds": 0.5,
+      "loop": false,
+      "priority": 2,
+      "joints": [
+        "RootJoint",
+        "LeftHip",
+        "LeftKnee",
+        "LeftShoulder",
+        "Neck",
+        "RightElbow",
+        "RightHip",
+        "RightKnee",
+        "RightShoulder",
+        "Waist"
+      ],
+      "keys": [
+        {
+          "time": 0.0,
+          "joint": "RootJoint",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftHip",
+          "angle_deg": 24
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftKnee",
+          "angle_deg": -36
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftShoulder",
+          "angle_deg": 15
+        },
+        {
+          "time": 0.0,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.0,
+          "joint": "RightElbow",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.0,
+          "joint": "RightHip",
+          "angle_deg": 24
+        },
+        {
+          "time": 0.0,
+          "joint": "RightKnee",
+          "angle_deg": -36
+        },
+        {
+          "time": 0.0,
+          "joint": "RightShoulder",
+          "angle_deg": 15
+        },
+        {
+          "time": 0.0,
+          "joint": "Waist",
+          "angle_deg": -15
+        },
+        {
+          "time": 0.2,
+          "joint": "RootJoint",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.2,
+          "joint": "LeftHip",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.2,
+          "joint": "LeftKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.2,
+          "joint": "LeftShoulder",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.2,
+          "joint": "Neck",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.2,
+          "joint": "RightElbow",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.2,
+          "joint": "RightHip",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.2,
+          "joint": "RightKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.2,
+          "joint": "RightShoulder",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.2,
+          "joint": "Waist",
+          "angle_deg": 10
+        },
+        {
+          "time": 0.32,
+          "joint": "RootJoint",
+          "angle_deg": 18
+        },
+        {
+          "time": 0.32,
+          "joint": "LeftHip",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.32,
+          "joint": "LeftKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.32,
+          "joint": "LeftShoulder",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.32,
+          "joint": "Neck",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.32,
+          "joint": "RightElbow",
+          "angle_deg": 28
+        },
+        {
+          "time": 0.32,
+          "joint": "RightHip",
+          "angle_deg": -4
+        },
+        {
+          "time": 0.32,
+          "joint": "RightKnee",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.32,
+          "joint": "RightShoulder",
+          "angle_deg": -24
+        },
+        {
+          "time": 0.32,
+          "joint": "Waist",
+          "angle_deg": 16
+        },
+        {
+          "time": 0.5,
+          "joint": "RootJoint",
+          "angle_deg": 18
+        },
+        {
+          "time": 0.5,
+          "joint": "LeftHip",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.5,
+          "joint": "LeftKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.5,
+          "joint": "LeftShoulder",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.5,
+          "joint": "Neck",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.5,
+          "joint": "RightElbow",
+          "angle_deg": 28
+        },
+        {
+          "time": 0.5,
+          "joint": "RightHip",
+          "angle_deg": -4
+        },
+        {
+          "time": 0.5,
+          "joint": "RightKnee",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.5,
+          "joint": "RightShoulder",
+          "angle_deg": -24
+        },
+        {
+          "time": 0.5,
+          "joint": "Waist",
+          "angle_deg": 16
+        }
+      ],
+      "beats": [
+        {
+          "time": 0.0,
+          "pose": "crouched"
+        },
+        {
+          "time": 0.2,
+          "pose": "rise"
+        },
+        {
+          "time": 0.32,
+          "pose": "notice"
+        },
+        {
+          "time": 0.5,
+          "pose": "alert"
+        }
+      ]
+    },
+    {
+      "role": "chase",
+      "name": "GuardianR15_Chase",
+      "length_seconds": 0.6,
+      "loop": true,
+      "priority": 2,
+      "joints": [
+        "RootJoint",
+        "LeftElbow",
+        "LeftHip",
+        "LeftKnee",
+        "LeftShoulder",
+        "Neck",
+        "RightElbow",
+        "RightHip",
+        "RightKnee",
+        "RightShoulder",
+        "Waist"
+      ],
+      "keys": [
+        {
+          "time": 0.0,
+          "joint": "RootJoint",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftElbow",
+          "angle_deg": 24
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftHip",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftShoulder",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.0,
+          "joint": "Neck",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.0,
+          "joint": "RightElbow",
+          "angle_deg": 38
+        },
+        {
+          "time": 0.0,
+          "joint": "RightHip",
+          "angle_deg": -28
+        },
+        {
+          "time": 0.0,
+          "joint": "RightKnee",
+          "angle_deg": -34
+        },
+        {
+          "time": 0.0,
+          "joint": "RightShoulder",
+          "angle_deg": -38
+        },
+        {
+          "time": 0.0,
+          "joint": "Waist",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.15,
+          "joint": "RootJoint",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftElbow",
+          "angle_deg": 32
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftHip",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftKnee",
+          "angle_deg": -28
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftShoulder",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.15,
+          "joint": "Neck",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.15,
+          "joint": "RightElbow",
+          "angle_deg": 42
+        },
+        {
+          "time": 0.15,
+          "joint": "RightHip",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.15,
+          "joint": "RightKnee",
+          "angle_deg": -48
+        },
+        {
+          "time": 0.15,
+          "joint": "RightShoulder",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.15,
+          "joint": "Waist",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.3,
+          "joint": "RootJoint",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftElbow",
+          "angle_deg": 38
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftHip",
+          "angle_deg": -28
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftKnee",
+          "angle_deg": -34
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftShoulder",
+          "angle_deg": -38
+        },
+        {
+          "time": 0.3,
+          "joint": "Neck",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.3,
+          "joint": "RightElbow",
+          "angle_deg": 24
+        },
+        {
+          "time": 0.3,
+          "joint": "RightHip",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.3,
+          "joint": "RightKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.3,
+          "joint": "RightShoulder",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.3,
+          "joint": "Waist",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.45,
+          "joint": "RootJoint",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftElbow",
+          "angle_deg": 42
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftHip",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftKnee",
+          "angle_deg": -48
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftShoulder",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.45,
+          "joint": "Neck",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.45,
+          "joint": "RightElbow",
+          "angle_deg": 32
+        },
+        {
+          "time": 0.45,
+          "joint": "RightHip",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.45,
+          "joint": "RightKnee",
+          "angle_deg": -28
+        },
+        {
+          "time": 0.45,
+          "joint": "RightShoulder",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.45,
+          "joint": "Waist",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.6,
+          "joint": "RootJoint",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftElbow",
+          "angle_deg": 24
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftHip",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftShoulder",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.6,
+          "joint": "Neck",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.6,
+          "joint": "RightElbow",
+          "angle_deg": 38
+        },
+        {
+          "time": 0.6,
+          "joint": "RightHip",
+          "angle_deg": -28
+        },
+        {
+          "time": 0.6,
+          "joint": "RightKnee",
+          "angle_deg": -34
+        },
+        {
+          "time": 0.6,
+          "joint": "RightShoulder",
+          "angle_deg": -38
+        },
+        {
+          "time": 0.6,
+          "joint": "Waist",
+          "angle_deg": -8
+        }
+      ],
+      "beats": [
+        {
+          "time": 0.0,
+          "pose": "stride_left"
+        },
+        {
+          "time": 0.15,
+          "pose": "drive_left"
+        },
+        {
+          "time": 0.3,
+          "pose": "stride_right"
+        },
+        {
+          "time": 0.45,
+          "pose": "drive_right"
+        },
+        {
+          "time": 0.6,
+          "pose": "reach_again"
+        }
+      ]
+    },
+    {
+      "role": "strike",
+      "name": "GuardianR15_Strike",
+      "length_seconds": 0.75,
+      "loop": false,
+      "priority": 3,
+      "joints": [
+        "RootJoint",
+        "LeftElbow",
+        "LeftHip",
+        "LeftKnee",
+        "LeftShoulder",
+        "Neck",
+        "RightElbow",
+        "RightHip",
+        "RightKnee",
+        "RightShoulder",
+        "Waist"
+      ],
+      "keys": [
+        {
+          "time": 0.0,
+          "joint": "RootJoint",
+          "angle_deg": -4
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftElbow",
+          "angle_deg": 26
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftHip",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftShoulder",
+          "angle_deg": 16
+        },
+        {
+          "time": 0.0,
+          "joint": "Neck",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.0,
+          "joint": "RightElbow",
+          "angle_deg": 36
+        },
+        {
+          "time": 0.0,
+          "joint": "RightHip",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.0,
+          "joint": "RightKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.0,
+          "joint": "RightShoulder",
+          "angle_deg": 10
+        },
+        {
+          "time": 0.0,
+          "joint": "Waist",
+          "angle_deg": -4
+        },
+        {
+          "time": 0.15,
+          "joint": "RootJoint",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftElbow",
+          "angle_deg": 38
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftHip",
+          "angle_deg": 12
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftKnee",
+          "angle_deg": -16
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftShoulder",
+          "angle_deg": 28
+        },
+        {
+          "time": 0.15,
+          "joint": "Neck",
+          "angle_deg": -16
+        },
+        {
+          "time": 0.15,
+          "joint": "RightElbow",
+          "angle_deg": 72
+        },
+        {
+          "time": 0.15,
+          "joint": "RightHip",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.15,
+          "joint": "RightKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.15,
+          "joint": "RightShoulder",
+          "angle_deg": -76
+        },
+        {
+          "time": 0.15,
+          "joint": "Waist",
+          "angle_deg": 22
+        },
+        {
+          "time": 0.3,
+          "joint": "RootJoint",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftElbow",
+          "angle_deg": 30
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftHip",
+          "angle_deg": 18
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftKnee",
+          "angle_deg": -22
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftShoulder",
+          "angle_deg": -26
+        },
+        {
+          "time": 0.3,
+          "joint": "Neck",
+          "angle_deg": 10
+        },
+        {
+          "time": 0.3,
+          "joint": "RightElbow",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.3,
+          "joint": "RightHip",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.3,
+          "joint": "RightKnee",
+          "angle_deg": -26
+        },
+        {
+          "time": 0.3,
+          "joint": "RightShoulder",
+          "angle_deg": 86
+        },
+        {
+          "time": 0.3,
+          "joint": "Waist",
+          "angle_deg": -20
+        },
+        {
+          "time": 0.75,
+          "joint": "RootJoint",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.75,
+          "joint": "LeftElbow",
+          "angle_deg": 28
+        },
+        {
+          "time": 0.75,
+          "joint": "LeftHip",
+          "angle_deg": 15
+        },
+        {
+          "time": 0.75,
+          "joint": "LeftKnee",
+          "angle_deg": -16
+        },
+        {
+          "time": 0.75,
+          "joint": "LeftShoulder",
+          "angle_deg": -20
+        },
+        {
+          "time": 0.75,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.75,
+          "joint": "RightElbow",
+          "angle_deg": 12
+        },
+        {
+          "time": 0.75,
+          "joint": "RightHip",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.75,
+          "joint": "RightKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.75,
+          "joint": "RightShoulder",
+          "angle_deg": 74
+        },
+        {
+          "time": 0.75,
+          "joint": "Waist",
+          "angle_deg": -20
+        }
+      ],
+      "beats": [
+        {
+          "time": 0.0,
+          "pose": "ready"
+        },
+        {
+          "time": 0.15,
+          "pose": "windup"
+        },
+        {
+          "time": 0.3,
+          "pose": "hit"
+        },
+        {
+          "time": 0.75,
+          "pose": "hold"
+        }
+      ]
+    },
+    {
+      "role": "carry",
+      "name": "GuardianR15_Carry",
+      "length_seconds": 0.8,
+      "loop": true,
+      "priority": 2,
+      "joints": [
+        "RootJoint",
+        "LeftElbow",
+        "LeftHip",
+        "LeftKnee",
+        "LeftShoulder",
+        "Neck",
+        "RightElbow",
+        "RightHip",
+        "RightKnee",
+        "RightShoulder",
+        "Waist"
+      ],
+      "keys": [
+        {
+          "time": 0.0,
+          "joint": "RootJoint",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftElbow",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftHip",
+          "angle_deg": 18
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftShoulder",
+          "angle_deg": 52
+        },
+        {
+          "time": 0.0,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.0,
+          "joint": "RightElbow",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.0,
+          "joint": "RightHip",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.0,
+          "joint": "RightKnee",
+          "angle_deg": -20
+        },
+        {
+          "time": 0.0,
+          "joint": "RightShoulder",
+          "angle_deg": 52
+        },
+        {
+          "time": 0.0,
+          "joint": "Waist",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.2,
+          "joint": "RootJoint",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.2,
+          "joint": "LeftElbow",
+          "angle_deg": 24
+        },
+        {
+          "time": 0.2,
+          "joint": "LeftHip",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.2,
+          "joint": "LeftKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.2,
+          "joint": "LeftShoulder",
+          "angle_deg": 64
+        },
+        {
+          "time": 0.2,
+          "joint": "Neck",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.2,
+          "joint": "RightElbow",
+          "angle_deg": 24
+        },
+        {
+          "time": 0.2,
+          "joint": "RightHip",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.2,
+          "joint": "RightKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.2,
+          "joint": "RightShoulder",
+          "angle_deg": 64
+        },
+        {
+          "time": 0.2,
+          "joint": "Waist",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.4,
+          "joint": "RootJoint",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.4,
+          "joint": "LeftElbow",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.4,
+          "joint": "LeftHip",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.4,
+          "joint": "LeftKnee",
+          "angle_deg": -20
+        },
+        {
+          "time": 0.4,
+          "joint": "LeftShoulder",
+          "angle_deg": 52
+        },
+        {
+          "time": 0.4,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.4,
+          "joint": "RightElbow",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.4,
+          "joint": "RightHip",
+          "angle_deg": 18
+        },
+        {
+          "time": 0.4,
+          "joint": "RightKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.4,
+          "joint": "RightShoulder",
+          "angle_deg": 52
+        },
+        {
+          "time": 0.4,
+          "joint": "Waist",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.6,
+          "joint": "RootJoint",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftElbow",
+          "angle_deg": 28
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftHip",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftKnee",
+          "angle_deg": -16
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftShoulder",
+          "angle_deg": 58
+        },
+        {
+          "time": 0.6,
+          "joint": "Neck",
+          "angle_deg": 7
+        },
+        {
+          "time": 0.6,
+          "joint": "RightElbow",
+          "angle_deg": 28
+        },
+        {
+          "time": 0.6,
+          "joint": "RightHip",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.6,
+          "joint": "RightKnee",
+          "angle_deg": -16
+        },
+        {
+          "time": 0.6,
+          "joint": "RightShoulder",
+          "angle_deg": 58
+        },
+        {
+          "time": 0.6,
+          "joint": "Waist",
+          "angle_deg": -15
+        },
+        {
+          "time": 0.8,
+          "joint": "RootJoint",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.8,
+          "joint": "LeftElbow",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.8,
+          "joint": "LeftHip",
+          "angle_deg": 18
+        },
+        {
+          "time": 0.8,
+          "joint": "LeftKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.8,
+          "joint": "LeftShoulder",
+          "angle_deg": 52
+        },
+        {
+          "time": 0.8,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.8,
+          "joint": "RightElbow",
+          "angle_deg": 34
+        },
+        {
+          "time": 0.8,
+          "joint": "RightHip",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.8,
+          "joint": "RightKnee",
+          "angle_deg": -20
+        },
+        {
+          "time": 0.8,
+          "joint": "RightShoulder",
+          "angle_deg": 52
+        },
+        {
+          "time": 0.8,
+          "joint": "Waist",
+          "angle_deg": -12
+        }
+      ],
+      "beats": [
+        {
+          "time": 0.0,
+          "pose": "step_left"
+        },
+        {
+          "time": 0.2,
+          "pose": "heave"
+        },
+        {
+          "time": 0.4,
+          "pose": "step_right"
+        },
+        {
+          "time": 0.6,
+          "pose": "drag"
+        },
+        {
+          "time": 0.8,
+          "pose": "reset_step"
+        }
+      ]
+    },
+    {
+      "role": "run",
+      "name": "GuardianR15_Run",
+      "length_seconds": 0.6,
+      "loop": true,
+      "priority": 2,
+      "joints": [
+        "RootJoint",
+        "LeftElbow",
+        "LeftHip",
+        "LeftKnee",
+        "LeftShoulder",
+        "Neck",
+        "RightElbow",
+        "RightHip",
+        "RightKnee",
+        "RightShoulder",
+        "Waist"
+      ],
+      "keys": [
+        {
+          "time": 0.0,
+          "joint": "RootJoint",
+          "angle_deg": -14
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftElbow",
+          "angle_deg": 76
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftHip",
+          "angle_deg": 44
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftShoulder",
+          "angle_deg": -54
+        },
+        {
+          "time": 0.0,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.0,
+          "joint": "RightElbow",
+          "angle_deg": 70
+        },
+        {
+          "time": 0.0,
+          "joint": "RightHip",
+          "angle_deg": -38
+        },
+        {
+          "time": 0.0,
+          "joint": "RightKnee",
+          "angle_deg": -56
+        },
+        {
+          "time": 0.0,
+          "joint": "RightShoulder",
+          "angle_deg": 50
+        },
+        {
+          "time": 0.0,
+          "joint": "Waist",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.15,
+          "joint": "RootJoint",
+          "angle_deg": -16
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftElbow",
+          "angle_deg": 82
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftHip",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftKnee",
+          "angle_deg": -46
+        },
+        {
+          "time": 0.15,
+          "joint": "LeftShoulder",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.15,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.15,
+          "joint": "RightElbow",
+          "angle_deg": 78
+        },
+        {
+          "time": 0.15,
+          "joint": "RightHip",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.15,
+          "joint": "RightKnee",
+          "angle_deg": -64
+        },
+        {
+          "time": 0.15,
+          "joint": "RightShoulder",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.15,
+          "joint": "Waist",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.3,
+          "joint": "RootJoint",
+          "angle_deg": -14
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftElbow",
+          "angle_deg": 70
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftHip",
+          "angle_deg": -38
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftKnee",
+          "angle_deg": -56
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftShoulder",
+          "angle_deg": 50
+        },
+        {
+          "time": 0.3,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.3,
+          "joint": "RightElbow",
+          "angle_deg": 76
+        },
+        {
+          "time": 0.3,
+          "joint": "RightHip",
+          "angle_deg": 44
+        },
+        {
+          "time": 0.3,
+          "joint": "RightKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.3,
+          "joint": "RightShoulder",
+          "angle_deg": -54
+        },
+        {
+          "time": 0.3,
+          "joint": "Waist",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.45,
+          "joint": "RootJoint",
+          "angle_deg": -16
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftElbow",
+          "angle_deg": 78
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftHip",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftKnee",
+          "angle_deg": -64
+        },
+        {
+          "time": 0.45,
+          "joint": "LeftShoulder",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.45,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.45,
+          "joint": "RightElbow",
+          "angle_deg": 82
+        },
+        {
+          "time": 0.45,
+          "joint": "RightHip",
+          "angle_deg": 6
+        },
+        {
+          "time": 0.45,
+          "joint": "RightKnee",
+          "angle_deg": -46
+        },
+        {
+          "time": 0.45,
+          "joint": "RightShoulder",
+          "angle_deg": -12
+        },
+        {
+          "time": 0.45,
+          "joint": "Waist",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.6,
+          "joint": "RootJoint",
+          "angle_deg": -14
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftElbow",
+          "angle_deg": 76
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftHip",
+          "angle_deg": 44
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 0.6,
+          "joint": "LeftShoulder",
+          "angle_deg": -54
+        },
+        {
+          "time": 0.6,
+          "joint": "Neck",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.6,
+          "joint": "RightElbow",
+          "angle_deg": 70
+        },
+        {
+          "time": 0.6,
+          "joint": "RightHip",
+          "angle_deg": -38
+        },
+        {
+          "time": 0.6,
+          "joint": "RightKnee",
+          "angle_deg": -56
+        },
+        {
+          "time": 0.6,
+          "joint": "RightShoulder",
+          "angle_deg": 50
+        },
+        {
+          "time": 0.6,
+          "joint": "Waist",
+          "angle_deg": -8
+        }
+      ],
+      "beats": [
+        {
+          "time": 0.0,
+          "pose": "launch"
+        },
+        {
+          "time": 0.15,
+          "pose": "flight"
+        },
+        {
+          "time": 0.3,
+          "pose": "contact"
+        },
+        {
+          "time": 0.45,
+          "pose": "push"
+        },
+        {
+          "time": 0.6,
+          "pose": "launch_again"
+        }
+      ]
+    },
+    {
+      "role": "celebrate",
+      "name": "GuardianR15_Celebrate",
+      "length_seconds": 1.4,
+      "loop": false,
+      "priority": 3,
+      "joints": [
+        "LeftElbow",
+        "LeftHip",
+        "LeftKnee",
+        "LeftShoulder",
+        "Neck",
+        "RightElbow",
+        "RightHip",
+        "RightKnee",
+        "RightShoulder",
+        "Waist"
+      ],
+      "keys": [
+        {
+          "time": 0.0,
+          "joint": "LeftElbow",
+          "angle_deg": 30
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftHip",
+          "angle_deg": 16
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftKnee",
+          "angle_deg": -30
+        },
+        {
+          "time": 0.0,
+          "joint": "LeftShoulder",
+          "angle_deg": 20
+        },
+        {
+          "time": 0.0,
+          "joint": "Neck",
+          "angle_deg": 0.0
+        },
+        {
+          "time": 0.0,
+          "joint": "RightElbow",
+          "angle_deg": 30
+        },
+        {
+          "time": 0.0,
+          "joint": "RightHip",
+          "angle_deg": 16
+        },
+        {
+          "time": 0.0,
+          "joint": "RightKnee",
+          "angle_deg": -30
+        },
+        {
+          "time": 0.0,
+          "joint": "RightShoulder",
+          "angle_deg": 20
+        },
+        {
+          "time": 0.0,
+          "joint": "Waist",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftElbow",
+          "angle_deg": 12
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftHip",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.3,
+          "joint": "LeftShoulder",
+          "angle_deg": 160
+        },
+        {
+          "time": 0.3,
+          "joint": "Neck",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.3,
+          "joint": "RightElbow",
+          "angle_deg": 12
+        },
+        {
+          "time": 0.3,
+          "joint": "RightHip",
+          "angle_deg": -6
+        },
+        {
+          "time": 0.3,
+          "joint": "RightKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.3,
+          "joint": "RightShoulder",
+          "angle_deg": 160
+        },
+        {
+          "time": 0.3,
+          "joint": "Waist",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.7,
+          "joint": "LeftElbow",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.7,
+          "joint": "LeftHip",
+          "angle_deg": 4
+        },
+        {
+          "time": 0.7,
+          "joint": "LeftKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.7,
+          "joint": "LeftShoulder",
+          "angle_deg": 170
+        },
+        {
+          "time": 0.7,
+          "joint": "Neck",
+          "angle_deg": -10
+        },
+        {
+          "time": 0.7,
+          "joint": "RightElbow",
+          "angle_deg": 8
+        },
+        {
+          "time": 0.7,
+          "joint": "RightHip",
+          "angle_deg": -4
+        },
+        {
+          "time": 0.7,
+          "joint": "RightKnee",
+          "angle_deg": -8
+        },
+        {
+          "time": 0.7,
+          "joint": "RightShoulder",
+          "angle_deg": 170
+        },
+        {
+          "time": 0.7,
+          "joint": "Waist",
+          "angle_deg": 0
+        },
+        {
+          "time": 1.1,
+          "joint": "LeftElbow",
+          "angle_deg": 26
+        },
+        {
+          "time": 1.1,
+          "joint": "LeftHip",
+          "angle_deg": 6
+        },
+        {
+          "time": 1.1,
+          "joint": "LeftKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 1.1,
+          "joint": "LeftShoulder",
+          "angle_deg": 150
+        },
+        {
+          "time": 1.1,
+          "joint": "Neck",
+          "angle_deg": -6
+        },
+        {
+          "time": 1.1,
+          "joint": "RightElbow",
+          "angle_deg": 26
+        },
+        {
+          "time": 1.1,
+          "joint": "RightHip",
+          "angle_deg": 6
+        },
+        {
+          "time": 1.1,
+          "joint": "RightKnee",
+          "angle_deg": -12
+        },
+        {
+          "time": 1.1,
+          "joint": "RightShoulder",
+          "angle_deg": 150
+        },
+        {
+          "time": 1.1,
+          "joint": "Waist",
+          "angle_deg": -4
+        },
+        {
+          "time": 1.4,
+          "joint": "LeftElbow",
+          "angle_deg": 30
+        },
+        {
+          "time": 1.4,
+          "joint": "LeftHip",
+          "angle_deg": 10
+        },
+        {
+          "time": 1.4,
+          "joint": "LeftKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 1.4,
+          "joint": "LeftShoulder",
+          "angle_deg": 60
+        },
+        {
+          "time": 1.4,
+          "joint": "Neck",
+          "angle_deg": 0
+        },
+        {
+          "time": 1.4,
+          "joint": "RightElbow",
+          "angle_deg": 30
+        },
+        {
+          "time": 1.4,
+          "joint": "RightHip",
+          "angle_deg": 10
+        },
+        {
+          "time": 1.4,
+          "joint": "RightKnee",
+          "angle_deg": -18
+        },
+        {
+          "time": 1.4,
+          "joint": "RightShoulder",
+          "angle_deg": 60
+        },
+        {
+          "time": 1.4,
+          "joint": "Waist",
+          "angle_deg": -5
+        }
+      ],
+      "beats": [
+        {
+          "time": 0.0,
+          "pose": "crouch"
+        },
+        {
+          "time": 0.3,
+          "pose": "jump"
+        },
+        {
+          "time": 0.7,
+          "pose": "arms_up"
+        },
+        {
+          "time": 1.1,
+          "pose": "pump"
+        },
+        {
+          "time": 1.4,
+          "pose": "land"
+        }
+      ]
+    }
+  ]
+}
