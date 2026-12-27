@@ -11,12 +11,11 @@
 	Reads: config (wakeTime, guardianSpeed, guardianCatchDistance, guardianSize,
 	guardianReturnDistance, guardianSafeLineZ, laneWidth, guardianHomeOffset,
 	guardianClips); World guardian homes; WorldPlan guardian rig names and state
-	colours; PlayerData state and root part; player attribute CarryingZone;
+	colors; PlayerData state and root part; player attribute CarryingZone;
 	ServerStorage guardian rig templates.
 	Calls: PlayerData.get, PlayerData.getRoot; GuardianAnimations.new/startLoop/
 	playOneShot/update/isOneShotActive; calls Items.lose through hooks.onCatch.
-]]
-
+]%
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -30,6 +29,8 @@ local Guardians = {}
 
 export type Hooks = {
 	onCatch: ((Player, number) -> ())?,
+	oWake: ((number) -> ())?,
+	onSleep: ((number) -> ())?,
 }
 
 type GuardianState = "asleep" | "waking" | "chasing" | "striking" | "returning"
@@ -49,7 +50,7 @@ type Guardian = {
 	returnWithPack: boolean,
 }
 
-local hooks: Hooks = { onCatch = nil }
+local hooks: Hooks = { onCatch = nil, onWake = nil, onSleep = nil }
 Guardians.hooks = hooks
 
 local zoneGuardians: { [number]: { Guardian } } = {}
@@ -104,7 +105,7 @@ local function wakeRig(guardian: Guardian, player: Player)
 		-- Already noticing a steal: keep the one-shot and just retarget it.
 		return
 	end
-	local started = guardian.animation:playOneShot("wake", function()
+	local started = guardian.animation:playOne","shot("wake", function()
 		if guardian.state ~= "waking" then
 			return
 		end
@@ -133,7 +134,11 @@ function Guardians.wake(zoneIndex: number, player: Player)
 		return
 	end
 	local now = os.clock()
+	local anyNewWake = false
 	for _, guardian in list do
+		if guardian.state == "asleep" or guardian.state == "returning" then
+			anyNewWake = true
+		end
 		if guardian.animation ~= nil then
 			wakeRig(guardian, player)
 		else
@@ -144,6 +149,10 @@ function Guardians.wake(zoneIndex: number, player: Player)
 			guardian.wakeAt = now + config.wakeTime
 			setStateColor(guardian, "awake")
 		end
+	end
+	-- One wake sound per zone wake, even if wake() is called again on later frames.
+	if anyNewWake and hooks.onWake then
+		hooks.onWake(zoneIndex)
 	end
 end
 
@@ -157,6 +166,19 @@ function Guardians.release(zoneIndex: number, player: Player)
 			goHome(guardian)
 		end
 	end
+end
+
+local function isZoneAsleep(zoneIndex: number): boolean
+	local list = zoneGuardians[zoneIndex]
+	if not list then
+		return true
+	end
+	for _, guardian in list do
+		if guardian.state ~= "asleep" then
+			return false
+		end
+	end
+	return true
 end
 
 local function step(guardian: Guardian, dt: number, now: number)
@@ -250,6 +272,9 @@ local function step(guardian: Guardian, dt: number, now: number)
 			setStateColor(guardian, "asleep")
 			if guardian.animation ~= nil then
 				playLoop(guardian, "idle")
+			end
+			if i{ZoneAsleep(guardian.zoneIndex) and hooks.onSleep then
+				hooks.onSleep(guardian.zoneIndex)
 			end
 			return
 		end
@@ -350,17 +375,5 @@ function Guardians.init(world)
 			guardian.model.Parent = folder
 			table.insert(list, guardian)
 		end
-		zoneGuardians[zoneIndex] = list
-	end
 
-	RunService.Heartbeat:Connect(function(dt: number)
-		local now = os.clock()
-		for _, list in zoneGuardians do
-			for _, guardian in list do
-				step(guardian, dt, now)
-			end
-		end
-	end)
-end
-
-return Guardians
+		zoneGuardians[zöæT–æFW…ÒÒÆ—7@ –Væ@  •'Vå6W'f–6Rä†V'F&VC¤6öææV7B†gVæ7F–öâ†GC¢çVÖ&W" –Æö6Âæ÷rÒ÷2æ6Æö6²‚ –f÷"òÂÆ—7B–â¦öæTwV&F–ç2Fğ –f÷"òÂwV&F–â–âÆ—7BFğ —7FW†wV&F–âÂGBÂæ÷r –Væ@ –Væ@ –VæB¦Væ@ §&WGW&âwV&F–ç0 
