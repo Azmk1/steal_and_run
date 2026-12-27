@@ -163,6 +163,15 @@ function Plots.getIndex(player: Player): number?
 	return plotOf[player]
 end
 
+-- Current owner of a plot, or nil when the plot is free or reserved.
+function Plots.getOwner(index: number): Player?
+	local plot = plots[index]
+	if plot ~= nil then
+		return plot.owner
+	end
+	return nil
+end
+
 function Plots.plotIndexAtPosition(position: Vector3): number?
 	for index = 1, config.plotCount do
 		if Rules.isInsidePlot(config, index, position) then
