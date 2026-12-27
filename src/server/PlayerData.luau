@@ -1,0 +1,197 @@
+--[[
+	PlayerData — per-player state, saving, loading and attributes.
+
+	Saved shape: version, coins, items (zone index -> count), rebirths, plotIndex.
+	A failed load makes the session in-memory only; it never writes defaults over
+	a real save. This starter has no session lock and no retry queue.
+]]
+
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local config = require(ReplicatedStorage:WaitForChild("Config"))
+local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rules"))
+
+local PlayerData = {}
+
+local STORE_NAME = "StealRunTemplate"
+local SAVE_VERSION = 1
+local store = DataStoreService:GetDataStore(STORE_NAME)
+
+export type State = {
+	coins: number,
+	items: { [number]: number },
+	rebirths: number,
+	plotIndex: number,
+	carryingZone: number?,
+	income: number,
+	canSave: boolean,
+	saving: boolean,
+}
+
+local states: { [Player]: State } = {}
+
+local function defaultState(): State
+	return {
+		coins = 0,
+		items = {},
+		rebirths = 0,
+		plotIndex = 0,
+		carryingZone = nil,
+		income = 0,
+		canSave = true,
+		saving = false,
+	}
+end
+
+local function saveKey(player: Player): string
+	return "player_" .. tostring(player.UserId)
+end
+
+local function cleanSave(raw: any): State
+	local state = defaultState()
+	if type(raw) ~= "table" then
+		return state
+	end
+	if type(raw.coins) == "number" and raw.coins >= 0 then
+		state.coins = raw.coins
+	end
+	if type(raw.rebirths) == "number" and raw.rebirths >= 0 then
+		state.rebirths = math.floor(raw.rebirths)
+	end
+	if type(raw.plotIndex) == "number" and raw.plotIndex >= 0 and raw.plotIndex <= config.plotCount then
+		state.plotIndex = math.floor(raw.plotIndex)
+	end
+	state.items = Rules.normalizeItems(config, raw.items)
+	return state
+end
+
+function PlayerData.load(player: Player): State
+	local ok, result = pcall(function()
+		return store:GetAsync(saveKey(player))
+	end)
+	local state: State
+	if ok then
+		state = if result == nil then defaultState() else cleanSave(result)
+	else
+		warn(string.format("[PlayerData] load failed for %s: %s", player.Name, tostring(result)))
+		state = defaultState()
+		state.canSave = false
+	end
+	states[player] = state
+	player:SetAttribute("SaveStatus", if state.canSave then "Saving on" else "Load failed: not saved")
+	PlayerData.refresh(player)
+	return state
+end
+
+function PlayerData.save(player: Player): boolean
+	local state = states[player]
+	if not state or not state.canSave then
+		return false
+	end
+	local waited = 0
+	while state.saving and waited < 5 do
+		task.wait(0.05)
+		waited += 0.05
+	end
+	if state.saving then
+		warn(string.format("[PlayerData] save skipped for %s: another save is still running", player.Name))
+		return false
+	end
+	if states[player] ~= state then
+		return false
+	end
+	state.saving = true
+	local snapshot = {
+		version = SAVE_VERSION,
+		coins = state.coins,
+		items = Rules.itemsForSave(config, state.items),
+		rebirths = state.rebirths,
+		plotIndex = state.plotIndex,
+	}
+	local ok, err = pcall(function()
+		store:SetAsync(saveKey(player), snapshot)
+	end)
+	state.saving = false
+	if not ok then
+		warn(string.format("[PlayerData] save failed for %s: %s", player.Name, tostring(err)))
+		if player.Parent then
+			player:SetAttribute("SaveStatus", "Save failed: next save will try again")
+		end
+		return false
+	end
+	if player.Parent then
+		player:SetAttribute("SaveStatus", "Saving on")
+	end
+	return true
+end
+
+function PlayerData.saveAll()
+	local pending = 0
+	for _, player in Players:GetPlayers() do
+		local state = states[player]
+		if state and state.canSave then
+			pending += 1
+			task.spawn(function()
+				PlayerData.save(player)
+				pending -= 1
+			end)
+		end
+	end
+	local deadline = os.clock() + 20
+	while pending > 0 and os.clock() < deadline do
+		task.wait(0.1)
+	end
+end
+
+function PlayerData.get(player: Player): State?
+	return states[player]
+end
+
+function PlayerData.remove(player: Player)
+	states[player] = nil
+end
+
+function PlayerData.getHumanoid(player: Player): Humanoid?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	return character:FindFirstChildOfClass("Humanoid")
+end
+
+function PlayerData.getRoot(player: Player): BasePart?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+function PlayerData.refresh(player: Player)
+	local state = states[player]
+	if not state then
+		return
+	end
+	state.income = Rules.incomePerSecond(config, state.items, state.rebirths)
+	player:SetAttribute("Coins", math.floor(state.coins))
+	player:SetAttribute("Income", state.income)
+	player:SetAttribute("Rebirths", state.rebirths)
+	player:SetAttribute("Carrying", state.carryingZone ~= nil)
+	player:SetAttribute("CarryingZone", state.carryingZone or 0)
+end
+
+function PlayerData.applySpeed(player: Player)
+	local state = states[player]
+	local humanoid = PlayerData.getHumanoid(player)
+	if not state or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	humanoid.WalkSpeed = if state.carryingZone ~= nil then Rules.carrySpeed(config) else config.walkSpeed
+end
+
+return PlayerData
