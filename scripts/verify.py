@@ -8,9 +8,9 @@ What: one stop/go gate for the game. Every step prints what it protects, so a
 stranger's AI can tell what it broke.
 Reads: required project files, rokit.toml tools on PATH (selene, lune, rojo),
 config.luau, src/, tests/ and build/game.rbxl.
-Calls: selene lint, lune tests/rules.spec.luau, rojo build into
-build/game.rbxl, lune tests/place.spec.luau, lune tests/rig.spec.luau.
-It does not run the Roblox engine.
+Calls: selene lint, lune tests/rules.spec.luau, lune tests/economy.spec.luau,
+rojo build into build/game.rbxl, lune tests/place.spec.luau, lune
+tests/rig.spec.luau. It does not run the Roblox engine.
 """
 from __future__ import annotations
 import shutil
@@ -28,7 +28,8 @@ REQUIRED_FILES = [
     "src/shared/Rules.luau", "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/client/init.client.luau",
-    "tests/rules.spec.luau", "tests/place.spec.luau", "tests/rig.spec.luau",
+    "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
+    "tests/rig.spec.luau",
 ]
 
 
@@ -80,6 +81,15 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  rules checks (protects: config defaults and pure game rules)")
+
+    code = run(
+        [tools["lune"], "run", "tests/economy.spec.luau"],
+        "economy checks",
+        "the first five minutes: first deposit, first upgrade, second zone, rising income and fair upgrade costs",
+    )
+    if code != 0:
+        return code
+    print("  pass  economy checks (protects: the first five minutes a new player feels)")
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():
