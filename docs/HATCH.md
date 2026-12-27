@@ -103,6 +103,37 @@ Limits (checked by `Rules.validateConfig` and `tests/units.spec.luau`):
 Walk behaviour is unchanged: a new unit stands up over `hatchUnitStandSeconds`,
 then walks in throttled steps inside the owner's plot only.
 
+## UNITS panel and income readout
+
+The `UNITS` button (96 x 44, left side at x=166, y=184) opens the UNITS panel: a
+navy glass list of every unit you own, one row per unit in `config.units` order,
+with a small colour chip, the plain-text variant name and its income per second
+(for example `Solo Leveling  +2/s`). It is 260 wide, shows `hudUnitsPageSize` (4)
+rows per page with `PREV` and `NEXT` (112 x 44), and its footer line shows the
+total unit income per second and `Rigs n/6` (`Total 26/s | Rigs 6/6` at six
+units). `n` is the rigged count (`Rules.rigCountForUnits`), so units over the
+cap still raise the total but not `n`.
+
+- **Empty state:** with no units the row area shows one plain-text line,
+  `Take a pack from a zone and drop it on your plot.` The footer still shows
+  `Total 0/s | Rigs 0/6`. No blank panel.
+- **Data:** the panel reads only server data. `RequestUnits` fires once when the
+  panel opens; the server answers with `UnitsList` (units per variant, known ids
+  only, through `Rules.unitsForSave`). The server also sends `UnitsList` on load
+  and each time `PlayerData.addUnit` adds a unit. No remote runs per frame and
+  no client data is trusted; `RequestUnits` is rate-limited per player (0.2 s).
+- **Shared logic:** `src/shared/UnitPanel.luau` holds the row list, page count
+  and clamp, footer and total income; the client and `tests/units_panel.spec.luau`
+  call the same functions. All numbers go through `Format.number`.
+- **Income readout:** `IncomeLabel` in the HUD readout row shows total unit
+  income per second (`INCOME 16/s`), the same number as the panel footer. It fits
+  beside `UNITS n/6` at 14 px and clear of the thumbstick box, so both stay.
+- **Position:** the panel opens on the right side under SOUND (x=540, 120 px from
+  top) so it never covers the left readouts or its own `UNITS` button. The button
+  cannot sit directly under `INDEX` at x=40 because the thumbstick keep-out box
+  starts at y=195; it sits at x=166, y=184, clear of the keep-out, the Speed,
+  Cash and Units readouts and the SOUND panel.
+
 ## Every hatch number (defaults and safe range)
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
@@ -130,6 +161,10 @@ then walks in throttled steps inside the owner's plot only.
 | `hatchUnitSpread` | `2` | Studs between units lined up at the pad. | 1 to 4. | Units overlap at spawn when too small. |
 | `hatchUnitStandSeconds` | `0.8` | Seconds a new unit rises into standing before it walks. | 0.2 to 2. | 0 pops straight into walking. |
 | `hatchUnitStandRise` | `0.6` | Studs the unit rises from the pad while standing up. | 0.1 to 1.5. | Too large sinks the body into the floor at spawn. |
+| `hudUnitsButtonX` / `hudUnitsButtonY` | `166` / `184` | Pixel position of the `UNITS` button (96 x 44). | Keep x at or above 162 and y at or above 180, clear of the thumbstick keep-out box and the Cash readout. | Lower x or y overlaps the thumbstick keep-out or the readouts; `tests/units_panel.spec.luau` fails. |
+| `hudUnitsPanelWidth` / `hudUnitsPanelHeight` | `260` / `220` | Size of the UNITS panel in pixels. | 260 wide like INDEX; height must fit pad, title, 4 rows, footer and 44 px buttons. | Too small pushes buttons out of the panel; too tall leaves the 375 px safe area. |
+| `hudUnitsPanelTopOffset` | `120` | Pixels from the top to the UNITS panel (right side, 12 px from right). | 120 to 135 so panel bottom stays inside 375. | Higher leaves the safe area. |
+| `hudUnitsPageSize` | `4` | Unit rows shown per page. | 1 to 6; more rows need a taller `hudUnitsPanelHeight`. | More rows than fit push the footer and buttons out of the panel. |
 | `units` | 3 entries, see table above | Unit variants. Each has a stable `id`, plain-text `name`, rgb `color` and `incomePerSecond`. | One or more; unique non-empty ids; non-empty names; income 0 or more. | Duplicate or empty id, empty name, bad colour or negative income fails validation. Renaming an id drops old saved counts on load. |
 | `hudUnitsLeftOffset` | `284` | Pixels from the left to the `UNITS n/6` readout. | 284 to 300 (right of the readouts, left of the right buttons). | Too low overlaps the Cash readout; too high reaches the right buttons. |
 | `hudUnitsTopOffset` | `120` | Pixels from the top to the `UNITS n/6` readout. | 104 to 130. | Lower overlaps the hint; higher moves toward the thumbstick keep-out. |
@@ -297,6 +332,14 @@ and respawn, throttled walking and in-plot targets, the R15 facing rules for
 every variant, sound/VFX cue skipping, the HUD `UNITS n/6` readout, units kept
 through rebirth, and config validation.
 
+`tests/units_panel.spec.luau` checks: the UNITS button (96 x 44), the UNITS
+panel (260 wide, 4 rows per page, PREV/NEXT 112 x 44, title UNITS, footer with
+total unit income and rigs n/6), every widget inside 812 x 375 and its panel,
+the button clear of the keep-outs, the SOUND panel, the Speed/Cash/Units/Income
+readouts and every visible widget, page count for 0/1/4/5/6 units, 14 px rows
+and 4.5:1 contrast, chip colours, the footer equal to the sum of unit incomes,
+the empty state with 0 units, the income readout, and the UnitsList data flow.
+
 `tests/units.spec.luau` checks: every variant has 1 to 10 accessories with a
 weld target, size 0.5+ studs, offset and colour, plus hair or headgear, a torso
 piece and one small detail; every built rig is R15 (`RigType = R15`, never R6),
@@ -333,7 +376,13 @@ version at 0.10.0, confirm in order:
 9. Unit looks: from the default camera distance the three variants read as
    three different characters (shadow: dark hair, violet cape and gold buckle;
    noble: gold crown, crimson mantle and gold brooch; tower: teal headband,
-   chest plate and back sword) and each reads as its own colour. Watch one of
+   chest plate and back sword)    and each reads as its own colour. Watch one of
    each walk for 15 seconds: no accessory clips into the body or another limb
    and none floats away from its limb. Check the three units still read at
    thumbnail size on a phone screen.
+10. UNITS panel: with no units, tap `UNITS` and confirm the empty line shows and
+    the panel is not blank. Hatch one, tap `UNITS` again: one row with a colour
+    chip, the name and `+2/s`, and the footer totals match the income readout.
+    With 5 or 6 units, page with `PREV`/`NEXT`. Confirm the rows, footer and 14 px
+    text are readable, the panel does not cover its own button, and both
+    `UNITS n/6` and `INCOME n/s` stay clear of the thumbstick and read clear.

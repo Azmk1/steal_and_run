@@ -168,6 +168,7 @@ for _, widget in widgets do
 				local realAction = string.find(body, ":FireServer(", 1, true) ~= nil
 					or string.find(body, "Visible = not", 1, true) ~= nil
 					or string.find(body, "changeIndexPage(", 1, true) ~= nil
+					or string.find(body, "changeUnitsPage(", 1, true) ~= nil
 				if not realAction then
 					table.insert(handlerProblems, widget.name .. " handler '" .. handler .. "' does not fire a remote, toggle a panel or change a page")
 				end
@@ -227,7 +228,7 @@ for _, widget in widgets do
 			table.insert(touchProblems, string.format("%s=%gx%g", widget.name, rect.w, rect.h))
 		end
 	end
-	if widget.kind ~= "panel" then
+	if widget.kind ~= "panel" and widget.kind ~= "chip" then
 		minText = math.min(minText, widget.textSize)
 		if widget.textSize < MIN_TEXT then
 			table.insert(textProblems, string.format("%s=%g", widget.name, widget.textSize))
@@ -250,7 +251,7 @@ local contrastProblems = {}
 local minContrast = math.huge
 local minContrastName = ""
 for _, widget in widgets do
-	if widget.kind ~= "panel" then
+	if widget.kind ~= "panel" and widget.kind ~= "chip" then
 		local ratio = contrastRatio(widget.textColor, widget.background)
 		if ratio < minContrast then
 			minContrast = ratio
@@ -379,11 +380,13 @@ for _, widget in widgets do
 end
 local shopButton = byName.ShopToggle
 local indexButton = byName.IndexToggle
+local unitsButton = byName.UnitsToggle
 local shopRect = resolveRect(shopButton, DESIGN_WIDTH, DESIGN_HEIGHT)
 local indexRect = if indexButton then resolveRect(indexButton, DESIGN_WIDTH, DESIGN_HEIGHT) else { x = -1, y = -1, w = 0, h = 0 }
+local unitsButtonRect = if unitsButton then resolveRect(unitsButton, DESIGN_WIDTH, DESIGN_HEIGHT) else { x = -1, y = -1, w = 0, h = 0 }
 check(
-	"left side has the 44 px SHOP and INDEX buttons; INDEX sits at x=40 y=120 with a real handler and panel",
-	#shopWidgets == 2
+	"left side has the 44 px SHOP, INDEX and UNITS buttons; INDEX sits at x=40 y=120 and UNITS under it with a real handler and panel",
+	#shopWidgets == 3
 		and shopButton.text == config.hudText.shop
 		and math.abs(shopRect.h - 44) < 1e-6
 		and indexButton ~= nil
@@ -392,12 +395,21 @@ check(
 		and math.abs(indexRect.h - 44) < 1e-6
 		and indexRect.x == 40
 		and indexRect.y == 120
+		and unitsButton ~= nil
+		and unitsButton.text == config.hudText.unitsButton
+		and unitsButton.handler == "unitsToggle"
+		and math.abs(unitsButtonRect.w - 96) < 1e-6
+		and math.abs(unitsButtonRect.h - 44) < 1e-6
+		and unitsButtonRect.y > indexRect.y
 		and byName.ShopPanel ~= nil
 		and byName.ShopBuy ~= nil
 		and byName.ShopBuy.handler == "shopBuy"
 		and byName.IndexPanel ~= nil
-		and byName.IndexPanel.visible == false,
-	string.format("SHOP %gx%g, INDEX %gx%g at x=%.0f y=%.0f", shopRect.w, shopRect.h, indexRect.w, indexRect.h, indexRect.x, indexRect.y)
+		and byName.IndexPanel.visible == false
+		and byName.UnitsPanel ~= nil
+		and byName.UnitsPanel.kind == "panel"
+		and byName.UnitsPanel.visible == false,
+	string.format("SHOP %gx%g, INDEX %gx%g at x=%.0f y=%.0f, UNITS %gx%g at x=%.0f y=%.0f", shopRect.w, shopRect.h, indexRect.w, indexRect.h, indexRect.x, indexRect.y, unitsButtonRect.w, unitsButtonRect.h, unitsButtonRect.x, unitsButtonRect.y)
 )
 
 local slotSizes = true
@@ -413,21 +425,24 @@ check(
 	string.format("%d slots of 44 x 44", #hotbarSlots)
 )
 
-local readoutOk = #readouts == 3
+local readoutOk = #readouts == 4
 for _, widget in readouts do
 	if widget.textSize < MIN_TEXT then
 		readoutOk = false
 	end
 end
 check(
-	"bottom left has the Speed, Cash and Units readouts, one line each",
+	"bottom left has the Speed, Cash, Units and Income readouts, one line each",
 	readoutOk
 		and string.find(byName.SpeedLabel.text, "%s", 1, true) ~= nil
 		and string.find(byName.CashLabel.text, "%s", 1, true) ~= nil
 		and byName.UnitsLabel ~= nil
 		and byName.UnitsLabel.text == config.hudText.units
-		and string.find(byName.UnitsLabel.text, "%s", 1, true) ~= nil,
-	byName.SpeedLabel.text .. " / " .. byName.CashLabel.text .. " / " .. byName.UnitsLabel.text
+		and string.find(byName.UnitsLabel.text, "%s", 1, true) ~= nil
+		and byName.IncomeLabel ~= nil
+		and byName.IncomeLabel.text == config.hudText.income
+		and string.find(byName.IncomeLabel.text, "%s", 1, true) ~= nil,
+	byName.SpeedLabel.text .. " / " .. byName.CashLabel.text .. " / " .. byName.UnitsLabel.text .. " / " .. byName.IncomeLabel.text
 )
 
 local rightSizes = true

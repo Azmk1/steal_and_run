@@ -2,24 +2,27 @@
 	Client — phone-first HUD drawn from one widget list.
 
 	What: builds every HUD widget from Shared.HudLayout (top info and save
-	status, hint, left SHOP button, top-right SOUND button and panel, bottom-left
-	Speed, Cash and Units readouts, bottom-centre 5-slot hotbar, right-side plot,
-	buy and rebirth buttons, SHOP upgrade list and centre notice). It never
-	decides a reward or a price: it reads player attributes and fires request
-	remotes.
+	status, hint, left SHOP, INDEX and UNITS buttons, top-right SOUND button and
+	panel, bottom-left Speed, Cash, Units and Income readouts, bottom-centre
+	5-slot hotbar, right-side plot, buy and rebirth buttons, SHOP upgrade list,
+	INDEX panel, UNITS panel and centre notice). It never decides a reward or a
+	price: it reads player attributes and fires request remotes.
 	Reads: config (hud layout, hudText, hudColors, itemName, rebirthCost,
 	sessionLength, sound settings, upgrade ladder, hatchMaxRigsPerPlot); player
 	attributes Coins, Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying,
 	CarryingZone, Plot, SessionLeft, SaveStatus, Units, SoundEffects,
 	SoundRewards, SoundMusic;
 	ReplicatedStorage.Remotes events ClaimPlot, ReleasePlot, DropItem, Rebirth,
-	BuyUpgrade, PlaySound, SetSoundVolume, ShowNotice and FoundPacks (the pack
-	index list for this player).
+	BuyUpgrade, PlaySound, SetSoundVolume, ShowNotice, FoundPacks (the pack
+	index list for this player), UnitsList (units per variant for this player)
+	and RequestUnits (asks the server for a fresh units list when the UNITS
+	panel opens).
 	Calls: Shared.HudLayout.build, Shared.Format.number (the one number
 	formatter), Shared.Rules.upgradeCost, Shared.Rules.indexRows,
-	Shared.Rules.indexPageCount, Shared.Rules.clampIndexPage, Shared.Sound play
-	and setGroupVolume; fires ClaimPlot, ReleasePlot, DropItem, Rebirth,
-	BuyUpgrade, SetSoundVolume.
+	Shared.Rules.indexPageCount, Shared.Rules.clampIndexPage,
+	Shared.UnitPanel rows/pageCount/clampPage/footer/totalIncome/isEmpty,
+	Shared.Sound play and setGroupVolume; fires ClaimPlot, ReleasePlot, DropItem,
+	Rebirth, BuyUpgrade, SetSoundVolume, RequestUnits.
 	No server modules.
 ]]--
 
@@ -38,11 +41,14 @@ local playSound = remotes:WaitForChild("PlaySound") :: RemoteEvent
 local setSoundVolume = remotes:WaitForChild("SetSoundVolume") :: RemoteEvent
 local showNotice = remotes:WaitForChild("ShowNotice") :: RemoteEvent
 local foundPacks = remotes:WaitForChild("FoundPacks") :: RemoteEvent
+local unitsList = remotes:WaitForChild("UnitsList") :: RemoteEvent
+local requestUnits = remotes:WaitForChild("RequestUnits") :: RemoteEvent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SoundController = require(Shared:WaitForChild("Sound"))
 local Format = require(Shared:WaitForChild("Format"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rules = require(Shared:WaitForChild("Rules"))
+local UnitPanel = require(Shared:WaitForChild("UnitPanel"))
 
 local function color3(rgb): Color3
 	return Color3.fromRGB(rgb.r, rgb.g, rgb.b)
@@ -64,6 +70,8 @@ local soundNames = { effects = "Effects", rewards = "Rewards", music = "Music" }
 local handlers = {}
 local indexFound: { string } = {}
 local indexPage = 1
+local unitsOwned: { [string]: number } = {}
+local unitsPage = 1
 
 local function soundValueFor(groupKey: string): number
 	local value = tonumber(player:GetAttribute(soundAttributes[groupKey]))
@@ -89,7 +97,7 @@ local function createWidgetInstance(widget): GuiObject
 	local class = "TextLabel"
 	if widget.kind == "button" or widget.kind == "slot" then
 		class = "TextButton"
-	elseif widget.kind == "panel" then
+	elseif widget.kind == "panel" or widget.kind == "chip" then
 		class = "Frame"
 	end
 	local instance = Instance.new(class) :: any
@@ -105,7 +113,7 @@ local function createWidgetInstance(widget): GuiObject
 		corner.CornerRadius = UDim.new(0, widget.corner)
 		corner.Parent = instance
 	end
-	if widget.kind ~= "panel" then
+	if widget.kind ~= "panel" and widget.kind ~= "chip" then
 		instance.Font = Enum.Font.GothamBold
 		instance.Text = widget.text
 		instance.TextColor3 = color3(widget.textColor)
@@ -220,6 +228,10 @@ local function refreshInfo()
 		config.hudText.units,
 		Format.number(config, unitsShown),
 		Format.number(config, config.hatchMaxRigsPerPlot)
+	)
+	labels.IncomeLabel.Text = string.format(
+		config.hudText.income,
+		Format.number(config, UnitPanel.totalIncome(config, unitsOwned))
 	)
 end
 
@@ -337,6 +349,43 @@ local function changeIndexPage(delta: number)
 	refreshIndex()
 end
 
+local function refreshUnits()
+	local pageSize = config.hudUnitsPageSize
+	local pages = UnitPanel.pageCount(config, unitsOwned, pageSize)
+	unitsPage = UnitPanel.clampPage(config, unitsOwned, unitsPage, pageSize)
+	local rows = UnitPanel.rows(config, unitsOwned, unitsPage, pageSize)
+	labels.UnitsTitle.Text = config.hudText.unitsTitle
+	labels.UnitsEmpty.Visible = UnitPanel.isEmpty(config, unitsOwned)
+	labels.UnitsEmpty.Text = config.hudText.unitsEmpty
+	labels.UnitsFooter.Text = UnitPanel.footer(config, unitsOwned)
+	for rowIndex = 1, pageSize do
+		local label = labels["UnitsRow" .. rowIndex]
+		local chip = widgets["UnitsChip" .. rowIndex]
+		local row = rows[rowIndex]
+		if row == nil then
+			label.Text = ""
+			label.Visible = false
+			chip.Visible = false
+		else
+			label.Text = row.text
+			label.Visible = true
+			chip.BackgroundColor3 = color3(row.color)
+			chip.Visible = true
+		end
+	end
+	local prev = buttons.UnitsPagePrev
+	local next = buttons.UnitsPageNext
+	prev.Active = unitsPage > 1
+	prev.AutoButtonColor = unitsPage > 1
+	next.Active = unitsPage < pages
+	next.AutoButtonColor = unitsPage < pages
+end
+
+local function changeUnitsPage(delta: number)
+	unitsPage = UnitPanel.clampPage(config, unitsOwned, unitsPage + delta, config.hudUnitsPageSize)
+	refreshUnits()
+end
+
 local function refreshSpeed()
 	local character = player.Character
 	local humanoid = if character ~= nil then character:FindFirstChildOfClass("Humanoid") else nil
@@ -350,6 +399,7 @@ local function refresh()
 	refreshHotbar()
 	refreshShop()
 	refreshIndex()
+	refreshUnits()
 	refreshSpeed()
 end
 
@@ -374,6 +424,22 @@ end
 
 handlers.indexNext = function(widget)
 	changeIndexPage(widget.delta)
+end
+
+handlers.unitsToggle = function(_widget)
+	local panel = widgets.UnitsPanel
+	panel.Visible = not panel.Visible
+	if panel.Visible then
+		requestUnits:FireServer()
+	end
+end
+
+handlers.unitsPrev = function(widget)
+	changeUnitsPage(widget.delta)
+end
+
+handlers.unitsNext = function(widget)
+	changeUnitsPage(widget.delta)
 end
 
 handlers.soundMinus = function(widget)
@@ -441,6 +507,12 @@ end)
 foundPacks.OnClientEvent:Connect(function(list)
 	indexFound = if type(list) == "table" then list else {}
 	refreshIndex()
+end)
+
+unitsList.OnClientEvent:Connect(function(list)
+	unitsOwned = if type(list) == "table" then list else {}
+	refreshUnits()
+	refreshInfo()
 end)
 
 playSound.OnClientEvent:Connect(function(moment: string)

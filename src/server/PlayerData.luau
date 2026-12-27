@@ -26,7 +26,9 @@
 	Rules.normalizeFoundPacks, Rules.markPackFound, Rules.normalizeUnits,
 	Rules.unitsForSave, Rules.rigCountForUnits, Rules.unitVariant; calls the
 	found listener (foundPacks:FireClient to that player only) on load and when
-	a pack is marked.
+	a pack is marked, and the units listener (unitsList:FireClient to that
+	player only) on load, when a unit is added and when the client asks through
+	PlayerData.sendUnits for a fresh UNITS panel list.
 ]]--
 
 local Players = game:GetService("Players")
@@ -43,6 +45,7 @@ local STORE_NAME = "StealRunTemplate"
 local SAVE_VERSION = 3
 local store = DataStoreService:GetDataStore(STORE_NAME)
 local foundListener: ((Player, { string }) -> ())? = nil
+local unitsListener: ((Player, { [string]: number }) -> ())? = nil
 
 export type State = {
 	coins: number,
@@ -123,6 +126,9 @@ function PlayerData.load(player: Player): State
 	PlayerData.refresh(player)
 	if foundListener then
 		foundListener(player, table.clone(state.foundPacks))
+	end
+	if unitsListener then
+		unitsListener(player, Rules.unitsForSave(config, state.units))
 	end
 	return state
 end
@@ -209,6 +215,25 @@ function PlayerData.setFoundListener(listener: (Player, { string }) -> ())
 	foundListener = listener
 end
 
+-- init.server sets this to unitsList:FireClient so the units per variant reach
+-- only the player they belong to.
+function PlayerData.setUnitsListener(listener: (Player, { [string]: number }) -> ())
+	unitsListener = listener
+end
+
+-- Send the player's units per variant (known ids only) to that player through
+-- the units listener. Called when the UNITS panel opens. Sends nothing for a
+-- player with no state.
+function PlayerData.sendUnits(player: Player)
+	local state = states[player]
+	if state == nil then
+		return
+	end
+	if unitsListener then
+		unitsListener(player, Rules.unitsForSave(config, state.units))
+	end
+end
+
 -- Mark the next unfound pack of a zone as found at the moment a pack is taken.
 -- Returns the pack id that was marked, or nil when the zone has no unfound pack
 -- left or the player has no state. A pack is never counted twice, and this
@@ -239,6 +264,9 @@ function PlayerData.addUnit(player: Player, variantId: string): number?
 	end
 	local count = (state.units[variantId] or 0) + 1
 	state.units[variantId] = count
+	if unitsListener then
+		unitsListener(player, Rules.unitsForSave(config, state.units))
+	end
 	PlayerData.refresh(player)
 	return count
 end

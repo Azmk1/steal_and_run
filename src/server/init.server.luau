@@ -6,10 +6,13 @@
 	reads attributes and fires six requests: ClaimPlot, ReleasePlot, DropItem,
 	Rebirth, BuyUpgrade and SetSoundVolume. The server fires PlaySound to clients,
 	ShowNotice to one client ("steal" on a successful pack pickup, "caught" on a
-	guardian catch) and FoundPacks to one client (the pack index list on load and
-	when a pack is taken; the list never goes to other players).
+	guardian catch), FoundPacks to one client (the pack index list on load and
+	when a pack is taken) and UnitsList to one client (units per variant on
+	load, when a unit is added and when the client fires RequestUnits on opening
+	the UNITS panel; both lists never go to other players). RequestUnits is
+	rate-limited and only re-sends that player's own units.
 	Reads: config (sessionLength, saveInterval, sounds); player characters and
-	the nine RemoteEvents under ReplicatedStorage.Remotes.
+	the eleven RemoteEvents under ReplicatedStorage.Remotes.
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot/
 	getIndex/getOwner, Items.init/lose/drop, Guardians.init/wake/release,
 	Economy.init/deposit/rebirth/buyUpgrade, Hatch.init/start/sync/clearPlot,
@@ -56,10 +59,33 @@ local playSound = newRemote("PlaySound")
 local setSoundVolume = newRemote("SetSoundVolume")
 local showNotice = newRemote("ShowNotice")
 local foundPacks = newRemote("FoundPacks")
+local unitsList = newRemote("UnitsList")
+local requestUnits = newRemote("RequestUnits")
 
 -- Pack index: send the normalized found list to that player only.
 PlayerData.setFoundListener(function(player: Player, list: { string })
 	foundPacks:FireClient(player, list)
+end)
+
+-- Units panel: send units per variant to that player only (on load, when a unit
+-- is added and when the panel opens).
+PlayerData.setUnitsListener(function(player: Player, units: { [string]: number })
+	unitsList:FireClient(player, units)
+end)
+
+-- The UNITS panel asks for a fresh list when it opens. Rate-limit per player so
+-- a spammed request cannot flood the remote; no client data is trusted.
+local lastUnitsRequest: { [Player]: number } = {}
+requestUnits.OnServerEvent:Connect(function(player: Player)
+	if not PlayerData.get(player) then
+		return
+	end
+	local now = os.clock()
+	if now - (lastUnitsRequest[player] or 0) < 0.2 then
+		return
+	end
+	lastUnitsRequest[player] = now
+	PlayerData.sendUnits(player)
 end)
 
 local world = World.build()
@@ -164,6 +190,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	Items.lose(player, "left")
 	PlayerData.save(player)
 	Plots.reserveOnLeave(player)
+	lastUnitsRequest[player] = nil
 	PlayerData.remove(player)
 end)
 

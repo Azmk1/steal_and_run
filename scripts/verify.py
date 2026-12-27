@@ -29,14 +29,14 @@ REQUIRED_FILES = [
     "assets/ExampleR15.rbxm", "assets/GuardianR15.rbxm", "assets/GuardianR15Zone2.rbxm", "assets/GuardianR15Zone3.rbxm",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
     "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau", "src/shared/Sound.luau",
-    "src/shared/Format.luau", "src/shared/HudLayout.luau", "src/shared/UnitLook.luau",
+    "src/shared/Format.luau", "src/shared/HudLayout.luau", "src/shared/UnitLook.luau", "src/shared/UnitPanel.luau",
     "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/server/Sound.luau", "src/client/init.client.luau",
     "src/server/Hatch.luau", "src/server/VFX.luau", "src/shared/HatchCore.luau",
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
     "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
-    "tests/hud.spec.luau", "tests/index.spec.luau", "tests/hatch.spec.luau", "tests/units.spec.luau",
+    "tests/hud.spec.luau", "tests/index.spec.luau", "tests/hatch.spec.luau", "tests/units.spec.luau", "tests/units_panel.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
     "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
     "docs/SOUND.md", "docs/HUD.md", "docs/INDEX.md", "docs/HATCH.md",
@@ -197,6 +197,15 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  unit looks checks (protects: unit characters stay R15 with accessories only)")
+
+    code = run(
+        [tools["lune"], "run", "tests/units_panel.spec.luau"],
+        "units panel checks",
+        "UNITS button and panel in the safe area, page count for 0/1/4/5/6 units, 14 px rows, footer total equal to the sum of unit incomes, empty state, income readout, and units data flow",
+    )
+    if code != 0:
+        return code
+    print("  pass  units panel checks (protects: every unit you own is visible with its income)")
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():

@@ -10,7 +10,7 @@ checked by `tests/place.spec.luau`.
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.10.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.10.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.11.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.11.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -213,6 +213,18 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | `hudUnitsTopOffset` | `120` | Pixels from the top to the `UNITS n/6` readout. | 104 to 130. | Lower overlaps the hint; higher moves toward the thumbstick keep-out. |
 | `hudUnitsWidth` | `132` | Width of the `UNITS n/6` readout. | 110 to 150. | Too small clips `UNITS 6/6`. |
 | `hudUnitsHeight` | `28` | Height of the `UNITS n/6` readout. | 24 to 36. | Below 24 clips 14 px text. |
+| `hudIncomeLeftOffset` / `hudIncomeTopOffset` | `420` / `120` | Pixels from the left and top to the `INCOME n/s` readout, right of `UNITS n/6`. | Left 420 to 480 so the right edge stays left of the SOUND panel (x=550) and right buttons; top 120. | Too low overlaps `UnitsLabel`; too high reaches the SOUND panel or right buttons. |
+| `hudIncomeWidth` / `hudIncomeHeight` | `120` / `28` | Size of the `INCOME n/s` readout. | Width 110 to 120, height 24 to 36. | Too narrow clips `INCOME 16/s`; taller than 28 moves into the Cash line. |
+| `hudUnitsButtonX` / `hudUnitsButtonY` | `166` / `184` | Pixel position of the `UNITS` button (96 x 44) on the left side. | X 162 or more (right of the thumbstick keep-out), Y 180 or more (below Cash). | Lower X or Y overlaps the thumbstick keep-out box or the Cash/UNITS readouts; `tests/units_panel.spec.luau` fails. |
+| `hudUnitsPanelWidth` / `hudUnitsPanelHeight` | `260` / `220` | Size of the UNITS panel (hidden by default, right side under SOUND). | 260 wide like INDEX; height fits pad, title, 4 rows, footer and 44 px buttons. | Too small pushes the footer or buttons out of the panel; too tall leaves the 375 px safe area. |
+| `hudUnitsPanelTopOffset` | `120` | Pixels from the top to the UNITS panel (right side, 12 px from right). | 120 to 135 so panel bottom stays inside 375. | Higher leaves the safe area. |
+| `hudUnitsPanelPad` | `12` | Inner margin of the UNITS panel. | 8 to 20. | Too small touches the edge; too large shrinks the rows. |
+| `hudUnitsTitleHeight` / `hudUnitsTitleGap` | `24` / `4` | Height of the `UNITS` title line and gap to the first row. | 22 to 32 and 0 to 12. | Below 22 clips 14 px text; negative gap overlaps the title. |
+| `hudUnitsPageSize` | `4` | Unit rows per page in the UNITS panel. | 1 to 6; more rows need a taller `hudUnitsPanelHeight`. | More rows than fit push the footer and page buttons out of the panel. |
+| `hudUnitsRowHeight` / `hudUnitsRowGap` | `22` / `2` | Height of one unit row and gap between rows. | 20 to 30 and 0 to 8. | Below 20 clips 14 px text; negative gap overlaps rows. |
+| `hudUnitsChipWidth` / `hudUnitsChipHeight` / `hudUnitsChipGap` | `12` / `14` / `6` | Size of the colour chip and gap to the row text. | Chip 10 to 16 wide, 12 to 18 tall; gap 4 to 10. | Too small is hard to see; too wide leaves less room for the name. |
+| `hudUnitsFooterGap` / `hudUnitsFooterHeight` | `2` / `22` | Gap above the footer line and its height. | Gap 0 to 8, height 20 to 30. | Below 20 clips 14 px text. |
+| `hudUnitsButtonGap` | `12` | Pixels between the `PREV` and `NEXT` buttons. | 0 to 20. | Negative overlaps the buttons; large shrinks them below 44 px. |
 | `hudHotbarSlots` | `5` | Number of numbered hotbar slots. | 3 to 5; a carried pack locks into the slot that matches its zone index (1 to `zoneCount`). | Fewer slots than zones hides a carried zone pack; more than 5 crowds the bottom centre. |
 | `hudHotbarSlotSize` | `44` | Width and height of one hotbar slot. | 44 to 56. | Below 44 fails the touch target rule. |
 | `hudHotbarSlotGap` | `6` | Pixels between hotbar slots. | 4 to 12. | Negative overlaps slots. |
@@ -249,7 +261,7 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | `hudKeepoutThumbstick` | `{ x = 12, y = 12, width = 150, height = 168 }` | Bottom-left box kept clear for the Roblox thumbstick (offsets from the bottom-left corner). | At least 150 x 150; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the thumbstick on a phone. |
 | `hudKeepoutJump` | `{ x = 12, y = 12, width = 130, height = 95 }` | Bottom-right box kept clear for the Roblox jump button (offsets from the bottom-right corner). | At least 120 x 90; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the jump button on a phone. |
 | `hudColors` | `{ panel = rgb(24,28,40), text = rgb(255,255,255), accent = rgb(120,220,255), blue = rgb(44,104,190), blueDark = rgb(38,58,96), green = rgb(36,120,80), purple = rgb(120,64,170), red = rgb(184,44,44), slotEmpty = rgb(24,28,40), slotLocked = rgb(44,104,190), dim = rgb(150,160,180) }` | Every HUD colour: navy glass panel, white text, cyan accent, blue, green, purple and red buttons, empty and locked hotbar slots, dim colour for unfound INDEX rows. | Text on each background must be at least 4.5:1; white on blue 5.47:1, on green 5.42:1, on purple 6.75:1, on red 6.10:1, on navy 16.9:1; cyan on navy 10.91:1; dim on navy 6.46:1. | A colour pair under 4.5:1 fails `tests/hud.spec.luau` and `tests/index.spec.luau`. |
-| `hudText` | table of every HUD string and `%s` template | All HUD words: top info, save prefix, hints, Speed, Cash and Units templates (`units = "UNITS %s/%s"`), SHOP panel words, INDEX words (`index`, `indexTitle`, `indexRow`, `indexHidden`, `indexPrev`, `indexNext`), button labels, notice lines, SOUND panel words. | Non-empty strings; templates use `%s` only, filled with `Format.number` output or config text. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. The steal and caught notices must differ. `indexHidden` is the only text an unfound pack shows. |
+| `hudText` | table of every HUD string and `%s` template | All HUD words: top info, save prefix, hints, Speed, Cash and Units templates (`units = "UNITS %s/%s"`, `income = "INCOME %s/s"`), SHOP panel words, UNITS panel words (`unitsButton`, `unitsTitle`, `unitsRow`, `unitsFooter`, `unitsEmpty`, `unitsPrev`, `unitsNext`), INDEX words (`index`, `indexTitle`, `indexRow`, `indexHidden`, `indexPrev`, `indexNext`), button labels, notice lines, SOUND panel words. | Non-empty strings; templates use `%s` only, filled with `Format.number` output or config text. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. The steal and caught notices must differ. `indexHidden` is the only text an unfound pack shows. |
 
 ## Rules and targets
 
