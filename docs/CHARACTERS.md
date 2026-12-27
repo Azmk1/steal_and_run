@@ -18,6 +18,12 @@ templates, all built from Roblox's mesh R15 rig:
 `Workspace.World.Guardians` at play time. All three use the same R15 body, the
 same seven clips and the same colour states.
 
+Walking units from a hatch (`docs/HATCH.md`) use the same rule: `Hatch.luau`
+clones `ServerStorage.GuardianR15` for each unit rig, keeps the standard R15
+body and box accessories, and only tints the 15 body parts and the two shoulder
+pads to the variant colour. `tests/hatch.spec.luau` runs the R15 rules once per
+unit variant from `assets/GuardianR15.rbxm`.
+
 ## The one rule
 
 **The body is Roblox's standard R15 rig and only the accessories are ours.**
