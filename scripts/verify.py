@@ -66,11 +66,11 @@ def main() -> int:
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():
-        BUILD.unlink()
+        BUILD.unlink ()
     code = run([tools["rojo"], "build", "default.project.json", "-o", str(BUILD.relative_to(ROOT))], "place build")
     if code != 0:
         return code
-    if BUILD.read_bytes()[:len(BINARY_MAGIC)] != BINARY_MAGIE:
+    if BUILD.read_bytes()[:len(BINARY_MAGIC)] != BINARY_MAGIC:
         return fail("built place does not start with the binary .rbxl header")
     print("  pass  place builds as a binary .rbxl")
 

@@ -10,7 +10,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local config = require(ReplicatedStorage:WaitForChild("Config"))
-local Rules = require(ReplicatedStorage:WaitForChild("Shared")WaitForChild("Rules"))
+local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rules"))
 local PlayerData = require(script.Parent.PlayerData)
 
 local Economy = {}
@@ -54,7 +54,7 @@ function Economy.init()
 			if state and state.income > 0 then
 				state.coins += state.income * step
 				local shown = math.floor(state.coins)
-				if shown ~= (player:GEtAttribute("Coins") or -1) then
+				if shown ~= (player:GetAttribute("Coins") or -1) then
 					player:SetAttribute("Coins", shown)
 				end
 			end
