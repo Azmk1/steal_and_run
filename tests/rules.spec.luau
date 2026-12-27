@@ -9,8 +9,8 @@
 	Calls: Rules.validateConfig, Rules.carrySpeed, Rules.plotCenter,
 	Rules.zoneBounds, Rules.firstStealSeconds, Rules.escapeMarginSeconds,
 	Rules.estimatedPartCount, Rules.itemsForSave, Rules.normalizeItems,
-	Rules.incomePerSecond, Rules.incomeMultiplier, Rules.canRebirth,
-	Rules.rebirth, Rules.isInsidePlot. No Roblox APIs.
+	Rules.incomePerSecond, Rules.incomeMultiplier, Rules.rebirthCost,
+	Rules.canRebirth, Rules.rebirth, Rules.isInsidePlot. No Roblox APIs.
 ]]
 
 local config = require("../config")
@@ -89,11 +89,43 @@ check("income multiplier compounds (protects: rebirth raises income as documente
 	string.format("x%.2f -> %.2f coins/s", multiplier, rebirthIncome))
 
 check("cannot rebirth below the cost (protects: rebirth is not free)", not Rules.canRebirth(config, { coins = 99, items = items, rebirths = 0 }))
-local nextState = Rules.rebirth(config, { coins = 125, items = items, rebirths = 1 })
-check("rebirth pays the cost, clears items and adds one rebirth (protects: rebirth trade-off)", nextState ~= nil
+local firstCost = Rules.rebirthCost(config, 0)
+local secondCost = Rules.rebirthCost(config, 1)
+local thirdCost = Rules.rebirthCost(config, 2)
+check("rebirth cost starts at rebirthCost and grows by rebirthCostGrowth each rebirth (protects: no fixed-price rebirth loop)", firstCost == config.rebirthCost
+	and secondCost == math.floor(config.rebirthCost * config.rebirthCostGrowth + 0.5)
+	and thirdCost > secondCost
+	and secondCost > firstCost
+	and Rules.rebirthCost(config, 10) > Rules.rebirthCost(config, 5) * 4,
+	string.format("%d, %d, %d coins; 10 rebirths = %d", firstCost, secondCost, thirdCost, Rules.rebirthCost(config, 10)))
+check("cannot rebirth below the grown cost at 1 rebirth (protects: the cost rises with the rebirth count)", not Rules.canRebirth(config, { coins = secondCost - 1, items = items, rebirths = 1 }))
+local nextState = Rules.rebirth(config, { coins = secondCost + 25, items = items, rebirths = 1 })
+check("rebirth pays the grown cost, clears items and adds one rebirth (protects: rebirth trade-off)", nextState ~= nil
 	and nextState.coins == 25
 	and nextState.rebirths == 2
 	and next(nextState.items) == nil)
+local cappedMultiplier = Rules.incomeMultiplier(config, 20)
+check("rebirth income multiplier stops at rebirthMultiplierCap (protects: income cannot compound forever)", math.abs(cappedMultiplier - config.rebirthMultiplierCap) < 1e-9
+	and math.abs(Rules.incomeMultiplier(config, 6) - config.rebirthMultiplierCap) < 1e-9
+	and Rules.incomeMultiplier(config, 5) < cappedMultiplier,
+	string.format("x%.2f at 5, x%.2f at 6 and 20 (cap %g)", Rules.incomeMultiplier(config, 5), cappedMultiplier, config.rebirthMultiplierCap))
+
+local function configWith(mutator: (any) -> ())
+	local copy = table.clone(config)
+	mutator(copy)
+	return copy
+end
+local badGrowth = Rules.validateConfig(configWith(function(copy)
+	copy.rebirthCostGrowth = 0.9
+end))
+local badCap = Rules.validateConfig(configWith(function(copy)
+	copy.rebirthMultiplierCap = 1
+end))
+check("config validation rejects rebirthCostGrowth below 1 and a cap below rebirthMultiplier (protects: sane rebirth curve)", badGrowth ~= nil
+	and string.find(badGrowth, "rebirthCostGrowth", 1, true) ~= nil
+	and badCap ~= nil
+	and string.find(badCap, "rebirthMultiplierCap", 1, true) ~= nil,
+	tostring(badGrowth or badCap))
 
 local middlePlot = math.ceil(config.plotCount / 2)
 local plotX, plotZ = Rules.plotCenter(config, middlePlot)
