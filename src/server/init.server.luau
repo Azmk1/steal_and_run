@@ -24,6 +24,7 @@ local Plots = require(script.Parent.Plots)
 local Items = require(script.Parent.Items)
 local Guardians = require(script.Parent.Guardians)
 local Economy = require(script.Parent.Economy)
+local VFX = require(script.Parent.VFX)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -47,13 +48,17 @@ Plots.init(world)
 Items.init(world)
 Guardians.init(world)
 Economy.init()
+VFX.init(world)
 
 Items.hooks.onPickup = function(player: Player, zoneIndex: number)
+	VFX.packTake(player, zoneIndex)
 	Guardians.wake(zoneIndex, player)
+	VFX.guardianWake(zoneIndex)
 end
 
 Items.hooks.onDeposit = function(player: Player, zoneIndex: number)
 	Economy.deposit(player, zoneIndex)
+	VFX.deposit(player, zoneIndex)
 	Guardians.release(zoneIndex, player)
 end
 
@@ -61,7 +66,8 @@ Items.hooks.onLost = function(player: Player, zoneIndex: number, _reason: string
 	Guardians.release(zoneIndex, player)
 end
 
-Guardians.hooks.onCatch = function(player: Player, _zoneIndex: number)
+Guardians.hooks.onCatch = function(player: Player, zoneIndex: number)
+	VFX.caught(player, zoneIndex)
 	Items.lose(player, "caught")
 end
 
@@ -144,7 +150,9 @@ rebirth.OnServerEvent:Connect(function(player: Player)
 	if not PlayerData.get(player) then
 		return
 	end
-	Economy.rebirth(player)
+	if Economy.rebirth(player) then
+		VFX.rebirth(player)
+	end
 end)
 
 buyUpgrade.OnServerEvent:Connect(function(player: Player)
