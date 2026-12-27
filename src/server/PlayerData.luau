@@ -3,10 +3,14 @@
 
 	What: holds each player's state and saves loads and attributes. Saved shape:
 	version, coins, items (zone index -> count), rebirths, upgrades, plotIndex,
-	soundSettings (effects, rewards, music each 0 to 100). A failed load makes the
-	session in-memory only; it never writes defaults over a real save. Missing or
-	wrong saved sound settings fall back to config.soundDefaults. This starter has
-	no session lock and no retry queue.
+	soundSettings (effects, rewards, music each 0 to 100), foundPacks (array of
+	pack ids from config.packs). A failed load makes the session in-memory only;
+	it never writes defaults over a real save. Missing or wrong saved sound
+	settings fall back to config.soundDefaults. Save version is 2: a version 1
+	save has no foundPacks field, so it loads with an empty found list and is
+	written back as version 2 on the next save. foundPacks is a collection: it
+	is only added to (PlayerData.markFound) and never cleared, including on
+	rebirth. This starter has no session lock and no retry queue.
 	Reads: config (plotCount, walkSpeed, carrySpeedFactor, incomePerSecond,
 	rebirthMultiplier, upgrade settings, saveWaitSeconds, saveWaitStep,
 	saveAllDeadline, saveAllStep); DataStore key player_<UserId>; player
@@ -14,7 +18,9 @@
 	HumanoidRootPart.
 	Calls: DataStoreService:GetDataStore/GetAsync/SetAsync; Rules.normalizeItems,
 	Rules.itemsForSave, Rules.incomePerSecond, Rules.carrySpeed,
-	Rules.normalizeSoundSettings, Rules.normalizeSoundSetting.
+	Rules.normalizeSoundSettings, Rules.normalizeSoundSetting,
+	Rules.normalizeFoundPacks, Rules.markPackFound; calls the found listener
+	(foundPacks:FireClient to that player only) on load and when a pack is marked.
 ]]
 
 local Players = game:GetService("Players")
@@ -26,8 +32,10 @@ local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rul
 local PlayerData = {}
 
 local STORE_NAME = "StealRunTemplate"
-local SAVE_VERSION = 1
+-- Save version 2 adds foundPacks. Version 1 saves load with foundPacks = {}.
+local SAVE_VERSION = 2
 local store = DataStoreService:GetDataStore(STORE_NAME)
+local foundListener: ((Player, { string }) -> ())? = nil
 
 export type State = {
 	coins: number,
@@ -36,6 +44,7 @@ export type State = {
 	upgrades: number,
 	plotIndex: number,
 	soundSettings: { [string]: number },
+	foundPacks: { string },
 	carryingZone: number?,
 	income: number,
 	canSave: boolean,
@@ -52,6 +61,7 @@ local function defaultState(): State
 		upgrades = 0,
 		plotIndex = 0,
 		soundSettings = Rules.normalizeSoundSettings(config, nil),
+		foundPacks = {},
 		carryingZone = nil,
 		income = 0,
 		canSave = true,
@@ -82,6 +92,7 @@ local function cleanSave(raw: any): State
 	end
 	state.items = Rules.normalizeItems(config, raw.items)
 	state.soundSettings = Rules.normalizeSoundSettings(config, raw.soundSettings)
+	state.foundPacks = Rules.normalizeFoundPacks(config, raw.foundPacks)
 	return state
 end
 
@@ -100,6 +111,9 @@ function PlayerData.load(player: Player): State
 	states[player] = state
 	player:SetAttribute("SaveStatus", if state.canSave then "Saving on" else "Load failed: not saved")
 	PlayerData.refresh(player)
+	if foundListener then
+		foundListener(player, table.clone(state.foundPacks))
+	end
 	return state
 end
 
@@ -133,6 +147,7 @@ function PlayerData.save(player: Player): boolean
 			rewards = state.soundSettings.rewards,
 			music = state.soundSettings.music,
 		},
+		foundPacks = table.clone(state.foundPacks),
 	}
 	local ok, err = pcall(function()
 		store:SetAsync(saveKey(player), snapshot)
@@ -175,6 +190,32 @@ end
 
 function PlayerData.remove(player: Player)
 	states[player] = nil
+end
+
+-- init.server sets this to foundPacks:FireClient so the found list reaches only
+-- the player it belongs to.
+function PlayerData.setFoundListener(listener: (Player, { string }) -> ())
+	foundListener = listener
+end
+
+-- Mark the next unfound pack of a zone as found at the moment a pack is taken.
+-- Returns the pack id that was marked, or nil when the zone has no unfound pack
+-- left or the player has no state. A pack is never counted twice, and this
+-- fires nothing except the found-list update to that player.
+function PlayerData.markFound(player: Player, zoneIndex: number): string?
+	local state = states[player]
+	if state == nil then
+		return nil
+	end
+	local list, packId = Rules.markPackFound(config, state.foundPacks, zoneIndex)
+	if packId == nil then
+		return nil
+	end
+	state.foundPacks = list
+	if foundListener then
+		foundListener(player, table.clone(list))
+	end
+	return packId
 end
 
 function PlayerData.getHumanoid(player: Player): Humanoid?

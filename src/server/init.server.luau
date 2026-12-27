@@ -4,11 +4,12 @@
 	What: the server owns every rule: plot claim and release, item pickup and
 	deposit, coins, income, rebirth, guardians and saving. The client reads
 	attributes and fires six requests: ClaimPlot, ReleasePlot, DropItem,
-	Rebirth, BuyUpgrade and SetSoundVolume. The server fires PlaySound to clients
-	and ShowNotice to one client ("steal" on a successful pack pickup, "caught"
-	on a guardian catch).
+	Rebirth, BuyUpgrade and SetSoundVolume. The server fires PlaySound to clients,
+	ShowNotice to one client ("steal" on a successful pack pickup, "caught" on a
+	guardian catch) and FoundPacks to one client (the pack index list on load and
+	when a pack is taken; the list never goes to other players).
 	Reads: config (sessionLength, saveInterval, sounds); player characters and
-	the eight RemoteEvents under ReplicatedStorage.Remotes.
+	the nine RemoteEvents under ReplicatedStorage.Remotes.
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
 	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
 	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove/
@@ -50,6 +51,12 @@ local buyUpgrade = newRemote("BuyUpgrade")
 local playSound = newRemote("PlaySound")
 local setSoundVolume = newRemote("SetSoundVolume")
 local showNotice = newRemote("ShowNotice")
+local foundPacks = newRemote("FoundPacks")
+
+-- Pack index: send the normalized found list to that player only.
+PlayerData.setFoundListener(function(player: Player, list: { string })
+	foundPacks:FireClient(player, list)
+end)
 
 local world = World.build()
 Plots.init(world)
