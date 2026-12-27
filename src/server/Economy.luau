@@ -2,10 +2,12 @@
 	Economy — deposit payout, income per second and rebirth.
 
 	What: deposit adds the zone's price in coins once and one item to the plot;
-	income is the sum of deposited item rates times the rebirth multiplier;
-	rebirth pays rebirthCost, clears deposited items and adds one rebirth.
+	income is the sum of deposited item rates times the rebirth multiplier and
+	the income upgrade bonus; rebirth pays rebirthCost, clears deposited items
+	and adds one rebirth; buyUpgrade pays the next ladder cost and adds one
+	income upgrade.
 	Reads: config (prices, incomePerSecond, rebirthCost, rebirthMultiplier,
-	maxIncomeStep); PlayerData state; player attribute Coins.
+	upgrade settings, maxIncomeStep); PlayerData state; player attribute Coins.
 	Calls: Rules.rebirth, PlayerData.get, PlayerData.refresh; sets player
 	attribute Coins.
 ]]
@@ -30,6 +32,21 @@ function Economy.deposit(player: Player, zoneIndex: number): boolean
 	end
 	state.items[zoneIndex] = (state.items[zoneIndex] or 0) + 1
 	state.coins += price
+	PlayerData.refresh(player)
+	return true
+end
+
+function Economy.buyUpgrade(player: Player): boolean
+	local state = PlayerData.get(player)
+	if not state then
+		return false
+	end
+	local cost = Rules.upgradeCost(config, state.upgrades)
+	if cost == nil or state.coins < cost then
+		return false
+	end
+	state.coins -= cost
+	state.upgrades += 1
 	PlayerData.refresh(player)
 	return true
 end

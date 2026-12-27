@@ -2,12 +2,13 @@
 	PlayerData — per-player state, saving, loading and attributes.
 
 	What: holds each player's state and saves loads and attributes. Saved shape:
-	version, coins, items (zone index -> count), rebirths, plotIndex. A failed
+	version, coins, items (zone index -> count), rebirths, upgrades, plotIndex. A failed
 	load makes the session in-memory only; it never writes defaults over a real
 	save. This starter has no session lock and no retry queue.
 	Reads: config (plotCount, walkSpeed, carrySpeedFactor, incomePerSecond,
-	rebirthMultiplier, saveWaitSeconds, saveWaitStep, saveAllDeadline,
-	saveAllStep); DataStore key player_<UserId>; player character Humanoid and
+	rebirthMultiplier, upgrade settings, saveWaitSeconds, saveWaitStep,
+	saveAllDeadline, saveAllStep); DataStore key player_<UserId>; player
+	character Humanoid and
 	HumanoidRootPart.
 	Calls: DataStoreService:GetDataStore/GetAsync/SetAsync; Rules.normalizeItems,
 	Rules.itemsForSave, Rules.incomePerSecond, Rules.carrySpeed.
@@ -29,6 +30,7 @@ export type State = {
 	coins: number,
 	items: { [number]: number },
 	rebirths: number,
+	upgrades: number,
 	plotIndex: number,
 	carryingZone: number?,
 	income: number,
@@ -43,6 +45,7 @@ local function defaultState(): State
 		coins = 0,
 		items = {},
 		rebirths = 0,
+		upgrades = 0,
 		plotIndex = 0,
 		carryingZone = nil,
 		income = 0,
@@ -65,6 +68,9 @@ local function cleanSave(raw: any): State
 	end
 	if type(raw.rebirths) == "number" and raw.rebirths >= 0 then
 		state.rebirths = math.floor(raw.rebirths)
+	end
+	if type(raw.upgrades) == "number" and raw.upgrades >= 0 then
+		state.upgrades = math.min(math.floor(raw.upgrades), Rules.maxUpgrades(config))
 	end
 	if type(raw.plotIndex) == "number" and raw.plotIndex >= 0 and raw.plotIndex <= config.plotCount then
 		state.plotIndex = math.floor(raw.plotIndex)
@@ -114,6 +120,7 @@ function PlayerData.save(player: Player): boolean
 		coins = state.coins,
 		items = Rules.itemsForSave(config, state.items),
 		rebirths = state.rebirths,
+		upgrades = state.upgrades,
 		plotIndex = state.plotIndex,
 	}
 	local ok, err = pcall(function()
@@ -184,10 +191,12 @@ function PlayerData.refresh(player: Player)
 	if not state then
 		return
 	end
-	state.income = Rules.incomePerSecond(config, state.items, state.rebirths)
+	state.income = Rules.incomePerSecond(config, state.items, state.rebirths, state.upgrades)
 	player:SetAttribute("Coins", math.floor(state.coins))
 	player:SetAttribute("Income", state.income)
 	player:SetAttribute("Rebirths", state.rebirths)
+	player:SetAttribute("UpgradeLevel", state.upgrades)
+	player:SetAttribute("UpgradeCost", Rules.upgradeCost(config, state.upgrades) or 0)
 	player:SetAttribute("Carrying", state.carryingZone ~= nil)
 	player:SetAttribute("CarryingZone", state.carryingZone or 0)
 end

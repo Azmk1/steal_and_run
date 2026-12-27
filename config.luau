@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.1.0 and stays unpublished until 1.0.0.
-	version = "0.1.0",
+	-- Game version. This build is 0.2.0 and stays unpublished until 1.0.0.
+	version = "0.2.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -58,6 +58,14 @@ local config = {
 	itemRespawnTime = 5,
 	rebirthCost = 100,
 	rebirthMultiplier = 1.5,
+	-- Income upgrade ladder: each level adds upgradeIncomeBonus to passive income.
+	-- Tiers within a zone grow by upgradeCostGrowth; each zone step jumps by
+	-- upgradeZoneStep and starts a new group of upgradeTiersPerZone tiers.
+	upgradeBaseCost = 1000,
+	upgradeCostGrowth = 1.35,
+	upgradeZoneStep = 6,
+	upgradeTiersPerZone = 2,
+	upgradeIncomeBonus = 0.5,
 	-- pickupSlack: extra studs allowed on top of pickupDistance in server checks.
 	pickupSlack = 2,
 	itemGhostTransparency = 0.65,
@@ -106,12 +114,13 @@ local config = {
 	hudSaveWidthFraction = 0.32,
 	hudHintWidth = 360,
 	hudHintHeight = 36,
-	hudHintBottomOffset = 196,
+	hudHintBottomOffset = 256,
 	hudButtonBottomOffset = 72,
 	hudButtonWidth = 170,
 	hudButtonHeight = 52,
 	hudButtonGap = 20,
-	hudDropBottomOffset = 136,
+	hudUpgradeBottomOffset = 136,
+	hudDropBottomOffset = 196,
 	hudDropWidth = 180,
 	hudCenter = 0.5,
 	hudNumberDecimals = 2,
