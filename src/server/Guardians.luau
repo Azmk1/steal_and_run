@@ -30,6 +30,8 @@ local Guardians = {}
 
 export type Hooks = {
 	onCatch: ((Player, number) -> ())?,
+	onWake: ((number) -> ())?,
+	onSleep: ((number) -> ())?,
 }
 
 type GuardianState = "asleep" | "waking" | "chasing" | "striking" | "returning"
@@ -49,7 +51,7 @@ type Guardian = {
 	returnWithPack: boolean,
 }
 
-local hooks: Hooks = { onCatch = nil }
+local hooks: Hooks = { onCatch = nil, onWake = nil, onSleep = nil }
 Guardians.hooks = hooks
 
 local zoneGuardians: { [number]: { Guardian } } = {}
@@ -133,7 +135,11 @@ function Guardians.wake(zoneIndex: number, player: Player)
 		return
 	end
 	local now = os.clock()
+	local anyNewWake = false
 	for _, guardian in list do
+		if guardian.state == "asleep" or guardian.state == "returning" then
+			anyNewWake = true
+		end
 		if guardian.animation ~= nil then
 			wakeRig(guardian, player)
 		else
@@ -144,6 +150,10 @@ function Guardians.wake(zoneIndex: number, player: Player)
 			guardian.wakeAt = now + config.wakeTime
 			setStateColor(guardian, "awake")
 		end
+	end
+	-- One wake sound per zone wake, even if wake() is called again on later frames.
+	if anyNewWake and hooks.onWake then
+		hooks.onWake(zoneIndex)
 	end
 end
 
@@ -157,6 +167,19 @@ function Guardians.release(zoneIndex: number, player: Player)
 			goHome(guardian)
 		end
 	end
+end
+
+local function isZoneAsleep(zoneIndex: number): boolean
+	local list = zoneGuardians[zoneIndex]
+	if not list then
+		return true
+	end
+	for _, guardian in list do
+		if guardian.state ~= "asleep" then
+			return false
+		end
+	end
+	return true
 end
 
 local function step(guardian: Guardian, dt: number, now: number)
@@ -250,6 +273,9 @@ local function step(guardian: Guardian, dt: number, now: number)
 			setStateColor(guardian, "asleep")
 			if guardian.animation ~= nil then
 				playLoop(guardian, "idle")
+			end
+			if isZoneAsleep(guardian.zoneIndex) and hooks.onSleep then
+				hooks.onSleep(guardian.zoneIndex)
 			end
 			return
 		end

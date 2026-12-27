@@ -4,13 +4,14 @@
 	What: the server owns every rule: plot claim and release, item pickup and
 	deposit, coins, income, rebirth, guardians and saving. The client reads
 	attributes and fires five requests: ClaimPlot, ReleasePlot, DropItem,
-	Rebirth and BuyUpgrade.
-	Reads: config (sessionLength, saveInterval); player characters and the five
-	RemoteEvents under ReplicatedStorage.Remotes.
+	Rebirth and BuyUpgrade. The server fires PlaySound to clients.
+	Reads: config (sessionLength, saveInterval, sounds); player characters and
+	the six RemoteEvents under ReplicatedStorage.Remotes.
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
 	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
-	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove. Hooks wire
-	pickup to guardian wake, deposit to economy, and catch to item loss.
+	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove,
+	Sound.init/play/guardianWake/guardianSleep. Hooks wire pickup to guardian
+	wake and sound, deposit to economy and sound, catch to item loss and sound.
 ]]
 
 local Players = game:GetService("Players")
@@ -25,6 +26,7 @@ local Items = require(script.Parent.Items)
 local Guardians = require(script.Parent.Guardians)
 local Economy = require(script.Parent.Economy)
 local VFX = require(script.Parent.VFX)
+local Sound = require(script.Parent.Sound)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -42,6 +44,7 @@ local releasePlot = newRemote("ReleasePlot")
 local dropItem = newRemote("DropItem")
 local rebirth = newRemote("Rebirth")
 local buyUpgrade = newRemote("BuyUpgrade")
+local playSound = newRemote("PlaySound")
 
 local world = World.build()
 Plots.init(world)
@@ -49,9 +52,11 @@ Items.init(world)
 Guardians.init(world)
 Economy.init()
 VFX.init(world)
+Sound.init(playSound)
 
 Items.hooks.onPickup = function(player: Player, zoneIndex: number)
 	VFX.packTake(player, zoneIndex)
+	Sound.play("packTake")
 	Guardians.wake(zoneIndex, player)
 	VFX.guardianWake(zoneIndex)
 end
@@ -59,6 +64,7 @@ end
 Items.hooks.onDeposit = function(player: Player, zoneIndex: number)
 	Economy.deposit(player, zoneIndex)
 	VFX.deposit(player, zoneIndex)
+	Sound.play("deposit")
 	Guardians.release(zoneIndex, player)
 end
 
@@ -68,7 +74,16 @@ end
 
 Guardians.hooks.onCatch = function(player: Player, zoneIndex: number)
 	VFX.caught(player, zoneIndex)
+	Sound.play("caught")
 	Items.lose(player, "caught")
+end
+
+Guardians.hooks.onWake = function(zoneIndex: number)
+	Sound.guardianWake(zoneIndex)
+end
+
+Guardians.hooks.onSleep = function(zoneIndex: number)
+	Sound.guardianSleep(zoneIndex)
 end
 
 local sessionEndsAt = os.clock() + config.sessionLength
@@ -152,6 +167,7 @@ rebirth.OnServerEvent:Connect(function(player: Player)
 	end
 	if Economy.rebirth(player) then
 		VFX.rebirth(player)
+		Sound.play("rebirth")
 	end
 end)
 
@@ -159,7 +175,9 @@ buyUpgrade.OnServerEvent:Connect(function(player: Player)
 	if not PlayerData.get(player) then
 		return
 	end
-	Economy.buyUpgrade(player)
+	if Economy.buyUpgrade(player) then
+		Sound.play("upgrade")
+	end
 end)
 
 task.spawn(function()

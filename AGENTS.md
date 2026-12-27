@@ -17,20 +17,28 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `src/shared/Rules.luau` | Pure math and layout rules shared by server and Lune tests. |
 | `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. All three zones use their R15 guardian rig templates. |
 | `src/shared/GuardianAnimations.luau` | Clip-map animation controller for all R15 guardians with zone as a parameter: tracks per role, Animator under Humanoid, IsPlaying check, held one-shots with timeout, 0.1 s loop fades. |
+| `src/shared/Sound.luau` | Shared sound controller: creates the Effects, Rewards and Music SoundGroups from config, plays one Sound per moment on clients, silent fallback with one log, and the per-zone guardian wake latch. |
+| `src/server/Sound.luau` | Server sound bridge: sends moment names to clients over the PlaySound remote; owns guardianWake/guardianSleep latches. |
 | `assets/ExampleR15.rbxm` | Example R15 display character: standard Roblox R15 body plus box-part accessories in its Accessories folder. |
 | `assets/GuardianR15.rbxm` | Zone 1 guardian R15 template: standard R15 body plus 9 box-part guardian accessories in its Accessories folder. |
 | `assets/GuardianR15Zone2.rbxm` | Zone 2 guardian R15 template: same body plus 10 wide accessories for a bigger, wider silhouette. |
 | `assets/GuardianR15Zone3.rbxm` | Zone 3 guardian R15 template: same body plus 10 thin accessories for the tallest, thinnest silhouette. |
-| `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires four remotes, decides no reward. |
+| `assets/sounds/*.wav` | Five short ffmpeg-synthesized cues under 1 second each: pack_take, guardian_wake, caught, deposit, rebirth. Built by `tools/build_sound_cues.sh`; the gate rebuilds them when missing. |
+| `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires five request remotes, plays sound moments locally, decides no reward. |
 | `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
 | `tests/place.spec.luau` | Lune checks for the built place script tree and the world look plan. |
 | `tests/rig.spec.luau` | R15 facing gate. Fails any custom rig that breaks the R15 rule, requires all three guardian rigs under `ServerStorage`, and checks their silhouettes. |
 | `tests/animation.spec.luau` | Clip map and clip table metadata checks against `docs/guardian_clips.json` and `docs/guardian_asset_ids.json`. |
-| `tests/wake.spec.luau` | Headless wake-chain test; fails if the wake chain throws or the wake track never starts. |
-| `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, wake chain, build, place structure, R15 rig check. |
+| `tests/sound.spec.luau` | Sound table/config match and controller checks: groups, config volumes, silent fallback logs once, never throws, wake sound once. |
+| `tests/wake.spec.luau` | Headless wake-chain test; fails if the wake chain throws, the wake track never starts, or the wake sound fires more than once per wake. |
+| `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, build, place structure, R15 rig check. |
 | `tools/animation_check.py` | Vault animation table checker copied unchanged for offline gate use. |
 | `tools/build_guardian_animations.py` | Rebuilds the guardian clip `.rbxmx` files and `docs/guardian_clips.json`. |
 | `tools/upload_guardian_animations.py` | Uploads guardian clips and records `docs/guardian_asset_ids.json`. |
+| `tools/build_sound_cues.sh` | Rebuilds the five sound cues under `assets/sounds/` with ffmpeg tones and noise. |
+| `tools/upload_sound_cues.py` | Uploads cue WAVs with the Open Cloud Assets API as Audio and records approved ids in `docs/sounds.json`. |
+| `tools/sound_check.py` | Checks `docs/sounds.json`: one slot per moment, volume inside limits, playback speed, group, cue file under 1 second. |
+| `docs/sounds.json` | Sound table: groups, one entry per moment, asset ids, moderation state and cue metadata. |
 | `tools/build_guardian_rig.luau` | Rebuilds all three guardian `.rbxm` templates from the example R15 pattern. |
 | `docs/CONFIG.md` | Every setting: default, safe range, what breaks outside it. |
 | `docs/HOW_TO_CHANGE.md` | Ten common changes with exact file and line ranges. |
@@ -46,6 +54,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays below `1.0.0` until launch work is agreed.
 6. **Phone-first, flat blocky look.** No heavy animation, no realistic lighting, no tiny touch targets.
 7. **Guardian animation wiring.** Read each track from the clip map (one clip id per role), keep the Animator under the Humanoid, check `IsPlaying` after `Play`, and hold the state that started a one-shot until `Stopped` or `Length + 0.1 s`. Never start chase on the same tick as wake. Run `tests/wake.spec.luau` and `tools/animation_check.py --path docs/guardian_clips.json` in the gate.
+8. **Sound table and silent fallback.** Every sound moment (pack_take, guardian_wake, caught, deposit, rebirth, upgrade, music) keeps one slot in `config.luau` and `docs/sounds.json` with a volume from config, a playback speed and one of the effects, rewards or music groups. An empty id or failed load plays nothing, logs once and carries on. A guardian wake plays its sound once until the guardian sleeps. Run `tools/sound_check.py --path docs/sounds.json`, `tests/sound.spec.luau` and `tests/wake.spec.luau` in the gate.
 
 ## Build and test
 
@@ -59,7 +68,7 @@ export PATH="$HOME/.rokit/bin:$PATH"
 # build the place file
 rojo build default.project.json -o build/game.rbxl
 
-# run the full gate (lint, rules, economy, animation table, clip map, wake chain, build, place tree, R15 rig check)
+# run the full gate (lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, build, place tree, R15 rig check)
 python scripts/verify.py
 ```
 
@@ -73,5 +82,6 @@ Run `python scripts/verify.py` after every change. A nonzero exit is a stop. It 
 - Do not set `allowPvp = true`, add paid packs, add zone gates, or add player damage.
 - Do not add a custom rig without updating and passing `tests/rig.spec.luau`.
 - Do not set the experience to Public, and do not republish the place for docs-only work.
+- Do not hard-code sound ids, volumes or groups outside `config.luau` and `docs/sounds.json`; do not add a sound network wait or loop that can block gameplay.
 - Do not weaken, skip or delete checks in `tests/` or `scripts/verify.py` to make a red gate pass.
 - Do not use the old `Azmk1/steal_a_manwah` repo, its `Place1.rbxl`, models, animations, art, scripts or numbers.

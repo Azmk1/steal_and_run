@@ -25,9 +25,10 @@ to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
 `rokit.toml`: Lune 0.11.2, Rojo 7.8.1, Selene 0.33.0.
 
 The test gate runs Selene lint, Lune rules checks, Lune economy checks, the
-vault animation table check, clip map checks, the headless guardian wake-chain
-test, a Rojo build to `build/game.rbxl`, Lune place structure checks and the R15
-facing gate. It does not run the Roblox engine.
+vault animation table check, clip map checks, the sound table check, sound
+controller checks, the headless guardian wake-chain test, a Rojo build to
+`build/game.rbxl`, Lune place structure checks and the R15 facing gate. It does
+not run the Roblox engine.
 
 The economy spec (`tests/economy.spec.luau`) is the check that protects the
 first five minutes.
@@ -64,6 +65,12 @@ Every number a player can feel is in one file: [`config.luau`](config.luau).
 See [`docs/CONFIG.md`](docs/CONFIG.md) for every setting, its default, its safe
 range and what breaks outside it. For common edits with exact file and line
 ranges, see [`docs/HOW_TO_CHANGE.md`](docs/HOW_TO_CHANGE.md).
+
+Sound moments (pack take, guardian wake, caught, deposit, rebirth, upgrade and
+music) use three `SoundService` groups: Effects, Rewards and Music. The sound
+table is [`docs/sounds.json`](docs/sounds.json); an empty asset id is the silent
+fallback (plays nothing, logs once, carries on). Run `python3
+tools/sound_check.py --path docs/sounds.json` to check the table alone.
 
 ## For an AI or new developer
 

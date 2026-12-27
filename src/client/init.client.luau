@@ -7,8 +7,9 @@
 	Reads: config (HUD layout, itemName, rebirthCost, sessionLength); player
 	attributes Coins, Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying,
 	Plot, SessionLeft, SaveStatus; ReplicatedStorage.Remotes events ClaimPlot,
-	ReleasePlot, DropItem, Rebirth, BuyUpgrade.
-	Calls: fires those five RemoteEvents to the server. No server modules.
+	ReleasePlot, DropItem, Rebirth, BuyUpgrade and PlaySound.
+	Calls: fires those five requests to the server; plays sound moments locally
+	through Shared.Sound (SoundService groups from config). No server modules.
 ]]
 
 local Players = game:GetService("Players")
@@ -21,6 +22,9 @@ local releasePlot = remotes:WaitForChild("ReleasePlot") :: RemoteEvent
 local dropItem = remotes:WaitForChild("DropItem") :: RemoteEvent
 local rebirth = remotes:WaitForChild("Rebirth") :: RemoteEvent
 local buyUpgrade = remotes:WaitForChild("BuyUpgrade") :: RemoteEvent
+local playSound = remotes:WaitForChild("PlaySound") :: RemoteEvent
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SoundController = require(Shared:WaitForChild("Sound"))
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "StarterHud"
@@ -204,5 +208,11 @@ end)
 for _, attributeName in { "Coins", "Income", "Rebirths", "UpgradeCost", "UpgradeLevel", "Carrying", "Plot", "SessionLeft", "SaveStatus" } do
 	player:GetAttributeChangedSignal(attributeName):Connect(refresh)
 end
+
+local sound = SoundController.new(config.sounds, config.soundGroups)
+playSound.OnClientEvent:Connect(function(moment: string)
+	sound:play(moment)
+end)
+sound:play("music")
 
 refresh()
