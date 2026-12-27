@@ -8,6 +8,12 @@
         "$path": "assets/ExampleR15.rbxm"
       }
     },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "GuardianR15": {
+        "$path": "assets/GuardianR15.rbxm"
+      }
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Config": {
