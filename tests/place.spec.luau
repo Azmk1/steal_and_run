@@ -325,6 +325,70 @@ check(
 	string.format("%d zones, %d floor colours, labels: %s", #zoneFloorColors, countKeys(uniqueZoneFloors), if #zoneLabelProblems == 0 then "ok" else table.concat(zoneLabelProblems, ", "))
 )
 
+-- The lane uses only the three locked game colours (green, gold, red) and their
+-- darker shades. Each zone starts with a full-width border strip in its locked
+-- colour, then its floor continues in a darker shade of that same colour.
+local LOCKED_ZONE_BORDERS = {
+	{ name = "green", color = { r = 92, g = 168, b = 110 } },
+	{ name = "gold", color = { r = 255, g = 208, b = 64 } },
+	{ name = "red", color = { r = 220, g = 70, b = 70 } },
+}
+local zoneBorderProblems = {}
+local zoneBorderCount = 0
+for zoneIndex = 1, config.zoneCount do
+	local bounds = Rules.zoneBounds(config, zoneIndex)
+	local prop = nil
+	for _, candidate in plan.props do
+		if candidate.kind == "ZoneFloor" and candidate.zoneIndex == zoneIndex then
+			prop = candidate
+		end
+	end
+	local locked = LOCKED_ZONE_BORDERS[zoneIndex]
+	if prop == nil or locked == nil or #prop.parts ~= 2 then
+		table.insert(zoneBorderProblems, "ZoneFloor" .. zoneIndex .. " parts")
+	else
+		local floor = prop.parts[1]
+		local border = prop.parts[2]
+		local floorStart = floor.position.z - floor.size.z / 2
+		local floorEnd = floor.position.z + floor.size.z / 2
+		local borderStart = border.position.z - border.size.z / 2
+		local borderEnd = border.position.z + border.size.z / 2
+		local darker = floor.color.r <= locked.color.r
+			and floor.color.g <= locked.color.g
+			and floor.color.b <= locked.color.b
+			and colorKey(floor.color) ~= colorKey(locked.color)
+		zoneBorderCount += 1
+		if floor.name ~= "ZoneFloor" .. zoneIndex
+			or border.name ~= "ZoneBorder" .. zoneIndex
+			or not darker
+			or colorKey(border.color) ~= colorKey(locked.color)
+			or border.size.x ~= config.laneWidth
+			or border.size.x ~= floor.size.x
+			or math.abs(border.size.z - WorldPlan.ZONE_BORDER_DEPTH) > 1e-9
+			or math.abs(borderStart - bounds.startZ) > 1e-9
+			or math.abs(borderEnd - floorStart) > 1e-9
+			or math.abs(floorStart - (bounds.startZ + WorldPlan.ZONE_BORDER_DEPTH)) > 1e-9
+			or math.abs(floorEnd - bounds.endZ) > 1e-9
+			or border.size.y ~= config.baseFloorThickness
+			or math.abs(border.position.y - floor.position.y) > 1e-9
+		then
+			table.insert(zoneBorderProblems, "ZoneFloor" .. zoneIndex .. " border")
+		end
+	end
+end
+check(
+	"each zone starts with a full-width border strip in its locked colour and a floor in a darker shade of that colour (protects: zone borders read at player height and from the base with no fourth colour)",
+	#zoneBorderProblems == 0 and zoneBorderCount == config.zoneCount,
+	string.format(
+		"%d zones, %s borders %s, strips %.1f studs deep, floors darker shades; %s",
+		zoneBorderCount,
+		if zoneBorderCount == 3 then "green/gold/red" else "check",
+		if zoneBorderCount == 3 then "rgb(92,168,110)/rgb(255,208,64)/rgb(220,70,70)" else "",
+		WorldPlan.ZONE_BORDER_DEPTH,
+		if #zoneBorderProblems == 0 then "ok" else table.concat(zoneBorderProblems, ", ")
+	)
+)
+
 check(
 	"safe line stays in front of the plots (protects: the red line is still between base and lane)",
 	plan.placements.safeLineZ > plan.placements.plotFrontZ and plan.placements.safeLineZ - plan.placements.plotFrontZ >= 1 - 1e-9,
