@@ -2,21 +2,24 @@
 	Server entry point.
 
 	What: the server owns every rule: plot claim and release, item pickup and
-	deposit, coins, income, rebirth, guardians and saving. The client reads
-	attributes and fires six requests: ClaimPlot, ReleasePlot, DropItem,
+	deposit, hatch start, coins, income, rebirth, guardians and saving. The client
+	reads attributes and fires six requests: ClaimPlot, ReleasePlot, DropItem,
 	Rebirth, BuyUpgrade and SetSoundVolume. The server fires PlaySound to clients,
 	ShowNotice to one client ("steal" on a successful pack pickup, "caught" on a
 	guardian catch) and FoundPacks to one client (the pack index list on load and
 	when a pack is taken; the list never goes to other players).
 	Reads: config (sessionLength, saveInterval, sounds); player characters and
 	the nine RemoteEvents under ReplicatedStorage.Remotes.
-	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
-	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
-	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove/
-	setSoundSetting, Sound.init/play/guardianWake/guardianSleep. Hooks wire pickup
-	to guardian wake and sound, deposit to economy and sound, catch to item loss
-	and sound.
-]]
+	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot/
+	getIndex/getOwner, Items.init/lose/drop, Guardians.init/wake/release,
+	Economy.init/deposit/rebirth/buyUpgrade, Hatch.init/start/sync/clearPlot,
+	PlayerData.load/refresh/applySpeed/save/saveAll/remove/setSoundSetting,
+	Sound.init/play/guardianWake/guardianSleep. Hooks wire pickup to guardian
+	wake and sound, deposit to economy, hatch start and sound, catch to item loss
+	and sound. A plot's hatches and walking units are cleared when the player
+	leaves or releases the plot, and re-synced from saved units on claim and
+	respawn.
+]]--
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +32,7 @@ local Plots = require(script.Parent.Plots)
 local Items = require(script.Parent.Items)
 local Guardians = require(script.Parent.Guardians)
 local Economy = require(script.Parent.Economy)
+local Hatch = require(script.Parent.Hatch)
 local VFX = require(script.Parent.VFX)
 local Sound = require(script.Parent.Sound)
 
@@ -63,6 +67,7 @@ Plots.init(world)
 Items.init(world)
 Guardians.init(world)
 Economy.init(world)
+Hatch.init(world)
 VFX.init(world)
 Sound.init(playSound)
 
@@ -76,6 +81,9 @@ end
 
 Items.hooks.onDeposit = function(player: Player, zoneIndex: number)
 	Economy.deposit(player, zoneIndex)
+	-- Deposit already checked that the player stands in their own plot; Hatch
+	-- checks plot ownership again before it starts the timer.
+	Hatch.start(player, zoneIndex, Plots.getIndex(player))
 	VFX.deposit(player, zoneIndex)
 	Sound.play("deposit")
 	Guardians.release(zoneIndex, player)
@@ -112,6 +120,8 @@ local function attachCharacter(player: Player, character: Model)
 		if player.Parent and character.Parent then
 			Plots.teleportToPlot(player)
 			PlayerData.applySpeed(player)
+			-- A respawn never duplicates a rig: sync only adds a rig that is missing.
+			Hatch.sync(player)
 		end
 	end)
 end
@@ -123,6 +133,7 @@ local function setupPlayer(player: Player)
 		return
 	end
 	Plots.claim(player)
+	Hatch.sync(player)
 	player:SetAttribute("SessionLeft", math.ceil(sessionEndsAt - os.clock()))
 	player.CharacterRemoving:Connect(function()
 		Items.lose(player, "character removed")
@@ -146,6 +157,10 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	if not PlayerData.get(player) then
 		return
 	end
+	local plotIndex = Plots.getIndex(player)
+	if plotIndex then
+		Hatch.clearPlot(plotIndex)
+	end
 	Items.lose(player, "left")
 	PlayerData.save(player)
 	Plots.reserveOnLeave(player)
@@ -157,6 +172,7 @@ claimPlot.OnServerEvent:Connect(function(player: Player)
 		return
 	end
 	if Plots.claim(player) then
+		Hatch.sync(player)
 		Plots.teleportToPlot(player)
 	end
 end)
@@ -165,7 +181,10 @@ releasePlot.OnServerEvent:Connect(function(player: Player)
 	if not PlayerData.get(player) then
 		return
 	end
-	Plots.release(player)
+	local plotIndex = Plots.getIndex(player)
+	if Plots.release(player) and plotIndex then
+		Hatch.clearPlot(plotIndex)
+	end
 end)
 
 dropItem.OnServerEvent:Connect(function(player: Player)
@@ -214,7 +233,7 @@ task.spawn(function()
 			end
 		end
 		if now >= sessionEndsAt then
-			sessionEndsAt = now + config.sessionLength
+			sessionEndsAt = now + config.saveInterval
 			PlayerData.saveAll()
 			lastSaveAt = os.clock()
 		elseif now - lastSaveAt >= config.saveInterval then
@@ -233,7 +252,9 @@ game:BindToClose(function()
 		for _, player in Players:GetPlayers() do
 			task.spawn(PlayerData.save, player)
 		end
-		task.wait(1)
+		if RunService:IsStudio() then
+			task.wait(1)
+		end
 		return
 	end
 	PlayerData.saveAll()
