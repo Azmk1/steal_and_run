@@ -24,13 +24,15 @@ BINARY_MAGIC = b"<roblox!\x89\xff\r\n\x1a\n"
 TOOLS = ("selene", "lune", "rojo")
 REQUIRED_FILES = [
     "AGENTS.md", "README.md", "docs/CONFIG.md", "docs/HOW_TO_CHANGE.md", "docs/CHARACTERS.md",
-    "assets/ExampleR15.rbxm",
+    "assets/ExampleR15.rbxm", "assets/GuardianR15.rbxm",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
-    "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/server/init.server.luau", "src/server/World.luau",
+    "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau",
+    "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/client/init.client.luau",
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
-    "tests/rig.spec.luau",
+    "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/wake.spec.luau",
+    "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
 ]
 
 
@@ -91,6 +93,33 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  economy checks (protects: the first five minutes a new player feels)")
+
+    code = run(
+        [sys.executable, "tools/animation_check.py", "--path", "docs/guardian_clips.json"],
+        "animation table check",
+        "R15 joint names, timing, loop, priority, wind-up, hold and beats from vault docs/ANIMATION.md",
+    )
+    if code != 0:
+        return code
+    print("  pass  animation table check (protects: every guardian clip follows the animation rules)")
+
+    code = run(
+        [tools["lune"], "run", "tests/animation.spec.luau"],
+        "clip map checks",
+        "one clip id per role, approved uploaded asset ids and clip table metadata",
+    )
+    if code != 0:
+        return code
+    print("  pass  clip map checks (protects: the guardian reads each track from the clip map)")
+
+    code = run(
+        [tools["lune"], "run", "tests/wake.spec.luau"],
+        "guardian wake-chain checks",
+        "headless wake chain: clip map track, Animator under Humanoid, IsPlaying, held one-shot and chase only after wake ends",
+    )
+    if code != 0:
+        return code
+    print("  pass  guardian wake-chain checks (protects: the wake chain cannot throw or skip a track start)")
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():
