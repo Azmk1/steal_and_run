@@ -1,7 +1,8 @@
 --[[
-	GuardianAnimations — clip-map animation controller for the zone 1 R15 guardian.
+	GuardianAnimations — clip-map animation controller for every R15 guardian zone.
 
-	What: reads each track from the clip map (one clip id per role), loads it on
+	What: one module drives all zone guardians. Zone index is a parameter on
+	new. It reads each track from the clip map (one clip id per role), loads it on
 	the Humanoid's Animator, checks IsPlaying after Play, holds a one-shot (wake,
 	strike) until track.Stopped or its length plus 0.1 s timeout, and stops an old
 	loop with the same 0.1 s fade before starting the next loop. No Roblox APIs at
@@ -97,8 +98,10 @@ function GuardianAnimations.robloxRuntime()
 	}
 end
 
-function GuardianAnimations.new(humanoid, clipMap, runtime)
+function GuardianAnimations.new(zoneIndex: number, humanoid, clipMap, runtime)
+	assert(type(zoneIndex) == "number" and zoneIndex >= 1, "zoneIndex must be a positive number")
 	local self = setmetatable({
+		zoneIndex = zoneIndex,
 		humanoid = humanoid,
 		clipMap = clipMap,
 		runtime = runtime or GuardianAnimations.robloxRuntime(),
@@ -113,7 +116,7 @@ end
 
 function GuardianAnimations:log(message: string)
 	table.insert(self.logs, message)
-	self.runtime.warn("[GuardianAnimations] " .. message)
+	self.runtime.warn(string.format("[GuardianAnimations zone %d] %s", self.zoneIndex, message))
 end
 
 -- Read the track from the clip map by role. The Animator always sits under the Humanoid.
