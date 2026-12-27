@@ -53,6 +53,7 @@ check("ReplicatedStorage.Shared exists (protects: shared Rules path)", shared ~=
 check("Shared.Rules exists (protects: server can require Rules for math and validation)", shared ~= nil and shared:FindFirstChild("Rules") ~= nil)
 check("Shared.WorldPlan exists (protects: world build and look checks share one layout plan)", shared ~= nil and shared:FindFirstChild("WorldPlan") ~= nil)
 check("Shared.UnitLook exists (protects: the server and the tests build unit looks from one module)", shared ~= nil and shared:FindFirstChild("UnitLook") ~= nil)
+check("Shared.UnitPanel exists (protects: the UNITS panel rows and footer come from one shared module)", shared ~= nil and shared:FindFirstChild("UnitPanel") ~= nil)
 
 local serverScriptService = game:GetService("ServerScriptService")
 local server = serverScriptService:FindFirstChild("Server")
