@@ -23,7 +23,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `assets/GuardianR15.rbxm` | Zone 1 guardian R15 template: standard R15 body plus 9 box-part guardian accessories in its Accessories folder. |
 | `assets/GuardianR15Zone2.rbxm` | Zone 2 guardian R15 template: same body plus 10 wide accessories for a bigger, wider silhouette. |
 | `assets/GuardianR15Zone3.rbxm` | Zone 3 guardian R15 template: same body plus 10 thin accessories for the tallest, thinnest silhouette. |
-| `assets/sounds/*.wav` | Five short ffmpeg-synthesized cues under 1 second each: pack_take, guardian_wake, caught, deposit, rebirth. |
+| `assets/sounds/*.wav` | Five short ffmpeg-synthesized cues under 1 second each: pack_take, guardian_wake, caught, deposit, rebirth. Built by `tools/build_sound_cues.sh`; the gate rebuilds them when missing. |
 | `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires five request remotes, plays sound moments locally, decides no reward. |
 | `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
 | `tests/place.spec.luau` | Lune checks for the built place script tree and the world look plan. |
@@ -82,6 +82,6 @@ Run `python scripts/verify.py` after every change. A nonzero exit is a stop. It 
 - Do not set `allowPvp = true`, add paid packs, add zone gates, or add player damage.
 - Do not add a custom rig without updating and passing `tests/rig.spec.luau`.
 - Do not set the experience to Public, and do not republish the place for docs-only work.
-- Do not hard-code sound ids, volumes or groups outside `config.luau`and `docs/sounds.json`; do not add a sound network wait or loop that can block gameplay.
+- Do not hard-code sound ids, volumes or groups outside `config.luau` and `docs/sounds.json`; do not add a sound network wait or loop that can block gameplay.
 - Do not weaken, skip or delete checks in `tests/` or `scripts/verify.py` to make a red gate pass.
 - Do not use the old `Azmk1/steal_a_manwah` repo, its `Place1.rbxl`, models, animations, art, scripts or numbers.
