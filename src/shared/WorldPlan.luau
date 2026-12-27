@@ -24,12 +24,14 @@ end
 WorldPlan.MIN_PART_SIZE = 0.5
 WorldPlan.MIN_FACE_GAP = 0.005
 WorldPlan.MIN_TEXT_CONTRAST = 4.5
-WorldPlan.WALL_HEIGHT = 9.5
+WorldPlan.WALL_HEIGHT = 10
 WorldPlan.WALL_THICKNESS = 1
-WorldPlan.CHECKER_BASE_COLUMNS = 20
-WorldPlan.CHECKER_BASE_ROWS = 4
-WorldPlan.CHECKER_WALL_COLUMNS = 20
+-- Wall checker tiles are 5 x 5 studs: 64 columns over the 320 stud lane, 2 rows over 10 studs.
+-- Owner chose square checker tiles (stage 1 map polish).
+WorldPlan.CHECKER_WALL_COLUMNS = 64
 WorldPlan.CHECKER_WALL_ROWS = 2
+-- The base top is a bright green studded slab, no painted checker overlay.
+WorldPlan.BASE_TOP_SURFACE = "Studs"
 WorldPlan.PLOT_BORDER_HEIGHT = 0.6
 WorldPlan.PLOT_BORDER_WIDTH = 1
 WorldPlan.PLOT_SIGN_DEPTH = 0.5
@@ -64,11 +66,12 @@ local COLORS = {
 	WHITE = rgb(255, 255, 255),
 	LABEL_DARK = rgb(18, 22, 30),
 	SIGN_DARK = rgb(28, 36, 50),
-	BASE_GREEN = rgb(86, 196, 84),
-	BASE_GREEN_DARK = rgb(52, 150, 62),
-	WALL_LIGHT = rgb(238, 242, 246),
-	WALL_DARK = rgb(52, 62, 78),
-	SAFE_RED = rgb(220, 45, 45),
+	-- Owner chose a brighter green base, a crisp near-white and charcoal checker wall
+	-- and a bright red Safe Zone line (stage 1 map polish).
+	BASE_GREEN = rgb(94, 208, 78),
+	WALL_LIGHT = rgb(244, 246, 250),
+	WALL_DARK = rgb(38, 44, 56),
+	SAFE_RED = rgb(226, 40, 40),
 	SPAWN_BLUE = rgb(70, 140, 225),
 	NEST_BROWN = rgb(104, 72, 46),
 	RING_GOLD = rgb(255, 214, 64),
@@ -109,7 +112,7 @@ WorldPlan.GUARDIAN_STATES = {
 
 WorldPlan.FORBIDDEN_TEXT_WORDS = { "lock", "gate", "need", "speed", "unlock", "require" }
 
-local function part(name: string, size, position, color, material: string?, shape: string?)
+local function part(name: string, size, position, color, material: string?, shape: string?, topSurface: string?)
 	return {
 		name = name,
 		size = size,
@@ -117,7 +120,12 @@ local function part(name: string, size, position, color, material: string?, shap
 		color = color,
 		material = material or "SmoothPlastic",
 		shape = shape or "Block",
+		topSurface = topSurface or "Smooth",
 	}
+end
+
+local function baseWidth(config): number
+	return config.plotCount * (config.plotSize.x + config.plotGap) + config.plotGap
 end
 
 local function plotCenter(config, plotIndex: number)
@@ -150,7 +158,7 @@ local function guardianHomes(config, zoneIndex: number)
 end
 
 local function baseProp(config)
-	local width = config.plotCount * (config.plotSize.x + config.plotGap) + config.plotGap
+	local width = baseWidth(config)
 	local depth = config.plotSize.z + config.plotGap
 	return {
 		kind = "Base",
@@ -160,18 +168,13 @@ local function baseProp(config)
 				"BaseFloor",
 				vec(width, config.baseFloorThickness, depth),
 				vec(0, -config.baseFloorThickness / 2, -depth / 2),
-				COLORS.BASE_GREEN
+				COLORS.BASE_GREEN,
+				"SmoothPlastic",
+				"Block",
+				WorldPlan.BASE_TOP_SURFACE
 			),
 		},
-		checkers = {
-			{
-				partName = "BaseFloor",
-				face = "Top",
-				columns = WorldPlan.CHECKER_BASE_COLUMNS,
-				rows = WorldPlan.CHECKER_BASE_ROWS,
-				colors = { COLORS.BASE_GREEN, COLORS.BASE_GREEN_DARK },
-			},
-		},
+		checkers = {},
 		texts = {},
 	}
 end
@@ -180,6 +183,10 @@ local function wallsProp(config)
 	local thickness = WorldPlan.WALL_THICKNESS
 	local height = WorldPlan.WALL_HEIGHT
 	local halfX = config.laneWidth / 2 + thickness / 2
+	-- Walls start flush against the back edge of the red safe line so no base slab
+	-- shows through between the line and the wall.
+	local startZ = config.safeLineDepth / 2
+	local centerZ = startZ + config.laneLength / 2
 	return {
 		kind = "Wall",
 		name = "Walls",
@@ -187,13 +194,13 @@ local function wallsProp(config)
 			part(
 				"WallLeft",
 				vec(thickness, height, config.laneLength),
-				vec(-halfX, height / 2, config.laneLength / 2),
+				vec(-halfX, height / 2, centerZ),
 				COLORS.WALL_LIGHT
 			),
 			part(
 				"WallRight",
 				vec(thickness, height, config.laneLength),
-				vec(halfX, height / 2, config.laneLength / 2),
+				vec(halfX, height / 2, centerZ),
 				COLORS.WALL_LIGHT
 			),
 		},
@@ -218,13 +225,14 @@ local function wallsProp(config)
 end
 
 local function safeLineProp(config)
+	-- The red line marks the whole base edge, not only the 24 stud lane mouth.
 	return {
 		kind = "SafeLine",
 		name = "SafeLine",
 		parts = {
 			part(
 				"SafeLine",
-				vec(config.laneWidth, config.safeLineThickness, config.safeLineDepth),
+				vec(baseWidth(config), config.safeLineThickness, config.safeLineDepth),
 				vec(0, config.safeLineLift, 0),
 				COLORS.SAFE_RED
 			),
