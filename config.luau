@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.6.3 and stays unpublished until 1.0.0.
-	version = "0.6.3",
+	-- Game version. This build is 0.7.0 and stays unpublished until 1.0.0.
+	version = "0.7.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -154,16 +154,104 @@ local config = {
 	hudSaveWidthFraction = 0.32,
 	hudHintWidth = 360,
 	hudHintHeight = 36,
-	hudHintBottomOffset = 256,
-	hudButtonBottomOffset = 72,
-	hudButtonWidth = 170,
-	hudButtonHeight = 52,
-	hudButtonGap = 20,
-	hudUpgradeBottomOffset = 136,
-	hudDropBottomOffset = 196,
-	hudDropWidth = 180,
+	-- Hint sits centred under the top bar, clear of the left SHOP button and the top-right SOUND button.
+	hudHintTopOffset = 68,
 	hudCenter = 0.5,
-	hudNumberDecimals = 2,
+	-- One number formatter only: values under numberStep show up to hudNumberDecimals
+	-- decimals, larger values divide by numberStep and add a suffix (1.2K, 3.4M).
+	hudNumberDecimals = 1,
+	numberStep = 1000,
+	hudNumberSuffixes = { "K", "M", "B", "T" },
+	-- General HUD text size. Every HUD label and button is at least this size.
+	hudTextSize = 14,
+	-- Left side buttons (SHOP stacked; INDEX is not built: there is no pack list system yet).
+	hudSideButtonWidth = 96,
+	hudSideButtonHeight = 44,
+	-- Bottom-left readouts (Speed, Cash), stacked above the thumbstick keep-out zone.
+	hudReadoutWidth = 144,
+	hudReadoutHeight = 28,
+	hudReadoutGap = 4,
+	hudReadoutTopOffset = 120,
+	-- Bottom-centre numbered hotbar: 5 slots of 44 x 44; a carried pack locks into the slot
+	-- that matches its zone index and shows the item name.
+	hudHotbarSlots = 5,
+	hudHotbarSlotSize = 44,
+	hudHotbarSlotGap = 6,
+	hudHotbarBottomOffset = 12,
+	hudHotbarNameOffset = 18,
+	-- Right side: three 56 x 56 square-round buttons in one row below the SOUND button.
+	hudRightButtonSize = 56,
+	hudRightButtonGap = 8,
+	hudRightButtonTopOffset = 120,
+	-- Centre notice: one short line, different for steal and caught, then fades.
+	hudNoticeWidth = 300,
+	hudNoticeHeight = 36,
+	hudNoticeHoldSeconds = 1.4,
+	hudNoticeFadeSeconds = 0.35,
+	-- SHOP panel: real upgrade ladder list and one BUY button.
+	hudShopPanelWidth = 230,
+	hudShopPanelHeight = 170,
+	hudShopPanelPad = 12,
+	hudShopTitleHeight = 24,
+	hudShopTitleGap = 4,
+	hudShopRowCount = 3,
+	hudShopRowHeight = 22,
+	hudShopRowGap = 2,
+	hudShopPanelTopOffset = 120,
+	-- Speed readout refresh period in seconds.
+	hudSpeedRefreshSeconds = 0.25,
+	-- Keep-out zones for Roblox mobile controls (offsets from screen corners, 812 x 375 design).
+	-- Visible HUD widgets stay outside these boxes.
+	hudKeepoutThumbstick = { x = 12, y = 12, width = 150, height = 168 },
+	hudKeepoutJump = { x = 12, y = 12, width = 130, height = 95 },
+	-- Every HUD colour as rgb; text contrast on each pair is checked by tests/hud.spec.luau.
+	hudColors = {
+		panel = { r = 24, g = 28, b = 40 },
+		text = { r = 255, g = 255, b = 255 },
+		accent = { r = 120, g = 220, b = 255 },
+		blue = { r = 44, g = 104, b = 190 },
+		blueDark = { r = 38, g = 58, b = 96 },
+		green = { r = 36, g = 120, b = 80 },
+		purple = { r = 120, g = 64, b = 170 },
+		red = { r = 184, g = 44, b = 44 },
+		slotEmpty = { r = 24, g = 28, b = 40 },
+		slotLocked = { r = 44, g = 104, b = 190 },
+	},
+	-- Every HUD string. Templates use %s placeholders only and are filled with the
+	-- output of Format.number or text from config. No other file hard-codes HUD text.
+	hudText = {
+		loading = "Loading...",
+		savePrefix = "Save: ",
+		savePending = "Save: ...",
+		info = "Coins: %s  +%s/s  |  Rebirths: %s  |  Plot: %s  |  Session: %s",
+		none = "none",
+		minutesSuffix = "m",
+		hintCarrying = "Run to your plot to deposit. Tap the pack slot to drop it.",
+		hintNoPlot = "Claim a plot to start.",
+		hintRebirth = "Rebirth costs %s coins. Or take a %s from a zone.",
+		hintDefault = "Take a %s from a zone nest, then bring it to your plot.",
+		speed = "Speed: %s",
+		cash = "Cash: %s",
+		shop = "SHOP",
+		shopTitle = "UPGRADES",
+		shopRow = "Lv %s: %s",
+		shopMax = "MAX",
+		shopBuy = "BUY %s",
+		shopBuyMax = "MAX",
+		plotClaim = "CLAIM PLOT",
+		plotRelease = "RELEASE PLOT",
+		plotLocked = "DROP FIRST",
+		upgrade = "BUY",
+		rebirth = "REBIRTH",
+		noticeSteal = "Pack taken! Run home.",
+		noticeCaught = "Caught! The pack is gone.",
+		sound = "SOUND",
+		soundEffects = "Effects",
+		soundRewards = "Rewards",
+		soundMusic = "Music",
+		soundMinus = "-",
+		soundPlus = "+",
+	},
 	-- Sound settings panel: navy glass, 14 px text, 44 px touch targets.
 	hudSoundButtonWidth = 96,
 	hudSoundButtonHeight = 44,
@@ -192,6 +280,14 @@ table.freeze(config.prices)
 table.freeze(config.incomePerSecond)
 table.freeze(config.guardianClips)
 table.freeze(config.soundDefaults)
+for _, color in config.hudColors do
+	table.freeze(color)
+end
+table.freeze(config.hudColors)
+table.freeze(config.hudText)
+table.freeze(config.hudNumberSuffixes)
+table.freeze(config.hudKeepoutThumbstick)
+table.freeze(config.hudKeepoutJump)
 for _, group in config.soundGroups do
 	table.freeze(group)
 end
