@@ -33,7 +33,16 @@ local HatchCore = require("../src/shared/HatchCore")
 local HudLayout = require("../src/shared/HudLayout")
 local Rules = require("../src/shared/Rules")
 local SoundController = require("../src/shared/Sound")
+local UnitLook = require("../src/shared/UnitLook")
 local WorldPlan = require("../src/shared/WorldPlan")
+
+local ROBLOX_API = {
+	Instance = roblox.Instance,
+	CFrame = roblox.CFrame,
+	Vector3 = roblox.Vector3,
+	Color3 = roblox.Color3,
+	Enum = roblox.Enum,
+}
 
 local DESIGN_WIDTH = 812
 local DESIGN_HEIGHT = 375
@@ -422,7 +431,7 @@ check(
 	string.format("step %g s, speed %g studs/s, margin %g studs, %d plots", config.hatchUnitWalkStep, config.hatchUnitWalkSpeed, config.hatchUnitMargin, config.plotCount)
 )
 
--- 10. R15 facing test for every unit variant (same standard R15 body, box accessories, variant tint only).
+-- 10. R15 facing test for every unit variant (same standard R15 body, box accessories from config, variant tint only).
 local BODY_NAMES = {
 	"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg",
@@ -456,6 +465,7 @@ local facingDetails = {}
 local tintedCount = 0
 for _, unit in config.units do
 	local rig = unitModel:Clone()
+	UnitLook.apply(rig, unit, ROBLOX_API)
 	local humanoid = rig:FindFirstChildOfClass("Humanoid")
 	local root = rig:FindFirstChild("HumanoidRootPart")
 	if humanoid == nil or root == nil then
@@ -479,8 +489,6 @@ for _, unit in config.units do
 					if item.ClassName == "MeshPart" or (item.ClassName == "Part" and item:FindFirstChildOfClass("SpecialMesh") ~= nil) then
 						meshCount += 1
 					end
-					-- Same tint rule Hatch.luau uses for body parts.
-					item.Color = tint
 				else
 					table.insert(rigProblems, tostring(unit.id) .. " has an extra part " .. item.Name .. " on the body")
 				end
@@ -497,18 +505,13 @@ for _, unit in config.units do
 				if not inFolder or item.ClassName ~= "Part" then
 					table.insert(rigProblems, tostring(unit.id) .. " accessory " .. item.Name .. " is not a box Part in Accessories")
 				end
-				if item.Name == "ShoulderPadLeft" or item.Name == "ShoulderPadRight" then
-					item.Color = tint
-				end
 			end
 		end
 	end
 	local tintedThis = 0
 	for _, item in rig:GetDescendants() do
 		if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
-			local isBodyPart = item.Parent == rig
-			local isShoulderPad = item.Name == "ShoulderPadLeft" or item.Name == "ShoulderPadRight"
-			if (isBodyPart or isShoulderPad) and item.Color == tint then
+			if item.Parent == rig and BODY_SET[item.Name] and item.Color == tint then
 				tintedThis += 1
 			end
 		end
@@ -544,8 +547,8 @@ for _, unit in config.units do
 			table.insert(rigProblems, tostring(unit.id) .. " missing joint " .. name)
 		end
 	end
-	if accessoryCount > 10 or accessoryCount < 1 then
-		table.insert(rigProblems, string.format("%s has %d accessory parts; keep 1 to 10", tostring(unit.id), accessoryCount))
+	if accessoryCount ~= UnitLook.accessoryCount(unit) then
+		table.insert(rigProblems, string.format("%s has %d accessory parts; config lists %d", tostring(unit.id), accessoryCount, UnitLook.accessoryCount(unit)))
 	end
 	local head = rig:FindFirstChild("Head")
 	local torso = rig:FindFirstChild("UpperTorso")
@@ -556,16 +559,16 @@ for _, unit in config.units do
 	if dot < 0.99 then
 		table.insert(rigProblems, string.format("%s facing dot %.3f", tostring(unit.id), dot))
 	end
-	if tintedThis ~= 17 then
-		table.insert(rigProblems, string.format("%s tinted %d parts, expected 15 body + 2 shoulder pads", tostring(unit.id), tintedThis))
+	if tintedThis ~= 15 then
+		table.insert(rigProblems, string.format("%s tinted %d body parts, expected 15", tostring(unit.id), tintedThis))
 	end
 	table.insert(facingDetails, string.format("%s %.3f", tostring(unit.id), dot))
 end
 check(
 	"R15 facing test passes for every unit variant: standard R15 body, 15 mesh parts, 15 Motor6D joints, box accessories, Head facing the torso",
-	#rigProblems == 0 and #facingDetails == #config.units and tintedCount == 17,
+	#rigProblems == 0 and #facingDetails == #config.units and tintedCount == 15,
 	if #rigProblems == 0
-		then string.format("template %s, %d variants, facing dot %s, %d tinted parts each", WorldPlan.unitRigName(), #config.units, table.concat(facingDetails, " / "), tintedCount)
+		then string.format("template %s, %d variants, facing dot %s, %d tinted body parts each, accessories from config", WorldPlan.unitRigName(), #config.units, table.concat(facingDetails, " / "), tintedCount)
 		else table.concat(rigProblems, "; ")
 )
 
@@ -676,7 +679,7 @@ check(
 	"HUD has one UNITS n/6 readout from config: navy glass, 14 px, contrast 4.5:1+, inside 812 x 375, clear of the thumbstick, jump and other widgets",
 	#hudProblems == 0 and hudCodeOk,
 	if #hudProblems == 0
-		then string.format("UnitsLabel %gx%g at x=%.0f y=%.0f, %d px, contrast %.2f:1, text '%s'", unitsRect.w, unitsRect.h, unitsRect.x, unitsRect.y, unitsWidget.textSize, contrastRatio(unitsWidget.textColor, unitsWidget.background), string.format(config.hudText.units, Format.number(config, Rules.rigCountForUnits(config, eightTower)), Format.number(config, config.hatchMaxRigsPerPlot)))
+		then string.format("UnitsLabel %gx%g at x=%.0f y=%.0f, %d px, contrast %.1f:1, text '%s'", unitsRect.w, unitsRect.h, unitsRect.x, unitsRect.y, unitsWidget.textSize, contrastRatio(unitsWidget.textColor, unitsWidget.background), string.format(config.hudText.units, Format.number(config, Rules.rigCountForUnits(config, eightTower)), Format.number(config, config.hatchMaxRigsPerPlot)))
 		else table.concat(hudProblems, "; ")
 )
 
