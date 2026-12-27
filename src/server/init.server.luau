@@ -233,7 +233,7 @@ task.spawn(function()
 			end
 		end
 		if now >= sessionEndsAt then
-			sessionEndsAt = now + config.saveInterval
+			sessionEndsAt = now + config.sessionLength
 			PlayerData.saveAll()
 			lastSaveAt = os.clock()
 		elseif now - lastSaveAt >= config.saveInterval then
@@ -252,9 +252,7 @@ game:BindToClose(function()
 		for _, player in Players:GetPlayers() do
 			task.spawn(PlayerData.save, player)
 		end
-		if RunService:IsStudio() then
-			task.wait(1)
-		end
+		task.wait(1)
 		return
 	end
 	PlayerData.saveAll()
