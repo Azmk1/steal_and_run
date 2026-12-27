@@ -10,7 +10,7 @@ checked by `tests/place.spec.luau`.
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.6.1"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.6.1`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.6.3"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.6.3`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -95,6 +95,32 @@ the fair curve and the first five minutes.
 | `guardianReturnDistance` | `0.5` | Distance from home where a returning guardian goes back to sleep. | 0.25 to 2. | 0 or negative means it almost never sleeps; large makes it sleep early at a distance. |
 | `guardianSafeLineZ` | `1` | Smallest Z a chasing guardian can reach near the safe line. | 0 to 3. | Negative lets a guardian cross the safe line; too large stops it short of the line. |
 | `guardianClips` | `{ idle = "rbxassetid://75548162677739", wake = "rbxassetid://139503707780641", chase = "rbxassetid://98608705641126", strike = "rbxassetid://97699503611642", carry = "rbxassetid://108531676191817", run = "rbxassetid://99669465243878", celebrate = "rbxassetid://73169601368028" }` | One Animation asset id per clip role shared by all three R15 guardians (clip map). | One approved `rbxassetid://<digits>` per role in the clip table; see `docs/ANIMATION.md`. | Missing or empty role logs a wake/clip error and fails `tests/animation.spec.luau`; replacing an id with an unapproved or wrong asset breaks the clip map check. |
+
+## Sound
+
+The sound table is [`sounds.json`](sounds.json) and the full sound notes are in
+[`SOUND.md`](SOUND.md). All seven moments (pack take, guardian wake, caught,
+deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
+
+| Setting | Default | What it does | Safe range | What breaks outside it |
+| --- | --- | --- | --- | --- |
+| `soundGroups` | `{ effects = { volume = 0.8 }, rewards = { volume = 0.8 }, music = { volume = 0.4 } }` | Volume of the three `SoundService` groups (Effects, Rewards, Music). Every moment volume multiplies its group volume. | Each volume 0 to 1 inside the group limit (effects and rewards 0.9, music 0.5). All three keys must exist. | Outside 0 to 1, or a missing group, fails `Rules.validateConfig`, `tests/sound.spec.luau` and `tools/sound_check.py`. |
+| `soundDefaults` | `{ effects = 100, rewards = 100, music = 100 }` | Value each player sound control loads with when a save has no valid value. | Each 0 to 100. | Outside `soundMin` to `soundMax` fails `Rules.validateConfig`. |
+| `soundMin` | `0` | Lowest value a player sound control can reach. | 0. | Any other value fails `Rules.validateConfig`; 0 must mean mute. |
+| `soundMax` | `100` | Highest value a player sound control can reach (100 = config group volume). | 100. | Any other value fails `Rules.validateConfig`; above 100 would boost the group. |
+| `soundStep` | `10` | Change per `-` or `+` tap in the SOUND panel. | Greater than 0. | 0 or negative fails `Rules.validateConfig`. |
+| `hudSoundButtonWidth` | `96` | Width in pixels of the HUD SOUND button. | 80 to 120. | Too small clips the label; too wide covers the top info. |
+| `hudSoundButtonHeight` | `44` | Height in pixels of the HUD SOUND button. | 44 to 56. | Below 44 is too small for a phone touch target. |
+| `hudSoundButtonGap` | `8` | Pixels between the top row, the SOUND button and the panel. | 4 to 16. | Negative overlaps the button with the top bar. |
+| `hudSoundPanelWidth` | `250` | Width in pixels of the sound settings panel. | 220 to 320; keep inside a 375 px wide phone. | Wider than the phone clips at the edges. |
+| `hudSoundPanelPad` | `12` | Inner margin in pixels of the sound panel. | 8 to 20. | Too small touches the panel edge; too large shrinks the controls. |
+| `hudSoundRowHeight` | `48` | Height in pixels of one sound row. | 44 to 56. | Below 44 breaks the touch target size. |
+| `hudSoundRowGap` | `4` | Pixels between sound rows. | 0 to 12. | Negative overlaps rows. |
+| `hudSoundLabelWidth` | `80` | Width in pixels of the group name label. | 64 to 100. | Too small clips "Rewards"; too large pushes the buttons out. |
+| `hudSoundValueWidth` | `44` | Width in pixels of the 0 to 100 value label. | 36 to 56. | Too small clips "100". |
+| `hudSoundStepWidth` | `44` | Width and height in pixels of the `-` and `+` buttons. | 44 to 52. | Below 44 is too small for a phone touch target. |
+| `hudSoundSlotGap` | `4` | Pixels between the `-`, value and `+` controls. | 0 to 12. | Negative overlaps controls. |
+| `hudSoundTextSize` | `14` | Text size in pixels in the sound panel and SOUND button. | 14 to 18. | Below 14 is hard to read on a phone. |
 
 ## Player movement and carries
 
