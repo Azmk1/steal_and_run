@@ -10,8 +10,8 @@ Reads: required project files, rokit.toml tools on PATH (selene, lune, rojo),
 config.luau, src/, tests/ and build/game.rbxl.
 Calls: selene lint, lune tests/rules.spec.luau, lune tests/economy.spec.luau,
 animation table check, animation spec, sound cue build (when cues are missing),
-sound table check, sound spec, wake spec, rojo build into build/game.rbxl,
-place spec, rig spec. It does not run the Roblox engine.
+sound table check, sound spec, wake spec, HUD spec, rojo build into
+build/game.rbxl, place spec, rig spec. It does not run the Roblox engine.
 """
 from __future__ import annotations
 import shutil
@@ -28,14 +28,16 @@ REQUIRED_FILES = [
     "assets/ExampleR15.rbxm", "assets/GuardianR15.rbxm", "assets/GuardianR15Zone2.rbxm", "assets/GuardianR15Zone3.rbxm",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
     "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau", "src/shared/Sound.luau",
+    "src/shared/Format.luau", "src/shared/HudLayout.luau",
     "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/server/Sound.luau", "src/client/init.client.luau",
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
     "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
+    "tests/hud.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
     "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
-    "docs/SOUND.md",
+    "docs/SOUND.md", "docs/HUD.md",
 ]
 CUE_FILES = [
     "assets/sounds/pack_take.wav", "assets/sounds/guardian_wake.wav", "assets/sounds/caught.wav",
@@ -157,6 +159,15 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  guardian wake-chain checks (protects: the wake chain cannot throw or skip a track start)")
+
+    code = run(
+        [tools["lune"], "run", "tests/hud.spec.luau"],
+        "HUD checks",
+        "one number formatter, every HUD button has a real handler, touch targets 44 px, text 14 px, contrast 4.5:1, 812 x 375 safe area and keep-out zones",
+    )
+    if code != 0:
+        return code
+    print("  pass  HUD checks (protects: no dead HUD button, one formatter, readable phone layout)")
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():

@@ -4,9 +4,11 @@
 	What: the server owns every rule: plot claim and release, item pickup and
 	deposit, coins, income, rebirth, guardians and saving. The client reads
 	attributes and fires six requests: ClaimPlot, ReleasePlot, DropItem,
-	Rebirth, BuyUpgrade and SetSoundVolume. The server fires PlaySound to clients.
+	Rebirth, BuyUpgrade and SetSoundVolume. The server fires PlaySound to clients
+	and ShowNotice to one client ("steal" on a successful pack pickup, "caught"
+	on a guardian catch).
 	Reads: config (sessionLength, saveInterval, sounds); player characters and
-	the seven RemoteEvents under ReplicatedStorage.Remotes.
+	the eight RemoteEvents under ReplicatedStorage.Remotes.
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
 	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
 	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove/
@@ -47,18 +49,20 @@ local rebirth = newRemote("Rebirth")
 local buyUpgrade = newRemote("BuyUpgrade")
 local playSound = newRemote("PlaySound")
 local setSoundVolume = newRemote("SetSoundVolume")
+local showNotice = newRemote("ShowNotice")
 
 local world = World.build()
 Plots.init(world)
 Items.init(world)
 Guardians.init(world)
-Economy.init()
+Economy.init(world)
 VFX.init(world)
 Sound.init(playSound)
 
 Items.hooks.onPickup = function(player: Player, zoneIndex: number)
 	VFX.packTake(player, zoneIndex)
 	Sound.play("packTake")
+	showNotice:FireClient(player, "steal")
 	Guardians.wake(zoneIndex, player)
 	VFX.guardianWake(zoneIndex)
 end
@@ -77,6 +81,7 @@ end
 Guardians.hooks.onCatch = function(player: Player, zoneIndex: number)
 	VFX.caught(player, zoneIndex)
 	Sound.play("caught")
+	showNotice:FireClient(player, "caught")
 	Items.lose(player, "caught")
 end
 

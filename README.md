@@ -26,9 +26,9 @@ to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
 
 The test gate runs Selene lint, Lune rules checks, Lune economy checks, the
 vault animation table check, clip map checks, the sound table check, sound
-controller checks, the headless guardian wake-chain test, a Rojo build to
-`build/game.rbxl`, Lune place structure checks and the R15 facing gate. It does
-not run the Roblox engine.
+controller checks, the headless guardian wake-chain test, the phone HUD check,
+a Rojo build to `build/game.rbxl`, Lune place structure checks and the R15
+facing gate. It does not run the Roblox engine.
 
 The economy spec (`tests/economy.spec.luau`) is the check that protects the
 first five minutes.
@@ -74,6 +74,14 @@ silent fallback (plays nothing, logs once, carries on). The HUD `SOUND` button
 opens a small panel with 0 to 100 controls for Effects, Rewards and Music; the
 values save with player data. Run `python3 tools/sound_check.py --path
 docs/sounds.json` to check the table alone.
+
+The phone HUD is drawn from one widget list, [`src/shared/HudLayout.luau`](src/shared/HudLayout.luau):
+top info and save status, a hint line, left SHOP button, top-right SOUND
+button and panel, bottom-left Speed and Cash readouts, a numbered 5-slot
+hotbar, three right-side buttons (plot, buy, rebirth) and a centre notice for
+steal and caught. Every number on the HUD goes through one formatter,
+[`src/shared/Format.luau`](src/shared/Format.luau) (1.2K, 3.4M). See
+[`docs/HUD.md`](docs/HUD.md) for every widget, its size and its job.
 
 ## For an AI or new developer
 

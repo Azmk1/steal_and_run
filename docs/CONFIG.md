@@ -10,7 +10,7 @@ checked by `tests/place.spec.luau`.
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.6.3"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.6.3`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.7.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.7.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -158,16 +158,44 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | `hudSaveWidthFraction` | `0.32` | Screen width fraction of the save status label. | 0.25 to 0.5, keeping the sum at or below 1. | Sum above 1 overlaps labels; too small cuts off save text. |
 | `hudHintWidth` | `360` | Hint label width in pixels. | 300 to 500; keep within a 812 x 375 phone safe area. | Wider than the phone clips at the edges. |
 | `hudHintHeight` | `36` | Hint label height in pixels. | 28 to 56. | Too small wraps text out of view. |
-| `hudHintBottomOffset` | `256` | Pixels from the bottom of the screen to the hint label. | 220 to 280 to clear the new button rows. | Too low overlaps buttons; too high sits in the play view. |
-| `hudButtonBottomOffset` | `72` | Pixels from the bottom to the claim/rebirth button row. | 60 to 100. | Too low sits under the thumb zone; too high covers play. |
-| `hudButtonWidth` | `170` | Width of the claim and rebirth buttons in pixels. | 140 to 190. | Too small drops below a 44 px touch target height or clips text; two buttons plus gap must fit a 375 px wide phone. |
-| `hudButtonHeight` | `52` | Height of the action buttons in pixels. | 44 to 64. | Below 44 is too small for a phone touch target. |
-| `hudButtonGap` | `20` | Pixels between the claim and rebirth buttons. | 8 to 30. | Negative overlaps buttons; large pushes them off screen. |
-| `hudUpgradeBottomOffset` | `136` | Pixels from the bottom to the upgrade button. | 120 to 160; keep above the claim/rebirth row and below the drop row. | Overlaps the claim/rebirth row, or the drop row overlaps it. |
-| `hudDropBottomOffset` | `196` | Pixels from the bottom to the drop button. | 176 to 216; keep above the upgrade row and below the hint. | Overlaps the upgrade row or covers the hint. |
-| `hudDropWidth` | `180` | Width of the drop button in pixels. | 150 to 220. | Too small clips text; too wide clips on a 375 px phone. |
-| `hudCenter` | `0.5` | Screen centre fraction used to centre the hint and buttons. | 0.5. | Any other value shifts the HUD off centre. |
-| `hudNumberDecimals` | `2` | Decimals shown for non-whole numbers (income, ways). | 0 to 3. | Negative or very high breaks the format string. |
+| `hudHintTopOffset` | `68` | Pixels from the top of the screen to the hint label (below the top bar). | 60 to 76; keep between the top bar and the notice and clear of SHOP and SOUND. | Higher sits in the play view; lower overlaps the top bar. |
+| `hudCenter` | `0.5` | Screen centre fraction used to centre the hint and notice. | 0.5. | Any other value shifts the HUD off centre. |
+| `hudNumberDecimals` | `1` | Decimals the one formatter keeps (then drops trailing zeros). | 0 to 3. | Negative or very high breaks the format string. |
+| `numberStep` | `1000` | Step at which the formatter switches to a suffix. | Keep 1000. | Any other value makes K/M/B/T mean the wrong size. |
+| `hudNumberSuffixes` | `{ "K", "M", "B", "T" }` | Suffixes for each 1000x step, in order. | Four short non-empty strings. | Missing or empty suffix prints a bare number; too few suffixes caps the display at T. |
+| `hudTextSize` | `14` | Text size for every HUD label, button, slot and notice. | 14 to 18. | Below 14 fails the HUD check and is hard to read on a phone. |
+| `hudSideButtonWidth` | `96` | Width of the left SHOP button. | 80 to 120. | Too small clips the label; too wide covers the top info. |
+| `hudSideButtonHeight` | `44` | Height of the left SHOP button (and the SHOP BUY button). | 44 to 56. | Below 44 fails the 44 px touch target rule. |
+| `hudReadoutWidth` | `144` | Width of the Speed and Cash readouts. | 120 to 180. | Too small clips `Speed: 12.8`; too wide reaches the hotbar area. |
+| `hudReadoutHeight` | `28` | Height of one readout line. | 24 to 36. | Below 24 clips 14 px text. |
+| `hudReadoutGap` | `4` | Pixels between the Speed and Cash lines. | 0 to 12. | Negative overlaps the lines. |
+| `hudReadoutTopOffset` | `120` | Pixels from the top to the Speed line; Cash sits below it. | 112 to 130; keep the pair above the thumbstick keep-out box. | Lower overlaps the thumbstick zone; higher crowds the SHOP button. |
+| `hudHotbarSlots` | `5` | Number of numbered hotbar slots. | 3 to 5; a carried pack locks into the slot that matches its zone index (1 to `zoneCount`). | Fewer slots than zones hides a carried zone pack; more than 5 crowds the bottom centre. |
+| `hudHotbarSlotSize` | `44` | Width and height of one hotbar slot. | 44 to 56. | Below 44 fails the touch target rule. |
+| `hudHotbarSlotGap` | `6` | Pixels between hotbar slots. | 4 to 12. | Negative overlaps slots. |
+| `hudHotbarBottomOffset` | `12` | Pixels from the bottom of the screen to the hotbar. | 8 to 20. | Too low clips at the edge; too high leaves the thumb area. |
+| `hudHotbarNameOffset` | `18` | Pixels from the top of a slot to its pack name label. | 16 to 24. | Below 16 overlaps the slot number; too high clips the name. |
+| `hudRightButtonSize` | `56` | Width and height of each right-side square-round button. | 44 to 64. | Below 44 fails the touch target rule; above 64 crowds the lane view. |
+| `hudRightButtonGap` | `8` | Pixels between the three right-side buttons. | 4 to 16. | Negative overlaps buttons. |
+| `hudRightButtonTopOffset` | `120` | Pixels from the top to the right-side button row. | 120 to 140; must stay below the SOUND button (ends at 112) and above the jump box. | Lower overlaps SOUND; higher lowers the row toward the jump box. |
+| `hudNoticeWidth` | `300` | Width of the centre notice line. | 240 to 360; keep clear of the right button row. | Too wide overlaps the right buttons. |
+| `hudNoticeHeight` | `36` | Height of the centre notice line. | 32 to 48. | Below 32 clips 14 px text. |
+| `hudNoticeHoldSeconds` | `1.4` | Seconds the notice stays fully visible. | 0.8 to 2.5. | Too short cannot be read; too long nags. |
+| `hudNoticeFadeSeconds` | `0.35` | Seconds for the fade in and fade out. | 0.2 to 0.6. | 0 pops and 1 hides the text; too long feels slow. |
+| `hudShopPanelWidth` | `230` | Width of the SHOP upgrade panel. | 200 to 300; keep the BUY label readable. | Too small clips `BUY 2.4M`; wider covers the play view. |
+| `hudShopPanelHeight` | `170` | Height of the SHOP panel. | Must fit pad, title, rows and BUY: 162 to 220 at defaults. | Too small clips the BUY button outside the panel; too tall covers play. |
+| `hudShopPanelPad` | `12` | Inner margin of the SHOP panel. | 8 to 20. | Too small touches the edge; too large shrinks the rows. |
+| `hudShopTitleHeight` | `24` | Height of the SHOP title line. | 22 to 32. | Below 22 clips 14 px text. |
+| `hudShopTitleGap` | `4` | Pixels between the title and the first upgrade row. | 0 to 12. | Negative overlaps the title. |
+| `hudShopRowCount` | `3` | Number of upcoming upgrade rows listed. | 1 to 5. | More rows need a taller `hudShopPanelHeight` or they cover BUY. |
+| `hudShopRowHeight` | `22` | Height of one upgrade row. | 20 to 30. | Below 20 clips 14 px text. |
+| `hudShopRowGap` | `2` | Pixels between upgrade rows. | 0 to 8. | Negative overlaps rows. |
+| `hudShopPanelTopOffset` | `120` | Pixels from the top to the SHOP panel. | 116 to 140; below the SHOP button (ends at 112). | Lower overlaps the SHOP button. |
+| `hudSpeedRefreshSeconds` | `0.25` | Seconds between Speed readout polls of the humanoid WalkSpeed. | 0.1 to 0.5. | Too small polls every frame; too large the readout lags. |
+| `hudKeepoutThumbstick` | `{ x = 12, y = 12, width = 150, height = 168 }` | Bottom-left box kept clear for the Roblox thumbstick (offsets from the bottom-left corner). | At least 150 x 150; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the thumbstick on a phone. |
+| `hudKeepoutJump` | `{ x = 12, y = 12, width = 130, height = 95 }` | Bottom-right box kept clear for the Roblox jump button (offsets from the bottom-right corner). | At least 120 x 90; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the jump button. |
+| `hudColors` | `{ panel = rgb(24,28,40), text = rgb(255,255,255), accent = rgb(120,220,255), blue = rgb(44,104,190), blueDark = rgb(38,58,96), green = rgb(36,120,80), purple = rgb(120,64,170), red = rgb(184,44,44), slotEmpty = rgb(24,28,40), slotLocked = rgb(44,104,190) }` | Every HUD colour: navy glass panel, white text, cyan accent, blue, green, purple and red buttons, empty and locked hotbar slots. | Text on each background must be at least 4.5:1; white on blue 5.47:1, on green 5.42:1, on purple 6.75:1, on red 6.10:1, on navy 16.9:1; cyan on navy 10.91:1. | A colour pair under 4.5:1 fails `tests/hud.spec.luau`. |
+| `hudText` | table of every HUD string and `%s` template | All HUD words: top info, save prefix, hints, Speed and Cash templates, SHOP panel words, button labels, notice lines, SOUND panel words. | Non-empty strings; templates use `%s` only, filled with `Format.number` output or config text. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. The steal and caught notices must differ. |
 
 ## Rules and targets
 
