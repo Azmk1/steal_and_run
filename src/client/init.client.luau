@@ -9,7 +9,7 @@
 	price: it reads player attributes and fires request remotes.
 	Reads: config (hud layout, hudText, hudColors, itemName, rebirthCost,
 	sessionLength, sound settings, upgrade ladder, hatchMaxRigsPerPlot); player
-	attributes Coins, Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying,
+	attributes Coins, Income, Rebirths, RebirthCost, UpgradeCost, UpgradeLevel, Carrying,
 	CarryingZone, Plot, SessionLeft, SaveStatus, Units, SoundEffects,
 	SoundRewards, SoundMusic;
 	ReplicatedStorage.Remotes events ClaimPlot, ReleasePlot, DropItem, Rebirth,
@@ -238,6 +238,7 @@ end
 local function refreshHintAndPlot()
 	local coins = tonumber(player:GetAttribute("Coins")) or 0
 	local plot = tonumber(player:GetAttribute("Plot")) or 0
+	local rebirthCost = tonumber(player:GetAttribute("RebirthCost")) or Rules.rebirthCost(config, 0)
 	local carrying = player:GetAttribute("Carrying") == true
 	local plotButton = buttons.PlotButton
 	if plot > 0 and carrying then
@@ -254,10 +255,10 @@ local function refreshHintAndPlot()
 		labels.Hint.Text = config.hudText.hintCarrying
 	elseif plot == 0 then
 		labels.Hint.Text = config.hudText.hintNoPlot
-	elseif coins >= config.rebirthCost then
+	elseif coins >= rebirthCost then
 		labels.Hint.Text = string.format(
 			config.hudText.hintRebirth,
-			Format.number(config, config.rebirthCost),
+			Format.number(config, rebirthCost),
 			config.itemName
 		)
 	else
@@ -489,7 +490,7 @@ for _, key in soundGroupsOrder do
 	applySoundSetting(key)
 end
 
-	for _, attributeName in { "Coins", "Income", "Rebirths", "UpgradeCost", "UpgradeLevel", "Carrying", "CarryingZone", "Plot", "SessionLeft", "SaveStatus", "Units" } do
+	for _, attributeName in { "Coins", "Income", "Rebirths", "RebirthCost", "UpgradeCost", "UpgradeLevel", "Carrying", "CarryingZone", "Plot", "SessionLeft", "SaveStatus", "Units" } do
 	player:GetAttributeChangedSignal(attributeName):Connect(refresh)
 end
 
