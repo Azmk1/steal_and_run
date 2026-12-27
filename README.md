@@ -51,6 +51,11 @@ tall checker side walls, a coloured floor and plain label per zone, box packs,
 block guardians with home rings, and plots with low borders and signs. The
 shared layout plan is [`src/shared/WorldPlan.luau`](src/shared/WorldPlan.luau).
 
+An example R15 display character stands on the base in front of the gap between
+plots 4 and 5. Its body is Roblox's standard R15 rig and its hat and backpack
+are plain box-part accessories. See [`docs/CHARACTERS.md`](docs/CHARACTERS.md)
+for the character rule and files.
+
 Every number a player can feel is in one file: [`config.luau`](config.luau).
 See [`docs/CONFIG.md`](docs/CONFIG.md) for every setting, its default, its safe
 range and what breaks outside it. For common edits with exact file and line
