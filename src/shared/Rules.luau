@@ -2,8 +2,9 @@
 	Rules — pure math and layout rules.
 
 	What: carry speed, income, rebirth, upgrade ladder, plot and zone layout,
-	part estimate and config validation. No Roblox APIs, so Lune tests the same
-	functions the server runs. Every function takes config as its first argument.
+	part estimate, pack index rules and config validation. No Roblox APIs, so Lune
+	tests the same functions the server runs. Every function takes config as its
+	first argument.
 	Reads: config passed in by the caller. No globals.
 	Calls: no modules. Pure Luau math only.
 ]]
@@ -103,12 +104,115 @@ function Rules.normalizeItems(config, raw): { [number]: number }
 	return items
 end
 
+-- Pack index: the collection of packs a player has found. Found ids are saved
+-- as an array of pack ids. normalizeFoundPacks drops unknown ids, removes
+-- duplicates and returns the list in config.packs order, so the saved and
+-- shown order is stable. A nil or wrong saved value (an old save with no
+-- found list) returns an empty list.
+function Rules.normalizeFoundPacks(config, raw): { string }
+	local list = {}
+	if type(raw) ~= "table" or type(config.packs) ~= "table" then
+		return list
+	end
+	local present = {}
+	for key, value in pairs(raw) do
+		if type(value) == "string" then
+			present[value] = true
+		elseif value == true and type(key) == "string" then
+			present[key] = true
+		end
+	end
+	for _, pack in config.packs do
+		if present[pack.id] == true then
+			table.insert(list, pack.id)
+		end
+	end
+	return list
+end
+
+-- True when the pack id is in the normalized found list.
+function Rules.isPackFound(found, packId: string): boolean
+	if type(found) ~= "table" then
+		return false
+	end
+	for _, id in found do
+		if id == packId then
+			return true
+		end
+	end
+	return false
+end
+
+-- The next pack a zone nest can give: the first pack of that zone that is not
+-- found yet, in config order. Returns nil when every pack of the zone is found.
+function Rules.nextPackForZone(config, found, zoneIndex: number): string?
+	for _, pack in config.packs do
+		if pack.zone == zoneIndex and not Rules.isPackFound(found, pack.id) then
+			return pack.id
+		end
+	end
+	return nil
+end
+
+-- Mark one pack found from a zone nest. Returns the new normalized list and the
+-- marked pack id, or the normalized list and nil when the zone has no unfound
+-- pack. A pack is never added twice.
+function Rules.markPackFound(config, found, zoneIndex: number): ({ string }, string?)
+	local list = Rules.normalizeFoundPacks(config, found)
+	local packId = Rules.nextPackForZone(config, list, zoneIndex)
+	if packId == nil then
+		return list, nil
+	end
+	table.insert(list, packId)
+	return Rules.normalizeFoundPacks(config, list), packId
+end
+
+-- Number of INDEX panel pages for hudIndexPageSize rows per page (at least 1).
+function Rules.indexPageCount(config, pageSize: number): number
+	local count = #config.packs
+	return math.max(1, math.ceil(count / pageSize))
+end
+
+function Rules.clampIndexPage(config, page: number, pageSize: number): number
+	local pages = Rules.indexPageCount(config, pageSize)
+	return math.clamp(math.floor(page), 1, pages)
+end
+
+-- One page of INDEX panel rows, in config.packs order (grouped by zone).
+-- A found pack shows its title in its own colour; an unfound pack shows the
+-- hidden text in hudColors.dim and its name never reaches the row.
+function Rules.indexRows(config, found, page: number, pageSize: number)
+	local list = Rules.normalizeFoundPacks(config, found)
+	local current = Rules.clampIndexPage(config, page, pageSize)
+	local first = (current - 1) * pageSize + 1
+	local rows = {}
+	for index = first, first + pageSize - 1 do
+		local pack = config.packs[index]
+		if pack ~= nil then
+			local isFound = Rules.isPackFound(list, pack.id)
+			table.insert(rows, {
+				id = pack.id,
+				zone = pack.zone,
+				found = isFound,
+				text = string.format(
+					config.hudText.indexRow,
+					config.zoneNames[pack.zone],
+					if isFound then pack.name else config.hudText.indexHidden
+				),
+				color = if isFound then pack.color else config.hudColors.dim,
+			})
+		end
+	end
+	return rows, current
+end
+
 function Rules.canRebirth(config, state): boolean
 	return state.coins >= config.rebirthCost
 end
 
 -- Rebirth pays the cost, clears deposited items and adds one rebirth.
 -- The income multiplier applies to income earned after the rebirth.
+-- foundPacks is not part of this result: the index survives rebirth.
 function Rules.rebirth(config, state)
 	if not Rules.canRebirth(config, state) then
 		return nil
@@ -368,6 +472,32 @@ function Rules.validateConfig(config): string?
 		local default = config.soundDefaults[key]
 		if type(default) ~= "number" or default < config.soundMin or default > config.soundMax then
 			return "soundDefaults " .. key .. " must be in " .. tostring(config.soundMin) .. " to " .. tostring(config.soundMax)
+		end
+	end
+	if type(config.packs) ~= "table" or #config.packs < 1 then
+		return "packs must list at least one pack"
+	end
+	local seenPackIds = {}
+	for index, pack in config.packs do
+		if type(pack) ~= "table" then
+			return "packs entry " .. tostring(index) .. " must be a table"
+		end
+		if type(pack.id) ~= "string" or pack.id == "" or seenPackIds[pack.id] then
+			return "every pack needs a unique non-empty id"
+		end
+		seenPackIds[pack.id] = true
+		if type(pack.zone) ~= "number" or pack.zone < 1 or pack.zone > config.zoneCount or pack.zone % 1 ~= 0 then
+			return "pack " .. pack.id .. " needs a whole zone inside 1 to zoneCount"
+		end
+		if type(pack.name) ~= "string" or pack.name == "" then
+			return "pack " .. pack.id .. " needs a non-empty name"
+		end
+		if type(pack.color) ~= "table"
+			or type(pack.color.r) ~= "number"
+			or type(pack.color.g) ~= "number"
+			or type(pack.color.b) ~= "number"
+		then
+			return "pack " .. pack.id .. " needs an rgb color"
 		end
 	end
 	if config.allowPvp ~= false then
