@@ -9,9 +9,9 @@ stranger's AI can tell what it broke.
 Reads: required project files, rokit.toml tools on PATH (selene, lune, rojo),
 config.luau, src/, tests/ and build/game.rbxl.
 Calls: selene lint, lune tests/rules.spec.luau, lune tests/economy.spec.luau,
-animation table check, animation spec, sound table check, sound spec, wake
-spec, rojo build into build/game.rbxl, place spec, rig spec. It does not run
-the Roblox engine.
+animation table check, animation spec, sound cue build (when cues are missing),
+sound table check, sound spec, wake spec, rojo build into build/game.rbxl,
+place spec, rig spec. It does not run the Roblox engine.
 """
 from __future__ import annotations
 import shutil
@@ -35,6 +35,8 @@ REQUIRED_FILES = [
     "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
     "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
+]
+CUE_FILES = [
     "assets/sounds/pack_take.wav", "assets/sounds/guardian_wake.wav", "assets/sounds/caught.wav",
     "assets/sounds/deposit.wav", "assets/sounds/rebirth.wav",
 ]
@@ -115,6 +117,17 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  clip map checks (protects: the guardian reads each track from the clip map)")
+
+    missing_cues = [name for name in CUE_FILES if not (ROOT / name).is_file()]
+    if missing_cues:
+        code = run(
+            ["bash", "tools/build_sound_cues.sh"],
+            "sound cue build",
+            "the five short ffmpeg cues under assets/sounds used by the sound table check",
+        )
+        if code != 0:
+            return code
+        print("  pass  sound cues built (protects: the sound table check can read every cue file)")
 
     code = run(
         [sys.executable, "tools/sound_check.py", "--path", "docs/sounds.json"],
