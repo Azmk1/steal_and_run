@@ -3,13 +3,13 @@
 
 	What: the server owns every rule: plot claim and release, item pickup and
 	deposit, coins, income, rebirth, guardians and saving. The client reads
-	attributes and fires four requests: ClaimPlot, ReleasePlot, DropItem and
-	Rebirth.
-	Reads: config (sessionLength, saveInterval); player characters and the four
+	attributes and fires five requests: ClaimPlot, ReleasePlot, DropItem,
+	Rebirth and BuyUpgrade.
+	Reads: config (sessionLength, saveInterval); player characters and the five
 	RemoteEvents under ReplicatedStorage.Remotes.
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
 	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
-	rebirth, PlayerData.load/refresh/applySpeed/save/saveAll/remove. Hooks wire
+	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove. Hooks wire
 	pickup to guardian wake, deposit to economy, and catch to item loss.
 ]]
 
@@ -40,6 +40,7 @@ local claimPlot = newRemote("ClaimPlot")
 local releasePlot = newRemote("ReleasePlot")
 local dropItem = newRemote("DropItem")
 local rebirth = newRemote("Rebirth")
+local buyUpgrade = newRemote("BuyUpgrade")
 
 local world = World.build()
 Plots.init(world)
@@ -144,6 +145,13 @@ rebirth.OnServerEvent:Connect(function(player: Player)
 		return
 	end
 	Economy.rebirth(player)
+end)
+
+buyUpgrade.OnServerEvent:Connect(function(player: Player)
+	if not PlayerData.get(player) then
+		return
+	end
+	Economy.buyUpgrade(player)
 end)
 
 task.spawn(function()

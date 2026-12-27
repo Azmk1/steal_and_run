@@ -7,7 +7,7 @@ All numbers a player can feel live in `config.luau`. After any edit, run
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.1.0"` | Build version label. | Keep `0.1.0` until launch is agreed. | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.2.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.2.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -63,6 +63,20 @@ All numbers a player can feel live in `config.luau`. After any edit, run
 | `itemGhostTransparency` | `0.65` | Transparency of a pick-up while it waits to respawn. | 0 to 1. | Outside 0 to 1 is invalid. `1` hides the waiting pick-up completely. |
 | `maxIncomeStep` | `5` | Maximum seconds of income paid in one Heartbeat frame. | 1 to 10. | 0 stops passive income; negative subtracts coins. Huge values pay a lot after a lag spike. |
 
+## Income upgrades
+
+The `UPGRADE` button buys the next ladder step for the cheapest cost. Each level
+adds `upgradeIncomeBonus` to passive income. `tests/economy.spec.luau` checks
+the fair curve and the first five minutes.
+
+| Setting | Default | What it does | Safe range | What breaks outside it |
+| --- | --- | --- | --- | --- |
+| `upgradeBaseCost` | `1000` | Coins for the first Zone 1 upgrade tier. | About 500 to 1500. | Too low buys the first upgrade before 90 s; too high pushes it past 120 s. The economy spec fails its 90 to 120 s band. |
+| `upgradeCostGrowth` | `1.35` | Cost multiplier from one tier to the next inside a zone group. | 1.17 to 1.5; the economy spec fails outside this. | Below 1.17 upgrades become too cheap; above 1.5 the next tier feels like a wall. |
+| `upgradeZoneStep` | `6` | Cost multiplier at each zone step (first tier of the next zone group). | 5 to 10; the economy spec fails outside this. | Below 5 the second zone arrives too cheaply; above 10 the zone step is too steep. |
+| `upgradeTiersPerZone` | `2` | Tiers in each zone group before the next zone step. | Whole number 1 to 5. | Not a whole number or below 1 fails `Rules.validateConfig`. Too many pushes the second zone past 5 minutes. |
+| `upgradeIncomeBonus` | `0.5` | Passive income bonus added per upgrade level (0.5 is +50%; additive). | 0.25 to 0.75. | 0.25 makes the catch run reach Zone 2 at 309.69 s and fail the 5-minute band; high values inflate income. |
+
 ## Guardians
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
@@ -114,12 +128,13 @@ All numbers a player can feel live in `config.luau`. After any edit, run
 | `hudSaveWidthFraction` | `0.32` | Screen width fraction of the save status label. | 0.25 to 0.5, keeping the sum at or below 1. | Sum above 1 overlaps labels; too small cuts off save text. |
 | `hudHintWidth` | `360` | Hint label width in pixels. | 300 to 500; keep within a 812 x 375 phone safe area. | Wider than the phone clips at the edges. |
 | `hudHintHeight` | `36` | Hint label height in pixels. | 28 to 56. | Too small wraps text out of view. |
-| `hudHintBottomOffset` | `196` | Pixels from the bottom of the screen to the hint label. | 180 to 240 to clear the buttons. | Too low overlaps buttons; too high sits in the play view. |
+| `hudHintBottomOffset` | `256` | Pixels from the bottom of the screen to the hint label. | 220 to 280 to clear the new button rows. | Too low overlaps buttons; too high sits in the play view. |
 | `hudButtonBottomOffset` | `72` | Pixels from the bottom to the claim/rebirth button row. | 60 to 100. | Too low sits under the thumb zone; too high covers play. |
 | `hudButtonWidth` | `170` | Width of the claim and rebirth buttons in pixels. | 140 to 190. | Too small drops below a 44 px touch target height or clips text; two buttons plus gap must fit a 375 px wide phone. |
 | `hudButtonHeight` | `52` | Height of the action buttons in pixels. | 44 to 64. | Below 44 is too small for a phone touch target. |
 | `hudButtonGap` | `20` | Pixels between the claim and rebirth buttons. | 8 to 30. | Negative overlaps buttons; large pushes them off screen. |
-| `hudDropBottomOffset` | `136` | Pixels from the bottom to the drop button. | 120 to 160; keep above the claim/rebirth row. | Overlaps the claim/rebirth row or covers the hint. |
+| `hudUpgradeBottomOffset` | `136` | Pixels from the bottom to the upgrade button. | 120 to 160; keep above the claim/rebirth row and below the drop row. | Overlaps the claim/rebirth row, or the drop row overlaps it. |
+| `hudDropBottomOffset` | `196` | Pixels from the bottom to the drop button. | 176 to 216; keep above the upgrade row and below the hint. | Overlaps the upgrade row or covers the hint. |
 | `hudDropWidth` | `180` | Width of the drop button in pixels. | 150 to 220. | Too small clips text; too wide clips on a 375 px phone. |
 | `hudCenter` | `0.5` | Screen centre fraction used to centre the hint and buttons. | 0.5. | Any other value shifts the HUD off centre. |
 | `hudNumberDecimals` | `2` | Decimals shown for non-whole numbers (income, ways). | 0 to 3. | Negative or very high breaks the format string. |

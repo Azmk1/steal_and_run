@@ -2,12 +2,13 @@
 	Client — a small phone-first HUD.
 
 	What: shows coins, income, rebirths, plot, session clock and save status.
-	It also shows CLAIM PLOT / RELEASE PLOT, DROP ITEM and REBIRTH buttons.
-	It never decides a reward.
+	It also shows CLAIM PLOT / RELEASE PLOT, UPGRADE, DROP ITEM and REBIRTH
+	buttons. It never decides a reward.
 	Reads: config (HUD layout, itemName, rebirthCost, sessionLength); player
-	attributes Coins, Income, Rebirths, Carrying, Plot, SessionLeft, SaveStatus;
-	ReplicatedStorage.Remotes events ClaimPlot, ReleasePlot, DropItem, Rebirth.
-	Calls: fires those four RemoteEvents to the server. No server modules.
+	attributes Coins, Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying,
+	Plot, SessionLeft, SaveStatus; ReplicatedStorage.Remotes events ClaimPlot,
+	ReleasePlot, DropItem, Rebirth, BuyUpgrade.
+	Calls: fires those five RemoteEvents to the server. No server modules.
 ]]
 
 local Players = game:GetService("Players")
@@ -19,6 +20,7 @@ local claimPlot = remotes:WaitForChild("ClaimPlot") :: RemoteEvent
 local releasePlot = remotes:WaitForChild("ReleasePlot") :: RemoteEvent
 local dropItem = remotes:WaitForChild("DropItem") :: RemoteEvent
 local rebirth = remotes:WaitForChild("Rebirth") :: RemoteEvent
+local buyUpgrade = remotes:WaitForChild("BuyUpgrade") :: RemoteEvent
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "StarterHud"
@@ -101,6 +103,13 @@ local rebirthButton = makeButton(
 	"REBIRTH",
 	Color3.fromRGB(150, 80, 210)
 )
+local upgradeButton = makeButton(
+	"Upgrade",
+	UDim2.new(config.hudCenter, -config.hudButtonWidth / 2, 1, -config.hudUpgradeBottomOffset),
+	UDim2.fromOffset(config.hudButtonWidth, config.hudButtonHeight),
+	"UPGRADE",
+	Color3.fromRGB(60, 170, 120)
+)
 local dropButton = makeButton(
 	"Drop",
 	UDim2.new(config.hudCenter, -config.hudDropWidth / 2, 1, -config.hudDropBottomOffset),
@@ -120,6 +129,7 @@ local function refresh()
 	local coins = tonumber(player:GetAttribute("Coins")) or 0
 	local income = tonumber(player:GetAttribute("Income")) or 0
 	local rebirths = tonumber(player:GetAttribute("Rebirths")) or 0
+	local upgradeCost = tonumber(player:GetAttribute("UpgradeCost")) or 0
 	local plot = tonumber(player:GetAttribute("Plot")) or 0
 	local carrying = player:GetAttribute("Carrying") == true
 	local sessionLeft = math.floor(tonumber(player:GetAttribute("SessionLeft")) or config.sessionLength)
@@ -148,6 +158,15 @@ local function refresh()
 		swapButton.AutoButtonColor = true
 	end
 	dropButton.Visible = carrying
+	if upgradeCost > 0 then
+		upgradeButton.Text = string.format("UPGRADE %s", formatNumber(upgradeCost))
+		upgradeButton.Active = coins >= upgradeCost
+		upgradeButton.AutoButtonColor = coins >= upgradeCost
+	else
+		upgradeButton.Text = "UPGRADE MAX"
+		upgradeButton.Active = false
+		upgradeButton.AutoButtonColor = false
+	end
 	rebirthButton.Text = string.format("REBIRTH %s", formatNumber(config.rebirthCost))
 
 	if carrying then
@@ -170,6 +189,10 @@ swapButton.Activated:Connect(function()
 	end
 end)
 
+upgradeButton.Activated:Connect(function()
+	buyUpgrade:FireServer()
+end)
+
 dropButton.Activated:Connect(function()
 	dropItem:FireServer()
 end)
@@ -178,7 +201,7 @@ rebirthButton.Activated:Connect(function()
 	rebirth:FireServer()
 end)
 
-for _, attributeName in { "Coins", "Income", "Rebirths", "Carrying", "Plot", "SessionLeft", "SaveStatus" } do
+for _, attributeName in { "Coins", "Income", "Rebirths", "UpgradeCost", "UpgradeLevel", "Carrying", "Plot", "SessionLeft", "SaveStatus" } do
 	player:GetAttributeChangedSignal(attributeName):Connect(refresh)
 end
 

@@ -2,8 +2,8 @@
 
 A small, phone-first Roblox steal-and-run game. Claim a 30 x 26 plot, take a
 free pack from a zone nest, carry it home to your plot, and deposit it for
-coins and coins per second. Rebirth costs coins, clears your deposited packs
-and raises your income. Progress saves to Roblox DataStore.
+coins and coins per second. Buy income upgrades with coins, then rebirth to
+clear deposited packs and raise your income. Progress saves to Roblox DataStore.
 
 Hard rules: free packs only, no PvP, no zone gates, flat blocky look, R15 rigs
 only with the facing test, private until 1.0.0.
@@ -24,9 +24,12 @@ Setup on a fresh clone (once): run `rokit install`, then add `$HOME/.rokit/bin`
 to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
 `rokit.toml`: Lune 0.11.2, Rojo 7.8.1, Selene 0.33.0.
 
-The test gate runs Selene lint, Lune rules checks, a Rojo build to
-`build/game.rbxl`, Lune place structure checks and the R15 facing gate. It does
-not run the Roblox engine.
+The test gate runs Selene lint, Lune rules checks, Lune economy checks, a Rojo
+build to `build/game.rbxl`, Lune place structure checks and the R15 facing
+gate. It does not run the Roblox engine.
+
+The economy spec (`tests/economy.spec.luau`) is the check that protects the
+first five minutes.
 
 ## First 10 minutes
 

@@ -1,9 +1,9 @@
 --[[
 	Rules — pure math and layout rules.
 
-	What: carry speed, income, rebirth, plot and zone layout, part estimate and
-	config validation. No Roblox APIs, so Lune tests the same functions the
-	server runs. Every function takes config as its first argument.
+	What: carry speed, income, rebirth, upgrade ladder, plot and zone layout,
+	part estimate and config validation. No Roblox APIs, so Lune tests the same
+	functions the server runs. Every function takes config as its first argument.
 	Reads: config passed in by the caller. No globals.
 	Calls: no modules. Pure Luau math only.
 ]]
@@ -14,11 +14,12 @@ function Rules.carrySpeed(config): number
 	return config.walkSpeed * config.carrySpeedFactor
 end
 
-function Rules.incomeMultiplier(config, rebirths: number): number
-	return config.rebirthMultiplier ^ rebirths
+function Rules.incomeMultiplier(config, rebirths: number, upgrades: number?): number
+	local upgradeCount = upgrades or 0
+	return config.rebirthMultiplier ^ rebirths * (1 + config.upgradeIncomeBonus * upgradeCount)
 end
 
-function Rules.incomePerSecond(config, items, rebirths: number): number
+function Rules.incomePerSecond(config, items, rebirths: number, upgrades: number?): number
 	local total = 0
 	for zoneIndex, count in items do
 		local rate = config.incomePerSecond[zoneIndex]
@@ -26,7 +27,7 @@ function Rules.incomePerSecond(config, items, rebirths: number): number
 			total += rate * count
 		end
 	end
-	return total * Rules.incomeMultiplier(config, rebirths)
+	return total * Rules.incomeMultiplier(config, rebirths, upgrades)
 end
 
 -- Save item counts as a dense array of length zoneCount so JSON keeps every
@@ -76,6 +77,29 @@ function Rules.rebirth(config, state)
 	}
 end
 
+function Rules.maxUpgrades(config): number
+	return config.zoneCount * config.upgradeTiersPerZone
+end
+
+-- Upgrade ladder: level is the number of upgrades already owned (0 is the next
+-- purchase). Tiers inside a zone group grow by upgradeCostGrowth. The first
+-- tier of the next zone group costs upgradeZoneStep times the last tier before.
+function Rules.upgradeCost(config, level: number): number?
+	local tiers = config.upgradeTiersPerZone
+	if level < 0 or level >= Rules.maxUpgrades(config) then
+		return nil
+	end
+	local group = math.floor(level / tiers)
+	local position = level % tiers
+	local groupBase = config.upgradeBaseCost * ((config.upgradeCostGrowth ^ (tiers - 1)) * config.upgradeZoneStep) ^ group
+	return math.floor(groupBase * (config.upgradeCostGrowth ^ position) + 0.5)
+end
+
+function Rules.canUpgrade(config, state): boolean
+	local cost = Rules.upgradeCost(config, state.upgrades or 0)
+	return cost ~= nil and state.coins >= cost
+end
+
 function Rules.plotWidth(config): number
 	return config.plotCount * (config.plotSize.x + config.plotGap) + config.plotGap
 end
@@ -93,7 +117,7 @@ function Rules.isInsidePlot(config, plotIndex: number, position): boolean
 		and math.abs(position.Z - z) <= config.plotSize.z / 2
 end
 
--- Zones split the lane evenly. The nest sits at nestQuarter of its zone.
+-- Zones split the lane evenly. The nest sits at one quarter of its zone.
 function Rules.zoneBounds(config, zoneIndex: number)
 	local length = config.laneLength / config.zoneCount
 	local startZ = (zoneIndex - 1) * length
@@ -233,6 +257,21 @@ function Rules.validateConfig(config): string?
 	end
 	if type(config.rebirthMultiplier) ~= "number" or config.rebirthMultiplier < 1 then
 		return "rebirthMultiplier must be at least 1"
+	end
+	if type(config.upgradeBaseCost) ~= "number" or config.upgradeBaseCost <= 0 then
+		return "upgradeBaseCost must be positive"
+	end
+	if type(config.upgradeCostGrowth) ~= "number" or config.upgradeCostGrowth <= 0 then
+		return "upgradeCostGrowth must be positive"
+	end
+	if type(config.upgradeZoneStep) ~= "number" or config.upgradeZoneStep < 1 then
+		return "upgradeZoneStep must be at least 1"
+	end
+	if type(config.upgradeTiersPerZone) ~= "number" or config.upgradeTiersPerZone < 1 or config.upgradeTiersPerZone % 1 ~= 0 then
+		return "upgradeTiersPerZone must be a whole number of at least 1"
+	end
+	if type(config.upgradeIncomeBonus) ~= "number" or config.upgradeIncomeBonus < 0 then
+		return "upgradeIncomeBonus must not be negative"
 	end
 	if type(config.baseLockTime) ~= "number" or config.baseLockTime < 0 then
 		return "baseLockTime must not be negative"
