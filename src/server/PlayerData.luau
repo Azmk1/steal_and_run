@@ -2,16 +2,19 @@
 	PlayerData — per-player state, saving, loading and attributes.
 
 	What: holds each player's state and saves loads and attributes. Saved shape:
-	version, coins, items (zone index -> count), rebirths, upgrades, plotIndex. A failed
-	load makes the session in-memory only; it never writes defaults over a real
-	save. This starter has no session lock and no retry queue.
+	version, coins, items (zone index -> count), rebirths, upgrades, plotIndex,
+	soundSettings (effects, rewards, music each 0 to 100). A failed load makes the
+	session in-memory only; it never writes defaults over a real save. Missing or
+	wrong saved sound settings fall back to config.soundDefaults. This starter has
+	no session lock and no retry queue.
 	Reads: config (plotCount, walkSpeed, carrySpeedFactor, incomePerSecond,
 	rebirthMultiplier, upgrade settings, saveWaitSeconds, saveWaitStep,
 	saveAllDeadline, saveAllStep); DataStore key player_<UserId>; player
 	character Humanoid and
 	HumanoidRootPart.
 	Calls: DataStoreService:GetDataStore/GetAsync/SetAsync; Rules.normalizeItems,
-	Rules.itemsForSave, Rules.incomePerSecond, Rules.carrySpeed.
+	Rules.itemsForSave, Rules.incomePerSecond, Rules.carrySpeed,
+	Rules.normalizeSoundSettings, Rules.normalizeSoundSetting.
 ]]
 
 local Players = game:GetService("Players")
@@ -32,6 +35,7 @@ export type State = {
 	rebirths: number,
 	upgrades: number,
 	plotIndex: number,
+	soundSettings: { [string]: number },
 	carryingZone: number?,
 	income: number,
 	canSave: boolean,
@@ -47,6 +51,7 @@ local function defaultState(): State
 		rebirths = 0,
 		upgrades = 0,
 		plotIndex = 0,
+		soundSettings = Rules.normalizeSoundSettings(config, nil),
 		carryingZone = nil,
 		income = 0,
 		canSave = true,
@@ -76,6 +81,7 @@ local function cleanSave(raw: any): State
 		state.plotIndex = math.floor(raw.plotIndex)
 	end
 	state.items = Rules.normalizeItems(config, raw.items)
+	state.soundSettings = Rules.normalizeSoundSettings(config, raw.soundSettings)
 	return state
 end
 
@@ -122,6 +128,11 @@ function PlayerData.save(player: Player): boolean
 		rebirths = state.rebirths,
 		upgrades = state.upgrades,
 		plotIndex = state.plotIndex,
+		soundSettings = {
+			effects = state.soundSettings.effects,
+			rewards = state.soundSettings.rewards,
+			music = state.soundSettings.music,
+		},
 	}
 	local ok, err = pcall(function()
 		store:SetAsync(saveKey(player), snapshot)
@@ -199,6 +210,25 @@ function PlayerData.refresh(player: Player)
 	player:SetAttribute("UpgradeCost", Rules.upgradeCost(config, state.upgrades) or 0)
 	player:SetAttribute("Carrying", state.carryingZone ~= nil)
 	player:SetAttribute("CarryingZone", state.carryingZone or 0)
+	player:SetAttribute("SoundEffects", state.soundSettings.effects)
+	player:SetAttribute("SoundRewards", state.soundSettings.rewards)
+	player:SetAttribute("SoundMusic", state.soundSettings.music)
+end
+
+-- Set one player sound control (effects, rewards or music) to a value 0 to 100.
+-- Wrong types and unknown keys are rejected; other values clamp to the range.
+function PlayerData.setSoundSetting(player: Player, key: string, value): number?
+	local state = states[player]
+	if state == nil or type(key) ~= "string" or Rules.SOUND_GROUPS[key] == nil then
+		return nil
+	end
+	if type(value) ~= "number" or value ~= value then
+		return nil
+	end
+	local clamped = Rules.normalizeSoundSetting(config, key, value)
+	state.soundSettings[key] = clamped
+	player:SetAttribute(Rules.SOUND_ATTRIBUTES[key], clamped)
+	return clamped
 end
 
 function PlayerData.applySpeed(player: Player)
