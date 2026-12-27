@@ -16,7 +16,7 @@ matching expected numbers in those checks).
 - Edit `config.luau` line 53: `itemName = "pack"`.
 - Use one generic word, for example `"crate"` or `"bag"`. Free packs only rule: no brand words.
 - `src/server/Items.luau` lines 178-183 read `config.itemName` for the prompt.
-- `src/client/init.client.luau` lines 153-160 read `config.itemName` for the HUD hint.
+- `src/client/init.client.luau` lines 172-179 read `config.itemName` for the HUD hint.
 - Update the default check at `tests/rules.spec.luau` line 38 (`config.itemName == "pack"`) if you want the test to expect the new word.
 - Run `python scripts/verify.py`.
 
@@ -33,7 +33,7 @@ matching expected numbers in those checks).
 
 ## 3. Change guardian speed
 
-- Edit `config.luau` line 69: `guardianSpeed = 15`.
+- Edit `config.luau` line 77: `guardianSpeed = 15`.
 - Keep `guardianSpeed` at least `carry speed + guardianMinGap` (default 12.8 + 2 = 14.8). `Rules.validateConfig` fails below that.
 - Keep every zone's escape margin above zero: `tests/rules.spec.luau` lines 59-63 check it. Raising speed above about 18 at default lengths can fail.
 - `src/server/Guardians.luau` reads `config.guardianSpeed` in `step`; no code edit is needed.
@@ -59,7 +59,7 @@ matching expected numbers in those checks).
 
 - Edit `config.luau` line 21: `laneLength = 320`.
 - Safe range at defaults is 204 to 396. A shorter or longer lane moves every nest and guardian home.
-- `src/shared/Rules.luau` lines 97-108 split the lane evenly into zones; `src/server/World.luau` lines 125-160 rebuild floors and nests from that.
+- `src/shared/Rules.luau` lines 121-132 split the lane evenly into zones; `src/server/World.luau` lines 125-160 rebuild floors and nests from that.
 - If the rules test "first nest is 32 to 48 studs from spawn" (lines 52-53) or an escape margin check (lines 59-63) fails, adjust `laneLength`, `zoneCount` or `guardianHomeOffset` together.
 - Run `python scripts/verify.py`.
 
@@ -73,27 +73,27 @@ matching expected numbers in those checks).
 
 ## 8. Change carry speed
 
-- Edit `config.luau` line 82: `carrySpeedFactor = 0.8` (carry speed = `walkSpeed` line 80 times this factor).
-- The factor must be greater than 0 and at most 1. Raise `guardianSpeed` line 69 if the new carry speed makes it less than carry speed + `guardianMinGap` (line 75).
+- Edit `config.luau` line 90: `carrySpeedFactor = 0.8` (carry speed = `walkSpeed` line 88 times this factor).
+- The factor must be greater than 0 and at most 1. Raise `guardianSpeed` line 77 if the new carry speed makes it less than carry speed + `guardianMinGap` (line 83).
 - Keep escape margins above zero; `tests/rules.spec.luau` lines 59-63 check them.
 - Update the default check at `tests/rules.spec.luau` lines 42-43 (`carry speed 12.8`) if you change the default factor.
 - Run `python scripts/verify.py`.
 
 ## 9. Change HUD text
 
-- Info line: edit `src/client/init.client.luau` lines 130-138 (the `string.format` text; keep the argument list matching the format specifiers).
-- Save label: `src/client/init.client.luau` line 139.
-- Button labels: lines 94, 101, 108, 142, 146, 151.
-- Hint messages: lines 153-160.
+- Info line: edit `src/client/init.client.luau` lines 140-148 (the `string.format` text; keep the argument list matching the format specifiers).
+- Save label: `src/client/init.client.luau` line 149.
+- Button labels: lines 96, 103, 110, 117, 152, 156, 162, 170.
+- Hint messages: lines 172-179.
 - Prompt text (what a player sees at the nest): `src/server/Items.luau` lines 180-181 (`ActionText` and `ObjectText`).
-- For safety, keep hints short so they fit the 360 x 36 hint label set in `config.luau` lines 107-108.
+- For safety, keep hints short so they fit the 360 x 36 hint label set in `config.luau` lines 115-116.
 - Run `python scripts/verify.py`.
 
 ## 10. Add a new pick-up
 
 Today there is one pick-up per zone. This recipe adds a second free pick-up in Zone 1 that pays Zone 1 prices and wakes Zone 1 guardians.
 
-- Edit `config.luau` after line 64 and add three settings:
+- Edit `config.luau` after line 72 and add three settings:
   ```lua
   extraPickupZone = 1,
   extraPickupX = 6,
