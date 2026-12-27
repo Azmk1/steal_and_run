@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.6.1 and stays unpublished until 1.0.0.
-	version = "0.6.1",
+	-- Game version. This build is 0.6.2 and stays unpublished until 1.0.0.
+	version = "0.6.2",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -96,6 +96,26 @@ local config = {
 		celebrate = "rbxassetid://73169601368028",
 	},
 
+	-- Sound: three SoundService groups. Every sound volume is a multiplier
+	-- over its group volume. The sound table is docs/sounds.json and
+	-- tools/sound_check.py checks every moment has a slot, volume and group.
+	soundGroups = {
+		effects = { volume = 0.8 },
+		rewards = { volume = 0.8 },
+		music = { volume = 0.4 },
+	},
+	-- sounds: one entry per moment. id = "" is the silent fallback: the game
+	-- plays nothing, logs once and carries on. playbackSpeed is 0.5 to 1.5.
+	sounds = {
+		packTake = { id = "rbxassetid://136768410009990", volume = 0.7, playbackSpeed = 1.0, group = "effects", looped = false },
+		guardianWake = { id = "rbxassetid://77158894179904", volume = 0.8, playbackSpeed = 1.0, group = "effects", looped = false },
+		caught = { id = "rbxassetid://79513100602056", volume = 0.85, playbackSpeed = 1.0, group = "effects", looped = false },
+		deposit = { id = "rbxassetid://114535092735338", volume = 0.7, playbackSpeed = 1.0, group = "rewards", looped = false },
+		rebirth = { id = "rbxassetid://122054384996740", volume = 0.8, playbackSpeed = 1.0, group = "rewards", looped = false },
+		upgrade = { id = "", volume = 0.7, playbackSpeed = 1.0, group = "rewards", looped = false },
+		music = { id = "", volume = 0.35, playbackSpeed = 1.0, group = "music", looped = true },
+	},
+
 	-- Player movement and carries
 	walkSpeed = 16,
 	-- carrySpeedFactor is a multiplier: walk 16 x 0.8 = 12.8 studs/s.
@@ -150,6 +170,14 @@ table.freeze(config.zoneNames)
 table.freeze(config.prices)
 table.freeze(config.incomePerSecond)
 table.freeze(config.guardianClips)
+for _, group in config.soundGroups do
+	table.freeze(group)
+end
+for _, sound in config.sounds do
+	table.freeze(sound)
+end
+table.freeze(config.soundGroups)
+table.freeze(config.sounds)
 table.freeze(config)
 
 return config
