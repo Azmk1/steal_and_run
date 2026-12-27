@@ -9,8 +9,9 @@ stranger's AI can tell what it broke.
 Reads: required project files, rokit.toml tools on PATH (selene, lune, rojo),
 config.luau, src/, tests/ and build/game.rbxl.
 Calls: selene lint, lune tests/rules.spec.luau, lune tests/economy.spec.luau,
-rojo build into build/game.rbxl, lune tests/place.spec.luau, lune
-tests/rig.spec.luau. It does not run the Roblox engine.
+animation table check, animation spec, sound table check, sound spec, wake
+spec, rojo build into build/game.rbxl, place spec, rig spec. It does not run
+the Roblox engine.
 """
 from __future__ import annotations
 import shutil
@@ -26,13 +27,16 @@ REQUIRED_FILES = [
     "AGENTS.md", "README.md", "docs/CONFIG.md", "docs/HOW_TO_CHANGE.md", "docs/CHARACTERS.md",
     "assets/ExampleR15.rbxm", "assets/GuardianR15.rbxm", "assets/GuardianR15Zone2.rbxm", "assets/GuardianR15Zone3.rbxm",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
-    "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau",
+    "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau", "src/shared/Sound.luau",
     "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
-    "src/server/Guardians.luau", "src/server/Economy.luau", "src/client/init.client.luau",
+    "src/server/Guardians.luau", "src/server/Economy.luau", "src/server/Sound.luau", "src/client/init.client.luau",
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
-    "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/wake.spec.luau",
+    "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
+    "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
+    "assets/sounds/pack_take.wav", "assets/sounds/guardian_wake.wav", "assets/sounds/caught.wav",
+    "assets/sounds/deposit.wav", "assets/sounds/rebirth.wav",
 ]
 
 
@@ -113,9 +117,27 @@ def main() -> int:
     print("  pass  clip map checks (protects: the guardian reads each track from the clip map)")
 
     code = run(
+        [sys.executable, "tools/sound_check.py", "--path", "docs/sounds.json"],
+        "sound table check",
+        "every sound moment has a slot, volume inside limits, playback speed, group and under-1-second cue",
+    )
+    if code != 0:
+        return code
+    print("  pass  sound table check (protects: no moment is missing a sound slot or over a volume limit)")
+
+    code = run(
+        [tools["lune"], "run", "tests/sound.spec.luau"],
+        "sound controller checks",
+        "three SoundService groups, config volumes, silent fallback logs once, never throws, wake sound once per wake",
+    )
+    if code != 0:
+        return code
+    print("  pass  sound controller checks (protects: sound never errors or blocks gameplay)")
+
+    code = run(
         [tools["lune"], "run", "tests/wake.spec.luau"],
         "guardian wake-chain checks",
-        "headless wake chain: clip map track, Animator under Humanoid, IsPlaying, held one-shot and chase only after wake ends",
+        "headless wake chain: clip map track, Animator under Humanoid, IsPlaying, held one-shot, wake sound once and chase only after wake ends",
     )
     if code != 0:
         return code
