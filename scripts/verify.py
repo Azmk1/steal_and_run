@@ -9,9 +9,10 @@ stranger's AI can tell what it broke.
 Reads: required project files, rokit.toml tools on PATH (selene, lune, rojo),
 config.luau, src/, tests/ and build/game.rbxl.
 Calls: selene lint, lune tests/rules.spec.luau, lune tests/economy.spec.luau,
-animation table check, animation spec, sound cue build (when cues are missing),
-sound table check, sound spec, wake spec, HUD spec, rojo build into
-build/game.rbxl, place spec, rig spec. It does not run the Roblox engine.
+an
+imation table check, animation spec, sound cue build (when cues are missing),
+sound table check, sound spec, wake spec, HUD spec, pack index spec, rojo build
+into build/game.rbxl, place spec, rig spec. It does not run the Roblox engine.
 """
 from __future__ import annotations
 import shutil
@@ -34,10 +35,10 @@ REQUIRED_FILES = [
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/server/Sound.luau", "src/client/init.client.luau",
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
     "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
-    "tests/hud.spec.luau",
+    "tests/hud.spec.luau", "tests/index.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
     "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
-    "docs/SOUND.md", "docs/HUD.md",
+    "docs/SOUND.md", "docs/HUD.md", "docs/INDEX.md",
 ]
 CUE_FILES = [
     "assets/sounds/pack_take.wav", "assets/sounds/guardian_wake.wav", "assets/sounds/caught.wav",
@@ -168,6 +169,15 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  HUD checks (protects: no dead HUD button, one formatter, readable phone layout)")
+
+    code = run(
+        [tools["lune"], "run", "tests/index.spec.luau"],
+        "pack index checks",
+        "pack list in config, found-list normalize rule, one mark per take, every pack shown and unfound never named, saved and kept through rebirth",
+    )
+    if code != 0:
+        return code
+    print("  pass  pack index checks (protects: found packs are saved, shown and kept through rebirth)")
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():

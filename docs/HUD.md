@@ -45,9 +45,10 @@ box. "Group" is a layout tag used by the checks.
 | `SaveStatus` | Top right of Info, 48 px tall | 32% width - 24, 48 px tall | Save state text from the `SaveStatus` attribute | none (label) | client |
 | `Hint` | Top centre, 68 px from top | 360 x 36 | One hint line from `hudText` (carrying, no plot, rebirth ready, default) | none (label) | client |
 | `ShopToggle` | Left side, 12 px in, 68 px from top | 96 x 44 | `SHOP`: opens or closes the shop panel | `toggleShop` | client |
+| `IndexToggle` | Left side, 40 px from left, 120 px from top (below `ShopToggle`) | 96 x 44 | `INDEX`: opens or closes the pack index panel | `indexToggle` | client |
 | `SoundToggle` | Top right, 12 px in, 68 px from top | 96 x 44 | `SOUND`: opens or closes the sound panel (unchanged position and look) | `toggleSound` | client |
-| `SpeedLabel` | Bottom left, 12 px in, 120 px from top | 144 x 28 | `Speed: 16` or `Speed: 12.8` from the humanoid WalkSpeed, refreshed every `hudSpeedRefreshSeconds` | none (label) | client |
-| `CashLabel` | Bottom left, below Speed | 144 x 28 | `Cash: 1.2K` from the `Coins` attribute | none (label) | client |
+| `SpeedLabel` | Bottom left, 144 px from left (right of `IndexToggle`), 120 px from top | 132 x 28 | `Speed: 16` or `Speed: 12.8` from the humanoid WalkSpeed, refreshed every `hudSpeedRefreshSeconds` | none (label) | client |
+| `CashLabel` | Bottom left, 144 px from left, below Speed | 132 x 28 | `Cash: 1.2K` from the `Coins` attribute | none (label) | client |
 | `HotbarSlot1`..`HotbarSlot5` | Bottom centre, 12 px from bottom | 44 x 44 each, 6 px gap | Slot number; a carried pack locks into the slot that matches its zone index (`CarryingZone`), turns blue and shows the item name in `HotbarSlotNName`; tapping the locked slot drops the pack. Empty slots stay navy with only their number and are not active. | `drop` | client |
 | `PlotButton` | Right side, left of the row, 120 px from top | 56 x 56 | `CLAIM PLOT` / `RELEASE PLOT`; shows `DROP FIRST` and disables while carrying on your plot | `plot` | client |
 | `UpgradeButton` | Right side, middle of the row | 56 x 56 | `BUY`: buys the next income upgrade; disabled when coins are below the next cost | `upgrade` | client |
@@ -56,33 +57,30 @@ box. "Group" is a layout tag used by the checks.
 | `ShopPanel` | Left, below SHOP, 120 px from top | 230 x 170, hidden by default | Navy glass panel with `ShopTitle` (`UPGRADES`), three ladder rows `Lv N: cost` from `Rules.upgradeCost`, and `ShopBuy` | `toggleShop` opens it | client |
 | `ShopTitle`, `ShopRow1`..`ShopRow3` | Inside ShopPanel | 206 x 24 / 206 x 22 | Upgrade level and cost through `Format.number`; `MAX` at the top of the ladder | none (labels) | client |
 | `ShopBuy` | Inside ShopPanel, bottom | 206 x 44 | `BUY <cost>` for the next upgrade; disabled when coins are below cost or at max | `shopBuy` | client |
+| `IndexPanel` | Left, below `IndexToggle`, x=12, y=172 | 260 x 196, hidden by default | Navy glass panel listing every pack by zone, paged `hudIndexPageSize` (4) rows per page; hidden by default | `indexToggle` opens it | client |
+| `IndexTitle` | Inside IndexPanel, top | 236 x 24 | `INDEX 1/2`: current page and page count through `Format.number` | none (label) | client |
+| `IndexRow1`..`IndexRow4` | Inside IndexPanel | 236 x 22 each | One pack row per page: `Zone N  <title>` in the pack colour when found; `Zone N  ???` in `hudColors.dim` when not found. Unfound names are never shown. | none (label) | client |
+| `IndexPagePrev` / `IndexPageNext` | Inside IndexPanel, bottom | 112 x 44 each | `PREV` and `NEXT` step one page; inactive at the first and last page | `indexPrev`, `indexNext` | client |
 | `SoundPanel` | Top right, under SOUND, 12 px from right, 120 px from top | 250 x 176, hidden by default | Existing sound panel: Effects, Rewards, Music rows | `toggleSound` opens it | client |
 | `Sound<Group>Label` | Inside SoundPanel | 80 x 48 | `Effects`, `Rewards`, `Music` | none (label) | client |
 | `Sound<Group>Value` | Inside SoundPanel | 44 x 48 | Current 0 to 100 value through `Format.number` | none (label) | client |
 | `Sound<Group>Minus` / `Plus` | Inside SoundPanel | 44 x 44 | `-` and `+` steps by `soundStep` | `soundMinus`, `soundPlus` | client |
 
-Total buttons and slots: 17 (SHOP, SOUND, 5 hotbar slots, 3 right buttons,
-ShopBuy and 6 sound step buttons). Every one of the 17 has a handler, from a
-fixed set of 9 handlers, and every handler has at least one widget.
+Total buttons and slots: 20 (SHOP, INDEX, SOUND, 5 hotbar slots, 3 right
+buttons, ShopBuy, 6 sound step buttons and 2 INDEX page buttons). Every one of
+the 20 has a handler, from a fixed set of 12 handlers, and every handler has at
+least one widget.
 
-## What was not built: INDEX
+## Pack index (INDEX)
 
-The job asked for SHOP and INDEX stacked on the left. SHOP has a real system
-behind it: the income upgrade ladder (`Rules.upgradeCost`), the `UpgradeLevel`
-and `UpgradeCost` attributes and the `BuyUpgrade` remote. So SHOP is real: it
-opens an upgrade list and a BUY button.
-
-INDEX has no system behind it. Nothing records which packs a player has found
-or collected, there is no pack list table, and no per-player index data is
-saved. A button that opened an empty panel would be a dead button, so it was
-not added. To build INDEX later, first add:
-
-1. Pack list data: one entry per pack (zone index, name, display colour) in
-   `config.luau`, and a `foundPacks` list saved in `PlayerData` with a
-   `normalize` rule and a test.
-2. A player attribute (or remote) that tells the client which packs are found.
-3. An `IndexPanel` widget in `HudLayout` with one row per pack and the
-   `IndexToggle` button stacked under `ShopToggle` (96 x 44, y 120).
+`INDEX` has a real system behind it: the pack list `config.packs`, the saved
+`foundPacks` list in `PlayerData` (save version 2), `Rules.normalizeFoundPacks`,
+`Rules.markPackFound`, and the `FoundPacks` remote that sends the list to that
+player only. The server marks one unfound pack of the taken pack's zone at the
+moment the pack is taken, once per pack per player. The index is a collection
+and survives rebirth. The button opens `IndexPanel`, which pages through every
+pack by zone: found packs in their colour, unfound packs as `???` dimmed.
+The full data and rules are in [`INDEX.md`](INDEX.md).
 
 ## Layout rules checked in the gate
 
@@ -98,7 +96,8 @@ not added. To build INDEX later, first add:
 - **Thumbstick and jump keep-out:** `hudKeepoutThumbstick` (bottom-left, 150 x
   168 including the 12 px edge margin) and `hudKeepoutJump` (bottom-right,
   130 x 95 including the 12 px edge margin) are clear of every visible widget.
-  The Speed and Cash readouts sit just above the thumbstick box; the right
+  `IndexToggle` sits at x=40, y=120 above the thumbstick box; the Speed and
+  Cash readouts sit to its right (x=144) and left of the hotbar; the right
   buttons sit in one row at 120 px from the top, 8 px below the SOUND button
   and well above the jump box.
 - **No overlap:** visible widgets do not overlap each other, and the three
@@ -116,6 +115,7 @@ not added. To build INDEX later, first add:
 
 ```sh
 lune run tests/hud.spec.luau
+lune run tests/index.spec.luau
 python scripts/verify.py
 ```
 

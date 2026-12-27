@@ -34,7 +34,8 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `tests/sound.spec.luau` | Sound table/config match and controller checks: groups, config volumes, silent fallback logs once, never throws, wake sound once. |
 | `tests/wake.spec.luau` | Headless wake-chain test; fails if the wake chain throws, the wake track never starts, or the wake sound fires more than once per wake. |
 | `tests/hud.spec.luau` | Phone HUD checks: one formatter, every HUD button has a real handler, handlers all have widgets, touch targets 44 px, text 14 px, contrast 4.5:1, 812 x 375 safe area and thumbstick/jump keep-outs. |
-| `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, build, place structure, R15 rig check. |
+| `tests/index.spec.luau` | Pack index checks: pack list in config, normalize rule, one mark per take, every pack shown and unfound never named, no dead INDEX button, safe area sizes and contrast, saved found packs kept through rebirth. |
+| `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, pack index check, build, place structure, R15 rig check. |
 | `tools/animation_check.py` | Vault animation table checker copied unchanged for offline gate use. |
 | `tools/build_guardian_animations.py` | Rebuilds the guardian clip `.rbxmx` files and `docs/guardian_clips.json`. |
 | `tools/upload_guardian_animations.py` | Uploads guardian clips and records `docs/guardian_asset_ids.json`. |
@@ -48,7 +49,8 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `docs/CHARACTERS.md` | How to add a character, where accessories live, the attachment points, and the body rule. |
 | `docs/ANIMATION.md` | Guardian clip table, uploaded ids, clip map, wiring rule and Studio checks. |
 | `docs/SOUND.md` | Sound system, the seven moments and their cue ids, music loop, silent fallback, player sound settings and what only a phone can confirm. |
-| `docs/HUD.md` | Phone HUD: every widget, where it sits, its size, what it shows, its handler, the one formatter, what was not built (INDEX) and what only a phone can confirm. |
+| `docs/HUD.md` | Phone HUD: every widget, where it sits, its size, what it shows, its handler, the one formatter, the pack index panel and what only a phone can confirm. |
+| `docs/INDEX.md` | Pack index: pack list in config, saved foundPacks and save version 2, old saves, the one-pack-per-take rule, the panel and paging, and that the index survives rebirth. |
 
 ## Never-break rules
 
@@ -59,8 +61,9 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays below `1.0.0` until launch work is agreed.
 6. **Phone-first, flat blocky look.** No heavy animation, no realistic lighting, no tiny touch targets.
 7. **Guardian animation wiring.** Read each track from the clip map (one clip id per role), keep the Animator under the Humanoid, check `IsPlaying` after `Play`, and hold the state that started a one-shot until `Stopped` or `Length + 0.1 s`. Never start chase on the same tick as wake. Run `tests/wake.spec.luau` and `tools/animation_check.py --path docs/guardian_clips.json` in the gate.
-8. **HUD widgets and one formatter.** Every HUD widget is defined in `src/shared/HudLayout.luau` with its text, size, colour and handler from `config.luau`. Every HUD button and slot maps to a real handler in the client; a button with no handler is a defect, so do not add INDEX back without a real pack list system (`docs/HUD.md`). Every number shown on the HUD goes through `Format.number`; do not add a second formatter or raw `tostring`/numeric `string.format` in the client. Keep every touch target at least 44 px, every text at least 14 px and every text contrast at least 4.5:1. Run `tests/hud.spec.luau` in the gate.
-9. **Sound table and silent fallback.** Every sound moment (pack_take, guardian_wake, caught, deposit, rebirth, upgrade, music) keeps one slot in `config.luau` and `docs/sounds.json` with a volume from config, a playback speed and one of the effects, rewards or music groups. An empty id or failed load plays nothing, logs once and carries on. A guardian wake plays its sound once until the guardian sleeps. Player sound settings are one 0 to 100 control per group with defaults in `config.soundDefaults`; they save with player data and clamp into `soundMin` to `soundMax`. Run `tools/sound_check.py --path docs/sounds.json`, `tests/sound.spec.luau` and `tests/wake.spec.luau` in the gate. See `docs/SOUND.md`.
+8. **HUD widgets and one formatter.** Every HUD widget is defined in `src/shared/HudLayout.luau` with its text, size, colour and handler from `config.luau`. Every HUD button and slot maps to a real handler in the client; a button with no handler is a defect. Every number shown on the HUD goes through `Format.number`; do not add a second formatter or raw `tostring`/numeric `string.format` in the client. Keep every touch target at least 44 px, every text at least 14 px and every text contrast at least 4.5:1. Run `tests/hud.spec.luau` in the gate.
+9. **Pack index is a saved collection.** `config.packs` holds every pack (plain text titles only, no cover art) with a stable `id`. `PlayerData` saves `foundPacks` (save version 2; old saves load with an empty list), normalized by `Rules.normalizeFoundPacks`. One unfound pack of the taken zone is marked at pickup once per player through `PlayerData.markFound`; the list goes only to that player over `FoundPacks`. The index survives rebirth and is never cleared. Unfound pack names are never sent to or shown by the client (`???`). Run `tests/index.spec.luau` in the gate. See `docs/INDEX.md`.
+10. **Sound table and silent fallback.** Every sound moment (pack_take, guardian_wake, caught, deposit, rebirth, upgrade, music) keeps one slot in `config.luau` and `docs/sounds.json` with a volume from config, a playback speed and one of the effects, rewards or music groups. An empty id or failed load plays nothing, logs once and carries on. A guardian wake plays its sound once until the guardian sleeps. Player sound settings are one 0 to 100 control per group with defaults in `config.soundDefaults`; they save with player data and clamp into `soundMin` to `soundMax`. Run `tools/sound_check.py --path docs/sounds.json`, `tests/sound.spec.luau` and `tests/wake.spec.luau` in the gate. See `docs/SOUND.md`.
 
 ## Build and test
 
@@ -74,7 +77,7 @@ export PATH="$HOME/.rokit/bin:$PATH"
 # build the place file
 rojo build default.project.json -o build/game.rbxl
 
-# run the full gate (lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, build, place tree, R15 rig check)
+# run the full gate (lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, pack index check, build, place tree, R15 rig check)
 python scripts/verify.py
 ```
 

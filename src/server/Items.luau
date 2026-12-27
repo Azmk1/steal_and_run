@@ -11,8 +11,9 @@
 	World zones; WorldPlan pack template; PlayerData state and root part;
 	player attributes.
 	Calls: PlayerData.get, PlayerData.getRoot, PlayerData.refresh,
-	PlayerData.applySpeed, Plots.getIndex, Plots.plotIndexAtPosition; calls
-	hooks.onPickup, hooks.onDeposit and hooks.onLost set by init.server.
+	PlayerData.applySpeed, PlayerData.markFound (marks the pack index entry at
+	pickup), Plots.getIndex, Plots.plotIndexAtPosition; calls hooks.onPickup,
+	hooks.onDeposit and hooks.onLost set by init.server.
 ]]
 
 local Players = game:GetService("Players")
@@ -91,6 +92,9 @@ function Items.tryPickup(player: Player, zoneIndex: number): boolean
 	end
 
 	state.carryingZone = zoneIndex
+	-- Pack index: mark this take in the player's found list once. This sends only
+	-- the found list to that player (through PlayerData's found listener).
+	PlayerData.markFound(player, zoneIndex)
 	item.available = false
 	item.carriedBy = player
 	item.respawnAt = nil

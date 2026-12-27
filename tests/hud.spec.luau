@@ -165,8 +165,11 @@ for _, widget in widgets do
 			if bodyEnd ~= nil then
 				local stop = string.find(clientSource, "\nend", bodyEnd, true) or #clientSource
 				local body = string.sub(clientSource, bodyEnd, stop)
-				if string.find(body, ":FireServer(", 1, true) == nil and string.find(body, "Visible = not", 1, true) == nil then
-					table.insert(handlerProblems, widget.name .. " handler '" .. handler .. "' does not fire a remote or toggle a panel")
+				local realAction = string.find(body, ":FireServer(", 1, true) ~= nil
+					or string.find(body, "Visible = not", 1, true) ~= nil
+					or string.find(body, "changeIndexPage(", 1, true) ~= nil
+				if not realAction then
+					table.insert(handlerProblems, widget.name .. " handler '" .. handler .. "' does not fire a remote, toggle a panel or change a page")
 				end
 			end
 		end
@@ -259,7 +262,7 @@ for _, widget in widgets do
 	end
 end
 for key, color in config.hudColors do
-	if key ~= "panel" and key ~= "accent" and key ~= "text" then
+	if key ~= "panel" and key ~= "accent" and key ~= "text" and key ~= "dim" then
 		local ratio = contrastRatio(config.hudColors.text, color)
 		if ratio < MIN_CONTRAST - 1e-6 then
 			table.insert(contrastProblems, string.format("hudColors.%s=%.2f:1 with white text", key, ratio))
@@ -269,6 +272,10 @@ end
 local accentOnPanel = contrastRatio(config.hudColors.accent, config.hudColors.panel)
 if accentOnPanel < MIN_CONTRAST - 1e-6 then
 	table.insert(contrastProblems, string.format("accent on panel=%.2f:1", accentOnPanel))
+end
+local dimOnPanel = contrastRatio(config.hudColors.dim, config.hudColors.panel)
+if dimOnPanel < MIN_CONTRAST - 1e-6 then
+	table.insert(contrastProblems, string.format("dim on panel=%.2f:1", dimOnPanel))
 end
 check(
 	"every HUD text colour has contrast at least 4.5:1 on its background",
@@ -355,7 +362,7 @@ check(
 	if #rightClearProblems == 0 then "3 right buttons clear of SOUND" else table.concat(rightClearProblems, "; ")
 )
 
--- 7. Required widgets from the job: SHOP, hotbar, readouts, notice, right buttons.
+-- 7. Required widgets from the job: SHOP, INDEX, hotbar, readouts, notice, right buttons.
 local shopWidgets = {}
 local hotbarSlots = {}
 local readouts = {}
@@ -370,25 +377,27 @@ for _, widget in widgets do
 		table.insert(readouts, widget)
 	end
 end
-local shopButton = shopWidgets[1]
-local shopRect = if shopButton then resolveRect(shopButton, DESIGN_WIDTH, DESIGN_HEIGHT) else { h = 0, w = 0 }
-local noIndexButton = true
-for name in byName do
-	if string.find(string.lower(name), "index", 1, true) ~= nil then
-		noIndexButton = false
-	end
-end
+local shopButton = byName.ShopToggle
+local indexButton = byName.IndexToggle
+local shopRect = resolveRect(shopButton, DESIGN_WIDTH, DESIGN_HEIGHT)
+local indexRect = if indexButton then resolveRect(indexButton, DESIGN_WIDTH, DESIGN_HEIGHT) else { x = -1, y = -1, w = 0, h = 0 }
 check(
-	"left side has the 44 px SHOP button and no dead INDEX button",
-	#shopWidgets == 1
-		and shopButton.name == "ShopToggle"
+	"left side has the 44 px SHOP and INDEX buttons; INDEX sits at x=40 y=120 with a real handler and panel",
+	#shopWidgets == 2
 		and shopButton.text == config.hudText.shop
 		and math.abs(shopRect.h - 44) < 1e-6
-		and noIndexButton
+		and indexButton ~= nil
+		and indexButton.text == config.hudText.index
+		and indexButton.handler == "indexToggle"
+		and math.abs(indexRect.h - 44) < 1e-6
+		and indexRect.x == 40
+		and indexRect.y == 120
 		and byName.ShopPanel ~= nil
 		and byName.ShopBuy ~= nil
-		and byName.ShopBuy.handler == "shopBuy",
-	string.format("SHOP %gx%g, INDEX not built (no pack list system)", shopRect.w, shopRect.h)
+		and byName.ShopBuy.handler == "shopBuy"
+		and byName.IndexPanel ~= nil
+		and byName.IndexPanel.visible == false,
+	string.format("SHOP %gx%g, INDEX %gx%g at x=%.0f y=%.0f", shopRect.w, shopRect.h, indexRect.w, indexRect.h, indexRect.x, indexRect.y)
 )
 
 local slotSizes = true

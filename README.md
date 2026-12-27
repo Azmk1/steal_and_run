@@ -27,8 +27,8 @@ to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
 The test gate runs Selene lint, Lune rules checks, Lune economy checks, the
 vault animation table check, clip map checks, the sound table check, sound
 controller checks, the headless guardian wake-chain test, the phone HUD check,
-a Rojo build to `build/game.rbxl`, Lune place structure checks and the R15
-facing gate. It does not run the Roblox engine.
+the pack index check, a Rojo build to `build/game.rbxl`, Lune place structure
+checks and the R15 facing gate. It does not run the Roblox engine.
 
 The economy spec (`tests/economy.spec.luau`) is the check that protects the
 first five minutes.
@@ -82,6 +82,12 @@ hotbar, three right-side buttons (plot, buy, rebirth) and a centre notice for
 steal and caught. Every number on the HUD goes through one formatter,
 [`src/shared/Format.luau`](src/shared/Format.luau) (1.2K, 3.4M). See
 [`docs/HUD.md`](docs/HUD.md) for every widget, its size and its job.
+
+The `INDEX` button opens the pack index: every pack in `config.packs` (plain
+text manhwa titles, no cover art) listed by zone. Found packs show their title
+in their colour, unfound packs show `???`. One new pack of the taken zone is
+marked found on the server at pickup once per player; the list saves in save
+version 2 and survives rebirth. See [`docs/INDEX.md`](docs/INDEX.md).
 
 ## For an AI or new developer
 

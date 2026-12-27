@@ -11,10 +11,13 @@
 	Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying, CarryingZone, Plot,
 	SessionLeft, SaveStatus, SoundEffects, SoundRewards, SoundMusic;
 	ReplicatedStorage.Remotes events ClaimPlot, ReleasePlot, DropItem, Rebirth,
-	BuyUpgrade, PlaySound, SetSoundVolume and ShowNotice.
+	BuyUpgrade, PlaySound, SetSoundVolume, ShowNotice and FoundPacks (the pack
+	index list for this player).
 	Calls: Shared.HudLayout.build, Shared.Format.number (the one number
-	formatter), Shared.Rules.upgradeCost, Shared.Sound play and setGroupVolume;
-	fires ClaimPlot, ReleasePlot, DropItem, Rebirth, BuyUpgrade, SetSoundVolume.
+	formatter), Shared.Rules.upgradeCost, Shared.Rules.indexRows,
+	Shared.Rules.indexPageCount, Shared.Rules.clampIndexPage, Shared.Sound play
+	and setGroupVolume; fires ClaimPlot, ReleasePlot, DropItem, Rebirth,
+	BuyUpgrade, SetSoundVolume.
 	No server modules.
 ]]--
 
@@ -32,6 +35,7 @@ local buyUpgrade = remotes:WaitForChild("BuyUpgrade") :: RemoteEvent
 local playSound = remotes:WaitForChild("PlaySound") :: RemoteEvent
 local setSoundVolume = remotes:WaitForChild("SetSoundVolume") :: RemoteEvent
 local showNotice = remotes:WaitForChild("ShowNotice") :: RemoteEvent
+local foundPacks = remotes:WaitForChild("FoundPacks") :: RemoteEvent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SoundController = require(Shared:WaitForChild("Sound"))
 local Format = require(Shared:WaitForChild("Format"))
@@ -56,6 +60,8 @@ local soundGroupsOrder = { "effects", "rewards", "music" }
 local soundAttributes = { effects = "SoundEffects", rewards = "SoundRewards", music = "SoundMusic" }
 local soundNames = { effects = "Effects", rewards = "Rewards", music = "Music" }
 local handlers = {}
+local indexFound: { string } = {}
+local indexPage = 1
 
 local function soundValueFor(groupKey: string): number
 	local value = tonumber(player:GetAttribute(soundAttributes[groupKey]))
@@ -290,6 +296,39 @@ local function refreshShop()
 	end
 end
 
+local function refreshIndex()
+	local pageSize = config.hudIndexPageSize
+	local pages = Rules.indexPageCount(config, pageSize)
+	indexPage = Rules.clampIndexPage(config, indexPage, pageSize)
+	local rows, current = Rules.indexRows(config, indexFound, indexPage, pageSize)
+	labels.IndexTitle.Text = string.format(
+		config.hudText.indexTitle,
+		Format.number(config, current),
+		Format.number(config, pages)
+	)
+	for rowIndex = 1, pageSize do
+		local label = labels["IndexRow" .. rowIndex]
+		local row = rows[rowIndex]
+		if row == nil then
+			label.Text = ""
+		else
+			label.Text = row.text
+			label.TextColor3 = color3(row.color)
+		end
+	end
+	local prev = buttons.IndexPagePrev
+	local next = buttons.IndexPageNext
+	prev.Active = current > 1
+	prev.AutoButtonColor = current > 1
+	next.Active = current < pages
+	next.AutoButtonColor = current < pages
+end
+
+local function changeIndexPage(delta: number)
+	indexPage = Rules.clampIndexPage(config, indexPage + delta, config.hudIndexPageSize)
+	refreshIndex()
+end
+
 local function refreshSpeed()
 	local character = player.Character
 	local humanoid = if character ~= nil then character:FindFirstChildOfClass("Humanoid") else nil
@@ -302,6 +341,7 @@ local function refresh()
 	refreshHintAndPlot()
 	refreshHotbar()
 	refreshShop()
+	refreshIndex()
 	refreshSpeed()
 end
 
@@ -313,6 +353,19 @@ end
 handlers.toggleSound = function(_widget)
 	local panel = widgets.SoundPanel
 	panel.Visible = not panel.Visible
+end
+
+handlers.indexToggle = function(_widget)
+	local panel = widgets.IndexPanel
+	panel.Visible = not panel.Visible
+end
+
+handlers.indexPrev = function(widget)
+	changeIndexPage(widget.delta)
+end
+
+handlers.indexNext = function(widget)
+	changeIndexPage(widget.delta)
 end
 
 handlers.soundMinus = function(widget)
@@ -375,6 +428,11 @@ task.spawn(function()
 		task.wait(config.hudSpeedRefreshSeconds)
 		refreshSpeed()
 	end
+end)
+
+foundPacks.OnClientEvent:Connect(function(list)
+	indexFound = if type(list) == "table" then list else {}
+	refreshIndex()
 end)
 
 playSound.OnClientEvent:Connect(function(moment: string)
