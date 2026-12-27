@@ -16,7 +16,8 @@
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot/
 	getIndex/getOwner, Items.init/lose/drop, Guardians.init/wake/release,
 	Economy.init/deposit/rebirth/buyUpgrade, Hatch.init/start/sync/clearPlot,
-	PlayerData.load/refresh/applySpeed/save/saveAll/remove/setSoundSetting,
+	PlayerData.load/refresh/applySpeed/save/saveAll/remove/setSoundSetting/
+	releaseLock/releaseAll/processRetryQueue,
 	Sound.init/play/guardianWake/guardianSleep. Hooks wire pickup to guardian
 	wake and sound, deposit to economy, hatch start and sound, catch to item loss
 	and sound. A plot's hatches and walking units are cleared when the player
@@ -29,15 +30,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local config = require(ReplicatedStorage:WaitForChild("Config"))
-local PlayerData = require(script.Parent.PlayerData)
-local World = require(script.Parent.World)
-local Plots = require(script.Parent.Plots)
-local Items = require(script.Parent.Items)
-local Guardians = require(script.Parent.Guardians)
-local Economy = require(script.Parent.Economy)
-local Hatch = require(script.Parent.Hatch)
-local VFX = require(script.Parent.VFX)
-local Sound = require(script.Parent.Sound)
+local PlayerData = require(script.PlayerData)
+local World = require(script.World)
+local Plots = require(script.Plots)
+local Items = require(script.Items)
+local Guardians = require(script.Guardians)
+local Economy = require(script.Economy)
+local Hatch = require(script.Hatch)
+local VFX = require(script.VFX)
+local Sound = require(script.Sound)
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
@@ -155,6 +156,7 @@ end
 local function setupPlayer(player: Player)
 	PlayerData.load(player)
 	if not player.Parent then
+		PlayerData.releaseLock(player)
 		PlayerData.remove(player)
 		return
 	end
@@ -189,6 +191,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	end
 	Items.lose(player, "left")
 	PlayerData.save(player)
+	PlayerData.releaseLock(player)
 	Plots.reserveOnLeave(player)
 	lastUnitsRequest[player] = nil
 	PlayerData.remove(player)
@@ -253,6 +256,7 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		local now = os.clock()
+		PlayerData.processRetryQueue()
 		local left = math.max(0, math.ceil(sessionEndsAt - now))
 		for _, player in Players:GetPlayers() do
 			if PlayerData.get(player) then
@@ -280,7 +284,9 @@ game:BindToClose(function()
 			task.spawn(PlayerData.save, player)
 		end
 		task.wait(1)
+		PlayerData.releaseAll()
 		return
 	end
 	PlayerData.saveAll()
+	PlayerData.releaseAll()
 end)
