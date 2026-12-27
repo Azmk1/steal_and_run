@@ -2,6 +2,12 @@
   "name": "steal_and_run",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "ExampleR15": {
+        "$path": "assets/ExampleR15.rbxm"
+      }
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Config": {
