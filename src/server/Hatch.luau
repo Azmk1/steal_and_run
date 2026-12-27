@@ -6,8 +6,9 @@
 	code parts. At hatchRipSeconds before the end the pack rips (sound and a
 	small VFX); at the end it bursts and a standard R15 unit appears at the pad,
 	stands up, then walks inside the owner's plot only. Each variant has its own
-	body colour and income per second. Up to hatchMaxRigsPerPlot units on a plot
-	get a walking rig; extra units still pay income but get no rig. Leaving or
+	body colour, its own accessory look from config.units (applied by
+	UnitLook.apply) and its own income per second. Up to hatchMaxRigsPerPlot
+	units on a plot get a walking rig; extra units still pay income but get no rig. Leaving or
 	releasing a plot clears its rigs and hatches, and saved units are re-synced
 	to rigs on claim; a second sync on respawn never duplicates a rig. Movement
 	AI takes one step every hatchUnitWalkStep seconds, never a per-frame loop.
@@ -17,8 +18,8 @@
 	ServerStorage unit rig template; PlayerData state and units;
 	Plots.getIndex and Plots.getOwner.
 	Calls: HatchCore, Rules.unitVariantForZone, Rules.unitVariant,
-	Rules.plotCenter, Format.number, PlayerData.addUnit, PlayerData.get,
-	Sound.play, VFX.hatchRip, VFX.hatchBurst.
+	Rules.plotCenter, Format.number, UnitLook.apply, PlayerData.addUnit,
+	PlayerData.get, Sound.play, VFX.hatchRip, VFX.hatchBurst.
 ]]--
 
 local RunService = game:GetService("RunService")
@@ -30,6 +31,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
 local HatchCore = require(Shared:WaitForChild("HatchCore"))
 local Format = require(Shared:WaitForChild("Format"))
+local UnitLook = require(Shared:WaitForChild("UnitLook"))
 local WorldPlan = require(Shared:WaitForChild("WorldPlan"))
 local PlayerData = require(script.Parent.PlayerData)
 local Plots = require(script.Parent.Plots)
@@ -223,16 +225,9 @@ local function spawnRig(plotIndex: number, variantId: string)
 	humanoid.NameDisplayDistance = 0
 	humanoid.HealthDisplayDistance = 0
 
-	local colour = Color3.fromRGB(variant.color.r, variant.color.g, variant.color.b)
-	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
-			local isBodyPart = item.Parent == model
-			local isShoulderPad = item.Name == "ShoulderPadLeft" or item.Name == "ShoulderPadRight"
-			if isBodyPart or isShoulderPad then
-				item.Color = colour
-			end
-		end
-	end
+	-- The variant look: body tint plus the variant's own box accessories from
+	-- config, welded to R15 body parts. Template accessories are replaced.
+	UnitLook.apply(model, variant)
 
 	local list = plotRigs[plotIndex]
 	if list == nil then
