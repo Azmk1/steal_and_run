@@ -10,7 +10,7 @@ checked by `tests/place.spec.luau`.
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.6.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.6.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.6.1"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.6.1`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -94,7 +94,7 @@ the fair curve and the first five minutes.
 | `guardianMinGap` | `2` | Minimum speed gap over carry speed required by validation and tests. | 1 to 5. | Below 1 lets a guardian fail to gain on a carrier, so a chase cannot end. |
 | `guardianReturnDistance` | `0.5` | Distance from home where a returning guardian goes back to sleep. | 0.25 to 2. | 0 or negative means it almost never sleeps; large makes it sleep early at a distance. |
 | `guardianSafeLineZ` | `1` | Smallest Z a chasing guardian can reach near the safe line. | 0 to 3. | Negative lets a guardian cross the safe line; too large stops it short of the line. |
-| `guardianClips` | `{ idle = "rbxassetid://75548162677739", wake = "rbxassetid://139503707780641", chase = "rbxassetid://98608705641126", strike = "rbxassetid://97699503611642", carry = "rbxassetid://108531676191817", run = "rbxassetid://99669465243878", celebrate = "rbxassetid://73169601368028" }` | One Animation asset id per clip role for the zone 1 R15 guardian (clip map). | One approved `rbxassetid://<digits>` per role in the clip table; see `docs/ANIMATION.md`. | Missing or empty role logs a wake/clip error and fails `tests/animation.spec.luau`; replacing an id with an unapproved or wrong asset breaks the clip map check. |
+| `guardianClips` | `{ idle = "rbxassetid://75548162677739", wake = "rbxassetid://139503707780641", chase = "rbxassetid://98608705641126", strike = "rbxassetid://97699503611642", carry = "rbxassetid://108531676191817", run = "rbxassetid://99669465243878", celebrate = "rbxassetid://73169601368028" }` | One Animation asset id per clip role shared by all three R15 guardians (clip map). | One approved `rbxassetid://<digits>` per role in the clip table; see `docs/ANIMATION.md`. | Missing or empty role logs a wake/clip error and fails `tests/animation.spec.luau`; replacing an id with an unapproved or wrong asset breaks the clip map check. |
 
 ## Player movement and carries
 
@@ -148,5 +148,5 @@ the fair curve and the first five minutes.
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
 | `allowPvp` | `false` | PvP switch. This template has no PvP code. | Must stay `false`. | Any other value fails `Rules.validateConfig` and breaks the no PvP rule. |
-| `partBudget` | `3000` | Maximum part count for the planned world. | At or above `Rules.estimatedPartCount(config)` (101 at defaults; the zone 1 R15 rig adds 25 parts at run time for 126 total). | Lower than the estimate or the place check count fails the gate. A higher value lets the map grow without checking real part cost. |
+| `partBudget` | `3000` | Maximum part count for the planned world. | At or above `Rules.estimatedPartCount(config)` (91 at defaults; the three R15 guardian rigs add 77 parts at run time for 168 total). | Lower than the estimate or the place check count fails the gate. A higher value lets the map grow without checking real part cost. |
 | `firstStealTarget` | `60` | Seconds target for the first steal run (run to first nest and carry back). | 10 to 60, and above `Rules.firstStealSeconds(config)` (about 4.7 s at defaults). | At or below `firstStealSeconds` fails the rules test. |
