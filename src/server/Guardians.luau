@@ -11,11 +11,12 @@
 	Reads: config (wakeTime, guardianSpeed, guardianCatchDistance, guardianSize,
 	guardianReturnDistance, guardianSafeLineZ, laneWidth, guardianHomeOffset,
 	guardianClips); World guardian homes; WorldPlan guardian rig names and state
-	colors; PlayerData state and root part; player attribute CarryingZone;
+	colours; PlayerData state and root part; player attribute CarryingZone;
 	ServerStorage guardian rig templates.
 	Calls: PlayerData.get, PlayerData.getRoot; GuardianAnimations.new/startLoop/
 	playOneShot/update/isOneShotActive; calls Items.lose through hooks.onCatch.
-]%
+]]
+
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -29,7 +30,7 @@ local Guardians = {}
 
 export type Hooks = {
 	onCatch: ((Player, number) -> ())?,
-	oWake: ((number) -> ())?,
+	onWake: ((number) -> ())?,
 	onSleep: ((number) -> ())?,
 }
 
@@ -105,7 +106,7 @@ local function wakeRig(guardian: Guardian, player: Player)
 		-- Already noticing a steal: keep the one-shot and just retarget it.
 		return
 	end
-	local started = guardian.animation:playOne","shot("wake", function()
+	local started = guardian.animation:playOneShot("wake", function()
 		if guardian.state ~= "waking" then
 			return
 		end
@@ -273,7 +274,7 @@ local function step(guardian: Guardian, dt: number, now: number)
 			if guardian.animation ~= nil then
 				playLoop(guardian, "idle")
 			end
-			if i{ZoneAsleep(guardian.zoneIndex) and hooks.onSleep then
+			if isZoneAsleep(guardian.zoneIndex) and hooks.onSleep then
 				hooks.onSleep(guardian.zoneIndex)
 			end
 			return
@@ -375,5 +376,17 @@ function Guardians.init(world)
 			guardian.model.Parent = folder
 			table.insert(list, guardian)
 		end
+		zoneGuardians[zoneIndex] = list
+	end
 
-		zoneGuardians[zöæT–æFW…ÒÒÆ—7@ –Væ@  •'Vå6W'f–6Rä†V'F&VC¤6öææV7B†gVæ7F–öâ†GC¢çVÖ&W" –Æö6Âæ÷rÒ÷2æ6Æö6²‚ –f÷"òÂÆ—7B–â¦öæTwV&F–ç2Fğ –f÷"òÂwV&F–â–âÆ—7BFğ —7FW†wV&F–âÂGBÂæ÷r –Væ@ –Væ@ –VæB¦Væ@ §&WGW&âwV&F–ç0 
+	RunService.Heartbeat:Connect(function(dt: number)
+		local now = os.clock()
+		for _, list in zoneGuardians do
+			for _, guardian in list do
+				step(guardian, dt, now)
+			end
+		end
+	end)
+end
+
+return Guardians
