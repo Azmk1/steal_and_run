@@ -1,9 +1,16 @@
 --[[
 	Server entry point.
 
-	The server owns every rule: plot claim and release, item pickup and deposit,
-	coins, income, rebirth, guardians and saving. The client reads attributes
-	and fires four requests: ClaimPlot, ReleasePlot, DropItem and Rebirth.
+	What: the server owns every rule: plot claim and release, item pickup and
+	deposit, coins, income, rebirth, guardians and saving. The client reads
+	attributes and fires four requests: ClaimPlot, ReleasePlot, DropItem and
+	Rebirth.
+	Reads: config (sessionLength, saveInterval); player characters and the four
+	RemoteEvents under ReplicatedStorage.Remotes.
+	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
+	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
+	rebirth, PlayerData.load/refresh/applySpeed/save/saveAll/remove. Hooks wire
+	pickup to guardian wake, deposit to economy, and catch to item loss.
 ]]
 
 local Players = game:GetService("Players")

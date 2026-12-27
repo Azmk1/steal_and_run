@@ -1,9 +1,16 @@
 --[[
 	PlayerData — per-player state, saving, loading and attributes.
 
-	Saved shape: version, coins, items (zone index -> count), rebirths, plotIndex.
-	A failed load makes the session in-memory only; it never writes defaults over
-	a real save. This starter has no session lock and no retry queue.
+	What: holds each player's state and saves loads and attributes. Saved shape:
+	version, coins, items (zone index -> count), rebirths, plotIndex. A failed
+	load makes the session in-memory only; it never writes defaults over a real
+	save. This starter has no session lock and no retry queue.
+	Reads: config (plotCount, walkSpeed, carrySpeedFactor, incomePerSecond,
+	rebirthMultiplier, saveWaitSeconds, saveWaitStep, saveAllDeadline,
+	saveAllStep); DataStore key player_<UserId>; player character Humanoid and
+	HumanoidRootPart.
+	Calls: DataStoreService:GetDataStore/GetAsync/SetAsync; Rules.normalizeItems,
+	Rules.itemsForSave, Rules.incomePerSecond, Rules.carrySpeed.
 ]]
 
 local Players = game:GetService("Players")
@@ -90,9 +97,9 @@ function PlayerData.save(player: Player): boolean
 		return false
 	end
 	local waited = 0
-	while state.saving and waited < 5 do
-		task.wait(0.05)
-		waited += 0.05
+	while state.saving and waited < config.saveWaitSeconds do
+		task.wait(config.saveWaitStep)
+		waited += config.saveWaitStep
 	end
 	if state.saving then
 		warn(string.format("[PlayerData] save skipped for %s: another save is still running", player.Name))
@@ -138,9 +145,9 @@ function PlayerData.saveAll()
 			end)
 		end
 	end
-	local deadline = os.clock() + 20
+	local deadline = os.clock() + config.saveAllDeadline
 	while pending > 0 and os.clock() < deadline do
-		task.wait(0.1)
+		task.wait(config.saveAllStep)
 	end
 end
 
