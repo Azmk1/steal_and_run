@@ -443,13 +443,25 @@ function Rules.escapeMarginSeconds(config, zoneIndex: number): number
 	return Rules.guardianCatchSeconds(config) - nestZ / Rules.carrySpeed(config)
 end
 
--- Parts in the planned world: base floor, 2 walls, safe line, spawn, 5 per
--- plot, 6 per zone (floor, border strip, nest and 3 pack parts), and 12 ring
--- parts per guardian. All zone guardians use R15 rig templates cloned at run
--- time; their parts are not part of the planned static world count.
+-- Parts in the planned world: 5 fixed parts (base floor, 2 walls, safe line,
+-- spawn), 5 per plot, 6 per zone (floor, border strip, nest and 3 pack parts),
+-- 12 ring parts per guardian, 6 map-edge parts (2 lane end caps and 4 base
+-- corner blocks) and sparse clutter (6 parts in zone 1, 4 in zone 2, 3 in each
+-- later zone). All zone guardians use R15 rig templates cloned at run time;
+-- their parts are not part of the planned static world count.
 function Rules.estimatedPartCount(config): number
 	local ringParts = config.zoneCount * config.guardianCount * 12
-	return 5 + config.plotCount * 5 + config.zoneCount * 6 + ringParts
+	local clutterParts = 0
+	for zoneIndex = 1, config.zoneCount do
+		if zoneIndex == 1 then
+			clutterParts += 6
+		elseif zoneIndex == 2 then
+			clutterParts += 4
+		else
+			clutterParts += 3
+		end
+	end
+	return 5 + config.plotCount * 5 + config.zoneCount * 6 + ringParts + 6 + clutterParts
 end
 
 function Rules.validateConfig(config): string?

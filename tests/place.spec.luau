@@ -6,7 +6,9 @@
 	WorldPlan: part count, three colours per prop, part sizes, text contrast,
 	face gaps, box packs visible from 60 studs, readable guardians with base
 	rings, plots with signs and no billboards, zone entry labels with no gate or
-	locked words, checker walls and the safe line in front of the plots.
+	locked words, checker walls, the safe line in front of the plots, lane end
+	caps, base corner blocks and sparse per-zone clutter with a clear centre
+	corridor.
 	Run after:  rojo build default.project.json -o build/game.rbxl
 	Then:       lune run tests/place.spec.luau
 	These checks prove the built tree and the layout plan. They do not prove
@@ -387,6 +389,244 @@ check(
 		WorldPlan.ZONE_BORDER_DEPTH,
 		if #zoneBorderProblems == 0 then "ok" else table.concat(zoneBorderProblems, ", ")
 	)
+)
+
+-- Map stage 3: lane end caps close the far end, base corner blocks finish the
+-- field edge, and sparse per-zone clutter sits only at the lane sides.
+local laneEndProp = nil
+local baseCornerProp = nil
+for _, prop in plan.props do
+	if prop.kind == "LaneEnd" then
+		laneEndProp = prop
+	elseif prop.kind == "BaseCorner" then
+		baseCornerProp = prop
+	end
+end
+
+local laneEndProblems = {}
+local laneEndDetail = "missing LaneEnd prop"
+if laneEndProp == nil or #laneEndProp.parts ~= 2 then
+	table.insert(laneEndProblems, "LaneEnd needs 2 parts")
+else
+	local endZ = config.safeLineDepth / 2 + config.laneLength
+	local expectedMinX = -config.laneWidth / 2
+	local expectedMaxX = config.laneWidth / 2
+	local minX = math.huge
+	local maxX = -math.huge
+	for _, cap in laneEndProp.parts do
+		local capMinX = cap.position.x - cap.size.x / 2
+		local capMaxX = cap.position.x + cap.size.x / 2
+		minX = math.min(minX, capMinX)
+		maxX = math.max(maxX, capMaxX)
+		if math.abs(cap.position.z - endZ) > 1e-9
+			or math.abs(cap.size.z - WorldPlan.LANE_END_CAP_DEPTH) > 1e-9
+			or math.abs(cap.size.y - WorldPlan.WALL_HEIGHT) > 1e-9
+			or math.abs(cap.position.y - WorldPlan.WALL_HEIGHT / 2) > 1e-9
+			or cap.size.x <= 0
+			or cap.shape ~= "Block"
+		then
+			table.insert(laneEndProblems, cap.name)
+		end
+	end
+	if math.abs(minX - expectedMinX) > 1e-9 or math.abs(maxX - expectedMaxX) > 1e-9 then
+		table.insert(laneEndProblems, string.format("x span %.1f to %.1f", minX, maxX))
+	end
+	if #laneEndProp.checkers ~= 0 or #laneEndProp.texts ~= 0 then
+		table.insert(laneEndProblems, "end caps must be plain parts")
+	end
+	laneEndDetail = string.format(
+		"2 caps, %.0f studs tall, z=%.1f, x %.0f to %.0f, no text or checker",
+		WorldPlan.WALL_HEIGHT,
+		endZ,
+		minX,
+		maxX
+	)
+end
+check(
+	"2 wall-height end caps at z=320.5 span the lane and close the far end (protects: the track reads as a closed box with no open lane end)",
+	#laneEndProblems == 0,
+	if #laneEndProblems == 0 then laneEndDetail else laneEndDetail .. "; bad: " .. table.concat(laneEndProblems, ", ")
+)
+
+local cornerProblems = {}
+local cornerDetail = "missing BaseCorner prop"
+if baseCornerProp == nil or #baseCornerProp.parts ~= 4 then
+	table.insert(cornerProblems, "BaseCorner needs 4 parts")
+else
+	local size = WorldPlan.BASE_CORNER_SIZE
+	local height = WorldPlan.BASE_CORNER_HEIGHT
+	local halfWidth = (config.plotCount * (config.plotSize.x + config.plotGap) + config.plotGap) / 2
+	local depth = config.plotSize.z + config.plotGap
+	local expectedX = halfWidth - size / 2
+	local backZ = -depth + size / 2
+	local frontZ = -config.safeLineDepth / 2 - size / 2
+	local seenCorners = {}
+	for _, post in baseCornerProp.parts do
+		local key = string.format("%.2f,%.2f", post.position.x, post.position.z)
+		local onCorner = math.abs(math.abs(post.position.x) - expectedX) <= 1e-9
+			and (math.abs(post.position.z - backZ) <= 1e-9 or math.abs(post.position.z - frontZ) <= 1e-9)
+		if post.size.x ~= size
+			or post.size.y ~= height
+			or post.size.z ~= size
+			or math.abs(post.position.y - height / 2) > 1e-9
+			or post.shape ~= "Block"
+			or not onCorner
+			or seenCorners[key]
+		then
+			table.insert(cornerProblems, post.name)
+		end
+		seenCorners[key] = true
+	end
+	if countKeys(seenCorners) ~= 4 then
+		table.insert(cornerProblems, "needs 4 different corners")
+	end
+	if #baseCornerProp.checkers ~= 0 or #baseCornerProp.texts ~= 0 then
+		table.insert(cornerProblems, "corner blocks must be plain parts")
+	end
+	cornerDetail = string.format("4 blocks, %d x %d x %d studs on the base top, back z=%.1f, front z=%.1f, x=+/-%.1f", size, height, size, backZ, frontZ, expectedX)
+end
+check(
+	"4 low corner blocks sit on the base corners (protects: the field edge reads as built)",
+	#cornerProblems == 0,
+	if #cornerProblems == 0 then cornerDetail else cornerDetail .. "; bad: " .. table.concat(cornerProblems, ", ")
+)
+
+local expectedClutter = { 6, 4, 3 }
+local clutterPropsByZone = {}
+local clutterParts = {}
+local clutterCountProblems = {}
+local clutterCountDetail = ""
+for _, prop in plan.props do
+	if prop.kind == "Clutter" then
+		local zone = prop.zoneIndex
+		if clutterPropsByZone[zone] ~= nil then
+			table.insert(clutterCountProblems, "zone " .. tostring(zone) .. " has two clutter props")
+		end
+		clutterPropsByZone[zone] = prop
+		for _, part in prop.parts do
+			table.insert(clutterParts, { prop = prop, part = part })
+		end
+	end
+end
+local partTotal = 0
+for zoneIndex = 1, config.zoneCount do
+	local prop = clutterPropsByZone[zoneIndex]
+	local wanted = expectedClutter[zoneIndex] or 3
+	local bounds = Rules.zoneBounds(config, zoneIndex)
+	if prop == nil then
+		table.insert(clutterCountProblems, "zone " .. zoneIndex .. " has no clutter")
+	else
+		partTotal += #prop.parts
+		if #prop.parts ~= wanted then
+			table.insert(clutterCountProblems, string.format("zone %d has %d parts, wanted %d", zoneIndex, #prop.parts, wanted))
+		end
+		local minZ = math.huge
+		local maxZ = -math.huge
+		for _, part in prop.parts do
+			minZ = math.min(minZ, part.position.z - part.size.z / 2)
+			maxZ = math.max(maxZ, part.position.z + part.size.z / 2)
+		end
+		if maxZ - minZ < bounds.length * 0.4 - 1e-9 then
+			table.insert(clutterCountProblems, string.format("zone %d clutter spans only %.1f studs", zoneIndex, maxZ - minZ))
+		end
+	end
+end
+clutterCountDetail = string.format(
+	"%d clutter props, %d parts (zone counts %d/%d/%d), spread over each zone%s",
+	#plan.props > 0 and countKeys(clutterPropsByZone) or 0,
+	partTotal,
+	#(clutterPropsByZone[1] and clutterPropsByZone[1].parts or {}),
+	#(clutterPropsByZone[2] and clutterPropsByZone[2].parts or {}),
+	#(clutterPropsByZone[3] and clutterPropsByZone[3].parts or {}),
+	if #clutterCountProblems == 0 then "" else "; bad: " .. table.concat(clutterCountProblems, ", ")
+)
+check(
+	"each zone has one sparse clutter cluster, total 13 parts (protects: small, sparse clutter that tells zones apart by density)",
+	#clutterCountProblems == 0 and partTotal == 13 and countKeys(clutterPropsByZone) == config.zoneCount,
+	clutterCountDetail
+)
+
+local clutterLookProblems = {}
+local clutterLaneProblems = {}
+local minClutterInner = math.huge
+local clutterNames = {}
+for _, entry in clutterParts do
+	local prop = entry.prop
+	local part = entry.part
+	local bounds = Rules.zoneBounds(config, prop.zoneIndex)
+	local locked = WorldPlan.LOCKED_COLORS[({ "green", "gold", "red" })[prop.zoneIndex] or "green"]
+	local smallest = math.min(part.size.x, part.size.y, part.size.z)
+	local largest = math.max(part.size.x, part.size.y, part.size.z)
+	local inner = math.abs(part.position.x) - part.size.x / 2
+	local outer = math.abs(part.position.x) + part.size.x / 2
+	local minZ = part.position.z - part.size.z / 2
+	local maxZ = part.position.z + part.size.z / 2
+	clutterNames[prop.clutterName or "?"] = true
+	minClutterInner = math.min(minClutterInner, inner)
+	if maxZ > config.laneLength + 1e-9 or minZ < bounds.startZ - 1e-9 or maxZ > bounds.endZ + 1e-9 then
+		table.insert(clutterLaneProblems, part.name .. " z outside its zone")
+	end
+	if inner < WorldPlan.LANE_CLEAR_HALF_WIDTH - 1e-9 then
+		table.insert(clutterLaneProblems, string.format("%s inner x %.2f", part.name, inner))
+	end
+	if outer > config.laneWidth / 2 - WorldPlan.CLUTTER_WALL_GAP + 1e-9 then
+		table.insert(clutterLaneProblems, string.format("%s outer x %.2f", part.name, outer))
+	end
+	if colorKey(part.color) ~= colorKey(locked) then
+		table.insert(clutterLaneProblems, part.name .. " colour is not its locked zone colour")
+	end
+	if math.abs(part.position.y - part.size.y / 2) > 1e-9 then
+		table.insert(clutterLaneProblems, part.name .. " is not resting on the lane floor")
+	end
+	if smallest < WorldPlan.CLUTTER_MIN_SIZE - 1e-9
+		or largest > WorldPlan.CLUTTER_MAX_SIZE + 1e-9
+		or part.shape ~= "Block"
+		or part.material ~= "SmoothPlastic"
+		or part.meshId ~= nil
+		or part.texture ~= nil
+		or part.script ~= nil
+		then
+		table.insert(clutterLookProblems, part.name)
+	end
+end
+for _, zoneIndex in { 1, 2, 3 } do
+	local prop = clutterPropsByZone[zoneIndex]
+	if prop == nil or #prop.texts ~= 0 or #prop.checkers ~= 0 or prop.script ~= nil or prop.scripts ~= nil then
+		table.insert(clutterLookProblems, "zone " .. zoneIndex .. " clutter has text, checker or script")
+	end
+end
+check(
+	"clutter is 2 to 4 studs on every axis, axis-aligned Block parts, SmoothPlastic, no mesh, texture, text, checker or script (protects: low-cost simple props)",
+	#clutterLookProblems == 0 and #clutterParts > 0 and countKeys(clutterNames) == config.zoneCount,
+	string.format("%d parts, shapes %s%s", #clutterParts, table.concat({ "Shrub", "Crate", "Rock" }, "/"), if #clutterLookProblems == 0 then "" else "; bad: " .. table.concat(clutterLookProblems, ", "))
+)
+check(
+	"clutter stays inside its zone lane edge and uses only its locked zone colour (protects: no fourth colour and nothing on the walls or outside the lane)",
+	#clutterLaneProblems == 0,
+	string.format("%d parts, z inside each zone, outer x at lane edge minus %.1f studs, 3 locked colours%s", #clutterParts, WorldPlan.CLUTTER_WALL_GAP, if #clutterLaneProblems == 0 then "" else "; bad: " .. table.concat(clutterLaneProblems, ", "))
+)
+
+local corridorProblems = {}
+local spawnZ = -config.plotSize.z / 2 - config.plotGap
+for _, entry in clutterParts do
+	local part = entry.part
+	local minZ = part.position.z - part.size.z / 2
+	local maxZ = part.position.z + part.size.z / 2
+	local inner = math.abs(part.position.x) - part.size.x / 2
+	for zoneIndex = 1, config.zoneCount do
+		local nestZ = Rules.zoneBounds(config, zoneIndex).nestZ
+		if maxZ >= spawnZ - 1e-9 and minZ <= nestZ + 1e-9 and inner < WorldPlan.LANE_CLEAR_HALF_WIDTH - 1e-9 then
+			table.insert(corridorProblems, string.format("%s blocks spawn to zone %d nest", part.name, zoneIndex))
+		end
+	end
+end
+local clearGap = minClutterInner * 2
+check(
+	"clutter leaves a straight clear corridor of at least 15 studs from spawn to every nest (protects: a carrier can always run down the lane)",
+	#corridorProblems == 0 and clearGap >= WorldPlan.LANE_CLEAR_HALF_WIDTH * 2 - 1e-9,
+	if #corridorProblems == 0
+		then string.format("narrowest inner face %.2f studs from centre, clear gap %.2f studs along the whole lane", minClutterInner, clearGap)
+		else table.concat(corridorProblems, "; ")
 )
 
 check(

@@ -2,9 +2,10 @@
 	WorldPlan — pure look and layout plan for every visible world prop.
 
 	What: returns plain tables for the base field, checker walls, safe line,
-	spawn, plots, zone floors, nests, guardian homes, packs and guardians.
+	spawn, plots, zone floors, nests, guardian homes, packs and guardians, plus
+the lane end caps, base corner blocks and sparse per-zone clutter.
 	World, Items and Guardians build their instances from these tables, and
-	tests/place.spec.luau checks the same data for part count, colours, sizes,
+tests/place.spec.luau checks the same data for part count, colours, sizes,
 	text contrast, face gaps, labels and the safe line.
 	Reads: config passed in by the caller. No Roblox APIs, so Lune can test it.
 	Calls: no modules. Pure Luau math only.
@@ -33,6 +34,19 @@ WorldPlan.ZONE_BORDER_DEPTH = 4
 -- Owner chose square checker tiles (stage 1 map polish).
 WorldPlan.CHECKER_WALL_COLUMNS = 64
 WorldPlan.CHECKER_WALL_ROWS = 2
+-- Lane end caps close the far end at the same height as the walls.
+WorldPlan.LANE_END_CAP_DEPTH = 1
+-- Low corner blocks sit on the base top at its four corners.
+WorldPlan.BASE_CORNER_SIZE = 2
+WorldPlan.BASE_CORNER_HEIGHT = 3
+-- Sparse lane clutter: each part is 2 to 4 studs on every axis, one locked
+-- colour per zone, flat against the lane edge with a 0.5 stud wall gap.
+WorldPlan.CLUTTER_MIN_SIZE = 2
+WorldPlan.CLUTTER_MAX_SIZE = 4
+WorldPlan.CLUTTER_WALL_GAP = 0.5
+-- Clutter never enters this centre band, so a straight 15 stud corridor from
+-- spawn to every nest stays clear.
+WorldPlan.LANE_CLEAR_HALF_WIDTH = 7.5
 -- The base top is a bright green studded slab, no painted checker overlay.
 WorldPlan.BASE_TOP_SURFACE = "Studs"
 WorldPlan.PLOT_BORDER_HEIGHT = 0.6
@@ -114,6 +128,45 @@ local ZONE_BORDERS = {
 	WorldPlan.LOCKED_COLORS.red,
 }
 WorldPlan.ZONE_BORDERS = ZONE_BORDERS
+-- Sparse clutter tells each zone apart by shape and density, not by signs or
+-- a new colour: zone 1 has six low shrubs (2 studs high), zone 2 four crates
+-- (3 studs high) and zone 3 three larger rock cubes (4 x 3 x 4). Spots use a
+-- zone fraction and alternate sides so the eye follows the lane and two
+-- props on opposite sides never overlap in z.
+local ZONE_CLUTTER = {
+	{
+		name = "Shrub",
+		size = vec(3, 2, 3),
+		spots = {
+			{ side = -1, zoneFraction = 0.34 },
+			{ side = 1, zoneFraction = 0.41 },
+			{ side = -1, zoneFraction = 0.48 },
+			{ side = 1, zoneFraction = 0.73 },
+			{ side = -1, zoneFraction = 0.8 },
+			{ side = 1, zoneFraction = 0.87 },
+		},
+	},
+	{
+		name = "Crate",
+		size = vec(3, 3, 3),
+		spots = {
+			{ side = -1, zoneFraction = 0.4 },
+			{ side = 1, zoneFraction = 0.47 },
+			{ side = -1, zoneFraction = 0.76 },
+			{ side = 1, zoneFraction = 0.85 },
+		},
+	},
+	{
+		name = "Rock",
+		size = vec(4, 3, 4),
+		spots = {
+			{ side = -1, zoneFraction = 0.38 },
+			{ side = 1, zoneFraction = 0.78 },
+			{ side = -1, zoneFraction = 0.9 },
+		},
+	},
+}
+WorldPlan.ZONE_CLUTTER = ZONE_CLUTTER
 
 local PACK_PALETTES = {
 	{ body = rgb(255, 214, 64), band = rgb(84, 52, 30), accent = rgb(255, 255, 255) },
@@ -239,6 +292,49 @@ local function wallsProp(config)
 				colors = { COLORS.WALL_LIGHT, COLORS.WALL_DARK },
 			},
 		},
+		texts = {},
+	}
+end
+
+local function laneEndProp(config)
+	-- Two wall-height caps meet at x = 0 and span the lane between the inner
+	-- wall faces, closing the far end of the track at z = laneLength + safeLineDepth / 2.
+	local depth = WorldPlan.LANE_END_CAP_DEPTH
+	local height = WorldPlan.WALL_HEIGHT
+	local halfLane = config.laneWidth / 2
+	local endZ = config.safeLineDepth / 2 + config.laneLength
+	return {
+		kind = "LaneEnd",
+		name = "LaneEnd",
+		parts = {
+			part("LaneEndLeft", vec(halfLane, height, depth), vec(-halfLane / 2, height / 2, endZ), COLORS.WALL_DARK),
+			part("LaneEndRight", vec(halfLane, height, depth), vec(halfLane / 2, height / 2, endZ), COLORS.WALL_DARK),
+		},
+		checkers = {},
+		texts = {},
+	}
+end
+
+local function baseCornerProp(config)
+	-- Four low corner blocks on the base top: back corners flush with the base
+	-- back and side edges, front corners just behind the red safe line.
+	local size = WorldPlan.BASE_CORNER_SIZE
+	local height = WorldPlan.BASE_CORNER_HEIGHT
+	local halfWidth = baseWidth(config) / 2
+	local depth = config.plotSize.z + config.plotGap
+	local x = halfWidth - size / 2
+	local backZ = -depth + size / 2
+	local frontZ = -config.safeLineDepth / 2 - size / 2
+	return {
+		kind = "BaseCorner",
+		name = "BaseCorners",
+		parts = {
+			part("BaseCornerBackLeft", vec(size, height, size), vec(-x, height / 2, backZ), COLORS.WALL_DARK),
+			part("BaseCornerBackRight", vec(size, height, size), vec(x, height / 2, backZ), COLORS.WALL_DARK),
+			part("BaseCornerFrontLeft", vec(size, height, size), vec(-x, height / 2, frontZ), COLORS.WALL_DARK),
+			part("BaseCornerFrontRight", vec(size, height, size), vec(x, height / 2, frontZ), COLORS.WALL_DARK),
+		},
+		checkers = {},
 		texts = {},
 	}
 end
@@ -386,6 +482,38 @@ local function zoneFloorProp(config, zoneIndex: number)
 				role = "zoneEntry",
 			},
 		},
+	}
+end
+
+local function clutterProp(config, zoneIndex: number)
+	local bounds = zoneBounds(config, zoneIndex)
+	local spec = ZONE_CLUTTER[(zoneIndex - 1) % #ZONE_CLUTTER + 1]
+	local color = ZONE_BORDERS[(zoneIndex - 1) % #ZONE_BORDERS + 1]
+	local size = spec.size
+	local xCenter = config.laneWidth / 2 - WorldPlan.CLUTTER_WALL_GAP - size.x / 2
+	local parts = {}
+	for spotIndex, spot in spec.spots do
+		local z = bounds.startZ + bounds.length * spot.zoneFraction
+		table.insert(
+			parts,
+			part(
+				string.format("%s%d_%d", spec.name, zoneIndex, spotIndex),
+				size,
+				vec(spot.side * xCenter, size.y / 2, z),
+				color,
+				"SmoothPlastic",
+				"Block"
+			)
+		)
+	end
+	return {
+		kind = "Clutter",
+		name = "Zone" .. zoneIndex .. "Clutter",
+		zoneIndex = zoneIndex,
+		clutterName = spec.name,
+		parts = parts,
+		checkers = {},
+		texts = {},
 	}
 end
 
@@ -613,6 +741,8 @@ function WorldPlan.build(config)
 	table.insert(props, wallsProp(config))
 	table.insert(props, safeLineProp(config))
 	table.insert(props, spawnProp(config))
+	table.insert(props, laneEndProp(config))
+	table.insert(props, baseCornerProp(config))
 
 	for plotIndex = 1, config.plotCount do
 		table.insert(props, plotProp(config, plotIndex))
@@ -624,6 +754,7 @@ function WorldPlan.build(config)
 		table.insert(props, zoneFloorProp(config, zoneIndex))
 		table.insert(props, nestProp(config, zoneIndex))
 		table.insert(props, packProp(config, zoneIndex, bounds.nestZ))
+		table.insert(props, clutterProp(config, zoneIndex))
 
 		local homes = guardianHomes(config, zoneIndex)
 		for guardianIndex, home in homes do

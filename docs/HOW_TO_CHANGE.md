@@ -95,6 +95,7 @@ matching expected numbers in those checks).
 - Keep at most three colours per prop: part colours, checker colours and text colours count together. `tests/place.spec.luau` checks every prop.
 - Keep every visible world text at 4.5:1 contrast or better against its background. The place check measures it.
 - The lane floors use only the three locked game colours (green `#5CA86E`, gold `#FFD040`, red `#DC4646`) and darker shades of them. Each zone starts with a 4-stud border strip in its locked colour (`ZONE_BORDERS`), then its floor in a darker shade (`ZONE_FLOORS`). Zone 1 is green, zone 2 gold, zone 3 red. Do not add a fourth hue to the lane. `tests/place.spec.luau` checks the border strips and shades.
+- Sparse lane clutter lives in `ZONE_CLUTTER`: six low green shrubs in zone 1, four gold crates in zone 2 and three larger red rock cubes in zone 3. Keep every clutter part 2 to 4 studs, an axis-aligned `Block` with no mesh, texture, text or script, and outside the centre corridor (`LANE_CLEAR_HALF_WIDTH` = 7.5 studs). `tests/place.spec.luau` checks size, colour, lane bounds and the clear gap.
 - Keep zone floor colours dark enough for the white zone entry label (4.5:1), and keep each pack's primary colour at least 3:1 against its zone floor and distinct from the other zone packs.
 - Do not add lock, gate, need, speed, unlock or require words to visible world text. The place check scans every label, sign and prompt.
 - Run `python scripts/verify.py`. Open `build/game.rbxl` in Studio to confirm the look and text orientation.

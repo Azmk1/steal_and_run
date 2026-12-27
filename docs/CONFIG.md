@@ -3,7 +3,8 @@
 All numbers a player can feel live in `config.luau`. After any edit, run
 `python scripts/verify.py`. Defaults are starting values, not measured facts.
 World look geometry that is not listed here (wall height 10, checker tile
-counts, zone border depth 4, border and ring sizes) lives in
+counts, zone border depth 4, lane end cap depth 1, base corner block size 2 x
+3 x 2, clutter sizes and spots, border and ring sizes) lives in
 `src/shared/WorldPlan.luau` and is checked by `tests/place.spec.luau`.
 
 ## Version
@@ -268,5 +269,5 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
 | `allowPvp` | `false` | PvP switch. This template has no PvP code. | Must stay `false`. | Any other value fails `Rules.validateConfig` and breaks the no PvP rule. |
-| `partBudget` | `3000` | Maximum part count for the planned world. | At or above `Rules.estimatedPartCount(config)` (94 at defaults: base, 2 walls, safe line, spawn, 35 plot parts, 6 per zone and 12 ring parts per guardian; the three R15 guardian rigs add 77 parts at run time for 171 total). | Lower than the estimate or the place check count fails the gate. A higher value lets the map grow without checking real part cost. |
+| `partBudget` | `3000` | Maximum part count for the planned world. | At or above `Rules.estimatedPartCount(config)` (113 at defaults: base, 2 walls, safe line, spawn, 35 plot parts, 6 per zone, 12 ring parts per guardian, 2 lane end caps, 4 base corner blocks and 13 clutter parts; the three R15 guardian rigs add 77 parts at run time for 190 total). | Lower than the estimate or the place check count fails the gate. A higher value lets the map grow without checking real part cost. |
 | `firstStealTarget` | `60` | Seconds target for the first steal run (run to first nest and carry back). | 10 to 60, and above `Rules.firstStealSeconds(config)` (about 4.7 s at defaults). | At or below `firstStealSeconds` fails the rules test. |
