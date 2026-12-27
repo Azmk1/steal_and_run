@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload the five short sound cues to Roblox as Audio assets.
+"""Upload the six short sound cues and the music bed to Roblox as Audio assets.
 
 Run from the game folder with ROBLOX_API_KEY set:
     bash tools/build_sound_cues.sh
@@ -34,6 +34,11 @@ DISPLAY_NAMES = {
     "caught": "Steal and Run Caught",
     "deposit": "Steal and Run Deposit",
     "rebirth": "Steal and Run Rebirth",
+    "upgrade": "Steal and Run Upgrade",
+    "music": "Steal and Run Music Bed",
+}
+DESCRIPTIONS = {
+    "music": "Steal and Run quiet looping music bed of slow sine chords. Own ffmpeg synthesis, 40 seconds.",
 }
 
 
@@ -154,7 +159,10 @@ def main() -> int:
             return 1
         data = path.read_bytes()
         display_name = DISPLAY_NAMES.get(moment, f"Steal and Run {moment}")
-        description = f"Steal and Run short synthesized cue for {moment}. Own ffmpeg tones and noise, under 1 second."
+        description = DESCRIPTIONS.get(
+            moment,
+            f"Steal and Run short synthesized cue for {moment}. Own ffmpeg tones and noise, under 1 second.",
+        )
         body, content_type = multipart(display_name, description, f"{moment}.wav", data)
         status, parsed, text = request(f"create {moment}", "POST", "/assets/v1/assets", key, body, {"Content-Type": content_type})
         if status in (401, 403) or status >= 400 or not parsed or not parsed.get("path"):

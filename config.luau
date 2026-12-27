@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.6.2 and stays unpublished until 1.0.0.
-	version = "0.6.2",
+	-- Game version. This build is 0.6.3 and stays unpublished until 1.0.0.
+	version = "0.6.3",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -112,9 +112,17 @@ local config = {
 		caught = { id = "rbxassetid://79513100602056", volume = 0.85, playbackSpeed = 1.0, group = "effects", looped = false },
 		deposit = { id = "rbxassetid://114535092735338", volume = 0.7, playbackSpeed = 1.0, group = "rewards", looped = false },
 		rebirth = { id = "rbxassetid://122054384996740", volume = 0.8, playbackSpeed = 1.0, group = "rewards", looped = false },
-		upgrade = { id = "", volume = 0.7, playbackSpeed = 1.0, group = "rewards", looped = false },
-		music = { id = "", volume = 0.35, playbackSpeed = 1.0, group = "music", looped = true },
+		upgrade = { id = "rbxassetid://135840414346505", volume = 0.7, playbackSpeed = 1.0, group = "rewards", looped = false },
+		music = { id = "rbxassetid://94687487041181", volume = 0.35, playbackSpeed = 1.0, group = "music", looped = true },
 	},
+	-- Player sound settings: one 0 to 100 control per group. 100 plays the
+	-- group at its soundGroups volume; 0 mutes it. Saved with player data;
+	-- a missing or wrong saved value falls back to the default. The panel
+	-- opens from the SOUND button on the HUD.
+	soundDefaults = { effects = 100, rewards = 100, music = 100 },
+	soundMin = 0,
+	soundMax = 100,
+	soundStep = 10,
 
 	-- Player movement and carries
 	walkSpeed = 16,
@@ -156,6 +164,19 @@ local config = {
 	hudDropWidth = 180,
 	hudCenter = 0.5,
 	hudNumberDecimals = 2,
+	-- Sound settings panel: navy glass, 14 px text, 44 px touch targets.
+	hudSoundButtonWidth = 96,
+	hudSoundButtonHeight = 44,
+	hudSoundButtonGap = 8,
+	hudSoundPanelWidth = 250,
+	hudSoundPanelPad = 12,
+	hudSoundRowHeight = 48,
+	hudSoundRowGap = 4,
+	hudSoundLabelWidth = 80,
+	hudSoundValueWidth = 44,
+	hudSoundStepWidth = 44,
+	hudSoundSlotGap = 4,
+	hudSoundTextSize = 14,
 
 	-- Rule: this starter has no PvP code. Keep false.
 	allowPvp = false,
@@ -170,6 +191,7 @@ table.freeze(config.zoneNames)
 table.freeze(config.prices)
 table.freeze(config.incomePerSecond)
 table.freeze(config.guardianClips)
+table.freeze(config.soundDefaults)
 for _, group in config.soundGroups do
 	table.freeze(group)
 end

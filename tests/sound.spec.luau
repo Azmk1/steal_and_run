@@ -7,13 +7,18 @@
 	uses its config volume, speed and group, an empty id plays nothing and logs
 	once, a failed load or play logs once and never throws, group volume can be
 	lowered, and the server bridge fires one wake sound per zone until sleep.
-	Reads: config.luau, docs/sounds.json, src/shared/Sound.luau.
+	It also proves config validation fails on a volume outside 0 to 1 or a
+	missing group, and that the three saved sound settings load, clamp and
+	fall back to the defaults when a value is missing or wrong.
+	Reads: config.luau, docs/sounds.json, src/shared/Rules.luau,
+	src/shared/Sound.luau.
 	Run: lune run tests/sound.spec.luau
 ]]--
 
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local config = require("../config")
+local Rules = require("../src/shared/Rules")
 local Sound = require("../src/shared/Sound")
 
 local checks = 0
@@ -356,5 +361,96 @@ local emptyBridge = Sound.new(testSettings(false), config.soundGroups, {
 })
 emptyBridge:play("packTake")
 check("server bridge does not fire an empty id (silent fallback)", #emptyFired == 0)
+
+-- 10. Config validation fails on a volume outside 0 to 1 or a missing group.
+local function configWith(mutator: (any) -> ()): any
+	local copy = table.clone(config)
+	copy.soundGroups = {}
+	for key, group in config.soundGroups do
+		copy.soundGroups[key] = table.clone(group)
+	end
+	copy.sounds = {}
+	for moment, slot in config.sounds do
+		copy.sounds[moment] = table.clone(slot)
+	end
+	copy.soundDefaults = table.clone(config.soundDefaults)
+	mutator(copy)
+	return copy
+end
+
+local loudGroup = configWith(function(copy)
+	copy.soundGroups.effects.volume = 1.5
+end)
+local loudGroupProblem = Rules.validateConfig(loudGroup)
+check(
+	"config validation fails when a group volume is outside 0 to 1",
+	loudGroupProblem ~= nil and string.find(loudGroupProblem, "sound group effects volume must be in 0 to 1", 1, true) ~= nil,
+	tostring(loudGroupProblem)
+)
+
+local loudSlot = configWith(function(copy)
+	copy.sounds.packTake.volume = 2
+end)
+local loudSlotProblem = Rules.validateConfig(loudSlot)
+check(
+	"config validation fails when a sound volume is outside 0 to 1",
+	loudSlotProblem ~= nil and string.find(loudSlotProblem, "sound packTake volume must be in 0 to 1", 1, true) ~= nil,
+	tostring(loudSlotProblem)
+)
+
+local missingGroup = configWith(function(copy)
+	copy.soundGroups.music = nil
+end)
+local missingGroupProblem = Rules.validateConfig(missingGroup)
+check(
+	"config validation fails when a sound group is missing",
+	missingGroupProblem ~= nil and string.find(missingGroupProblem, "sound group music is missing", 1, true) ~= nil,
+	tostring(missingGroupProblem)
+)
+
+local badDefault = configWith(function(copy)
+	copy.soundDefaults.rewards = 150
+end)
+local badDefaultProblem = Rules.validateConfig(badDefault)
+check(
+	"config validation fails when a default sound setting is out of range",
+	badDefaultProblem ~= nil and string.find(badDefaultProblem, "soundDefaults rewards must be in 0 to 100", 1, true) ~= nil,
+	tostring(badDefaultProblem)
+)
+
+-- 11. Saved sound settings load and clamp; wrong or missing values use defaults.
+local emptyLoad = Rules.normalizeSoundSettings(config, nil)
+check(
+	"missing saved sound settings load as 100 each",
+	emptyLoad.effects == 100 and emptyLoad.rewards == 100 and emptyLoad.music == 100,
+	string.format("%s/%s/%s", tostring(emptyLoad.effects), tostring(emptyLoad.rewards), tostring(emptyLoad.music))
+)
+
+local wildLoad = Rules.normalizeSoundSettings(config, { effects = 250, rewards = -30, music = "loud" })
+check(
+	"saved sound settings clamp into 0 to 100 and wrong types use the default",
+	wildLoad.effects == 100 and wildLoad.rewards == 0 and wildLoad.music == 100,
+	string.format("%s/%s/%s", tostring(wildLoad.effects), tostring(wildLoad.rewards), tostring(wildLoad.music))
+)
+
+local keptLoad = Rules.normalizeSoundSettings(config, { effects = 40, rewards = 70.4, music = 0 })
+check(
+	"valid saved sound settings load unchanged (rounded to whole numbers)",
+	keptLoad.effects == 40 and keptLoad.rewards == 70 and keptLoad.music == 0,
+	string.format("%s/%s/%s", tostring(keptLoad.effects), tostring(keptLoad.rewards), tostring(keptLoad.music))
+)
+
+local badSaved = Rules.validateSoundSettings(config, { effects = 100, rewards = 101, music = 100 })
+local missingSaved = Rules.validateSoundSettings(config, { effects = 50, music = 50 })
+local goodSaved = Rules.validateSoundSettings(config, { effects = 50, rewards = 0, music = 100 })
+check(
+	"saved settings out of range or missing a key fail validation",
+	badSaved ~= nil
+		and string.find(badSaved, "sound setting rewards 101 is outside 0 to 100", 1, true) ~= nil
+		and missingSaved ~= nil
+		and string.find(missingSaved, "sound setting rewards is missing", 1, true) ~= nil
+		and goodSaved == nil,
+	tostring(badSaved)
+)
 
 print(string.format("PASS: %d sound checks", checks))

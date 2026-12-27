@@ -10,6 +10,49 @@
 
 local Rules = {}
 
+-- Sound setting keys: one 0 to 100 player control per SoundService group.
+Rules.SOUND_GROUPS = { "effects", "rewards", "music" }
+-- Player attribute that mirrors each saved sound setting.
+Rules.SOUND_ATTRIBUTES = { effects = "SoundEffects", rewards = "SoundRewards", music = "SoundMusic" }
+
+-- Clamp one saved or sent sound setting to soundMin..soundMax. A missing or
+-- wrong value returns that group's default from soundDefaults.
+function Rules.normalizeSoundSetting(config, key: string, value): number
+	local default = config.soundDefaults[key]
+	if type(value) ~= "number" or value ~= value then
+		return default
+	end
+	local rounded = math.floor(value + 0.5)
+	return math.clamp(rounded, config.soundMin, config.soundMax)
+end
+
+-- Load the three saved sound settings. Missing or wrong entries keep defaults.
+function Rules.normalizeSoundSettings(config, raw): { [string]: number }
+	local settings = {}
+	for _, key in Rules.SOUND_GROUPS do
+		settings[key] = Rules.normalizeSoundSetting(config, key, if type(raw) == "table" then raw[key] else nil)
+	end
+	return settings
+end
+
+-- Return a problem string when any of the three settings is missing or out of
+-- range; nil when all three are valid whole numbers in soundMin..soundMax.
+function Rules.validateSoundSettings(config, settings): string?
+	if type(settings) ~= "table" then
+		return "sound settings must be a table"
+	end
+	for _, key in Rules.SOUND_GROUPS do
+		local value = settings[key]
+		if type(value) ~= "number" or value ~= value then
+			return "sound setting " .. key .. " is missing"
+		end
+		if value < config.soundMin or value > config.soundMax then
+			return string.format("sound setting %s %g is outside %g to %g", key, value, config.soundMin, config.soundMax)
+		end
+	end
+	return nil
+end
+
 function Rules.carrySpeed(config): number
 	return config.walkSpeed * config.carrySpeedFactor
 end
@@ -285,6 +328,47 @@ function Rules.validateConfig(config): string?
 	end
 	if type(config.saveInterval) ~= "number" or config.saveInterval <= 0 then
 		return "saveInterval must be positive"
+	end
+	if type(config.soundGroups) ~= "table" then
+		return "soundGroups must be a table"
+	end
+	for _, key in Rules.SOUND_GROUPS do
+		local group = config.soundGroups[key]
+		if type(group) ~= "table" then
+			return "sound group " .. key .. " is missing"
+		end
+		if type(group.volume) ~= "number" or group.volume ~= group.volume or group.volume < 0 or group.volume > 1 then
+			return "sound group " .. key .. " volume must be in 0 to 1"
+		end
+	end
+	if type(config.sounds) ~= "table" then
+		return "sounds must be a table"
+	end
+	for moment, slot in config.sounds do
+		if type(slot) ~= "table" then
+			return "sound slot " .. tostring(moment) .. " must be a table"
+		end
+		if type(slot.volume) ~= "number" or slot.volume ~= slot.volume or slot.volume < 0 or slot.volume > 1 then
+			return "sound " .. tostring(moment) .. " volume must be in 0 to 1"
+		end
+		if type(slot.group) ~= "string" or config.soundGroups[slot.group] == nil then
+			return "sound " .. tostring(moment) .. " is missing a sound group"
+		end
+	end
+	if type(config.soundDefaults) ~= "table" then
+		return "soundDefaults must be a table"
+	end
+	if type(config.soundMin) ~= "number" or type(config.soundMax) ~= "number" or config.soundMin < 0 or config.soundMax > 100 or config.soundMin >= config.soundMax then
+		return "soundMin and soundMax must be whole ranges inside 0 to 100"
+	end
+	if type(config.soundStep) ~= "number" or config.soundStep <= 0 then
+		return "soundStep must be positive"
+	end
+	for _, key in Rules.SOUND_GROUPS do
+		local default = config.soundDefaults[key]
+		if type(default) ~= "number" or default < config.soundMin or default > config.soundMax then
+			return "soundDefaults " .. key .. " must be in " .. tostring(config.soundMin) .. " to " .. tostring(config.soundMax)
+		end
 	end
 	if config.allowPvp ~= false then
 		return "allowPvp must stay false: this template has no PvP code"

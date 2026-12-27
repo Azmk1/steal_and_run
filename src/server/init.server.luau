@@ -3,15 +3,16 @@
 
 	What: the server owns every rule: plot claim and release, item pickup and
 	deposit, coins, income, rebirth, guardians and saving. The client reads
-	attributes and fires five requests: ClaimPlot, ReleasePlot, DropItem,
-	Rebirth and BuyUpgrade. The server fires PlaySound to clients.
+	attributes and fires six requests: ClaimPlot, ReleasePlot, DropItem,
+	Rebirth, BuyUpgrade and SetSoundVolume. The server fires PlaySound to clients.
 	Reads: config (sessionLength, saveInterval, sounds); player characters and
-	the six RemoteEvents under ReplicatedStorage.Remotes.
+	the seven RemoteEvents under ReplicatedStorage.Remotes.
 	Calls: World.build, Plots.init/claim/release/reserveOnLeave/teleportToPlot,
 	Items.init/lose/drop, Guardians.init/wake/release, Economy.init/deposit/
-	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove,
-	Sound.init/play/guardianWake/guardianSleep. Hooks wire pickup to guardian
-	wake and sound, deposit to economy and sound, catch to item loss and sound.
+	rebirth/buyUpgrade, PlayerData.load/refresh/applySpeed/save/saveAll/remove/
+	setSoundSetting, Sound.init/play/guardianWake/guardianSleep. Hooks wire pickup
+	to guardian wake and sound, deposit to economy and sound, catch to item loss
+	and sound.
 ]]
 
 local Players = game:GetService("Players")
@@ -45,6 +46,7 @@ local dropItem = newRemote("DropItem")
 local rebirth = newRemote("Rebirth")
 local buyUpgrade = newRemote("BuyUpgrade")
 local playSound = newRemote("PlaySound")
+local setSoundVolume = newRemote("SetSoundVolume")
 
 local world = World.build()
 Plots.init(world)
@@ -178,6 +180,15 @@ buyUpgrade.OnServerEvent:Connect(function(player: Player)
 	if Economy.buyUpgrade(player) then
 		Sound.play("upgrade")
 	end
+end)
+
+-- Player sound setting: validate the key and value in PlayerData, which clamps
+-- to config.soundMin..soundMax and updates the SoundEffects/Rewards/Music attribute.
+setSoundVolume.OnServerEvent:Connect(function(player: Player, key: string, value: number)
+	if not PlayerData.get(player) then
+		return
+	end
+	PlayerData.setSoundSetting(player, key, value)
 end)
 
 task.spawn(function()
