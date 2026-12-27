@@ -5,24 +5,50 @@ free pack from a zone nest, carry it home to your plot, and deposit it for
 coins and coins per second. Rebirth costs coins, clears your deposited packs
 and raises your income. Progress saves to Roblox DataStore.
 
-Hard rules: free packs only, no PvP, no zone gates, flat blocky look.
+Hard rules: free packs only, no PvP, no zone gates, flat blocky look, R15 rigs
+only with the facing test, private until 1.0.0.
 
-## Numbers
+## One build command
 
-Every balance and size number is in one file: [`config.luau`](config.luau).
-That covers plots, lane and zones, prices, income, guardian speed, wake time,
-walk and carry speed, save timings and the part budget.
+```sh
+rojo build default.project.json -o build/game.rbxl
+```
 
-## Run the gate
-
-From this folder:
+## One test command
 
 ```sh
 python scripts/verify.py
 ```
 
-The gate runs Selene lint, Lune rules checks, a Rojo build to
-`build/game.rbxl` and Lune place structure checks. It does not run the Roblox
-engine. To play, open `build/game.rbxl` in Roblox Studio and press Play.
+Setup on a fresh clone (once): run `rokit install`, then add `$HOME/.rokit/bin`
+to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
+`rokit.toml`: Lune 0.11.2, Rojo 7.8.1, Selene 0.33.0.
 
-Tools are pinned in `rokit.toml`: Lune 0.11.2, Rojo 7.8.1, Selene 0.33.0.
+The test gate runs Selene lint, Lune rules checks, a Rojo build to
+`build/game.rbxl`, Lune place structure checks and the R15 facing gate. It does
+not run the Roblox engine.
+
+## First 10 minutes
+
+1. Clone the repo and open its folder.
+2. Run `rokit install`, then `export PATH="$HOME/.rokit/bin:$PATH"`.
+3. Run `rojo build default.project.json -o build/game.rbxl`.
+4. Run `python scripts/verify.py`. Wait for `PASS: steal-and-run template verify gate`.
+5. Open `build/game.rbxl` in Roblox Studio and press Play.
+6. You spawn on the middle plot behind the red SAFE LINE. You already own that plot.
+7. Walk forward to the first zone nest and press E (or tap) on the prompt to take a pack. Your speed drops from 16 to 12.8 studs/s, and the guardian wakes after 0.4 s.
+8. Run back across the red line to your plot. Stand on your plot to deposit: you get +10 coins and +1 coin/s, and the pack respawns at its nest after 5 s.
+9. Look at the HUD: Coins goes up every second. This is the loop working: **take pack -> run home -> deposit -> watch Coins and +/s rise.**
+10. Open `config.luau` and change one number (try `prices` or `guardianSpeed`), run the test command again, rebuild, and press Play to feel the change.
+
+## Numbers
+
+Every number a player can feel is in one file: [`config.luau`](config.luau).
+See [`docs/CONFIG.md`](docs/CONFIG.md) for every setting, its default, its safe
+range and what breaks outside it. For common edits with exact file and line
+ranges, see [`docs/HOW_TO_CHANGE.md`](docs/HOW_TO_CHANGE.md).
+
+## For an AI or new developer
+
+Read [`AGENTS.md`](AGENTS.md) first. It has the folder map, the never-break
+rules, build and test commands, and the never-touch list.
