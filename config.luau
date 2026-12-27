@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.7.0 and stays unpublished until 1.0.0.
-	version = "0.7.0",
+	-- Game version. This build is 0.8.0 and stays unpublished until 1.0.0.
+	version = "0.8.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -51,6 +51,23 @@ local config = {
 
 	-- Item and economy
 	itemName = "pack",
+	-- Pack index: every pack in the game. Real manhwa titles stay plain text
+	-- only (no cover art, no character art, no logos). Each entry:
+	--   id    = stable saved key used in PlayerData foundPacks (never rename it)
+	--   zone  = zone index 1..zoneCount whose nest can give this pack
+	--   name  = title shown in the INDEX panel after the pack is found
+	--   color = row text colour in the INDEX panel; must be at least 4.5:1 on hudColors.panel
+	-- When a player takes a pack from a zone nest, the server marks the first
+	-- pack of that zone that is not found yet. The index is a collection: it
+	-- survives rebirth and is never cleared. See docs/INDEX.md.
+	packs = {
+		{ id = "z1_solo", zone = 1, name = "Solo Leveling", color = { r = 255, g = 220, b = 120 } },
+		{ id = "z1_noblesse", zone = 1, name = "Noblesse", color = { r = 140, g = 230, b = 150 } },
+		{ id = "z2_tower", zone = 2, name = "Tower of God", color = { r = 130, g = 220, b = 255 } },
+		{ id = "z2_lookism", zone = 2, name = "Lookism", color = { r = 255, g = 170, b = 90 } },
+		{ id = "z3_highschool", zone = 3, name = "God of High School", color = { r = 255, g = 140, b = 190 } },
+		{ id = "z3_reader", zone = 3, name = "Omniscient Reader", color = { r = 200, g = 170, b = 255 } },
+	},
 	-- prices: coins added once when an item from that zone is deposited.
 	prices = { 10, 30, 60 },
 	-- incomePerSecond: coins per second for each deposited item from that zone.
@@ -164,11 +181,15 @@ local config = {
 	hudNumberSuffixes = { "K", "M", "B", "T" },
 	-- General HUD text size. Every HUD label and button is at least this size.
 	hudTextSize = 14,
-	-- Left side buttons (SHOP stacked; INDEX is not built: there is no pack list system yet).
+	-- Left side buttons: SHOP sits at the edge inset (12, 68); INDEX sits below it at (40, 120).
 	hudSideButtonWidth = 96,
 	hudSideButtonHeight = 44,
-	-- Bottom-left readouts (Speed, Cash), stacked above the thumbstick keep-out zone.
-	hudReadoutWidth = 144,
+	hudIndexButtonX = 40,
+	hudIndexButtonY = 120,
+	-- Bottom-left readouts (Speed, Cash), one line each at y=120 and y=152, to the right of
+	-- the INDEX button and left of the hotbar, above the thumbstick keep-out zone.
+	hudReadoutLeftOffset = 144,
+	hudReadoutWidth = 132,
 	hudReadoutHeight = 28,
 	hudReadoutGap = 4,
 	hudReadoutTopOffset = 120,
@@ -198,6 +219,20 @@ local config = {
 	hudShopRowHeight = 22,
 	hudShopRowGap = 2,
 	hudShopPanelTopOffset = 120,
+	-- INDEX panel: every pack listed by zone. Found packs show their title in their colour;
+	-- unfound packs show hudText.indexHidden in a dim colour. The list pages by hudIndexPageSize
+	-- rows, with PREV and NEXT buttons. The index is a collection and survives rebirth.
+	hudIndexPanelWidth = 260,
+	hudIndexPanelHeight = 196,
+	hudIndexPanelTopOffset = 172,
+	hudIndexPanelPad = 12,
+	hudIndexTitleHeight = 24,
+	hudIndexTitleGap = 4,
+	hudIndexPageSize = 4,
+	hudIndexRowHeight = 22,
+	hudIndexRowGap = 2,
+	hudIndexPageGap = 6,
+	hudIndexButtonGap = 12,
 	-- Speed readout refresh period in seconds.
 	hudSpeedRefreshSeconds = 0.25,
 	-- Keep-out zones for Roblox mobile controls (offsets from screen corners, 812 x 375 design).
@@ -216,6 +251,7 @@ local config = {
 		red = { r = 184, g = 44, b = 44 },
 		slotEmpty = { r = 24, g = 28, b = 40 },
 		slotLocked = { r = 44, g = 104, b = 190 },
+		dim = { r = 150, g = 160, b = 180 },
 	},
 	-- Every HUD string. Templates use %s placeholders only and are filled with the
 	-- output of Format.number or text from config. No other file hard-codes HUD text.
@@ -238,6 +274,12 @@ local config = {
 		shopMax = "MAX",
 		shopBuy = "BUY %s",
 		shopBuyMax = "MAX",
+		index = "INDEX",
+		indexTitle = "INDEX %s/%s",
+		indexRow = "%s  %s",
+		indexHidden = "???",
+		indexPrev = "PREV",
+		indexNext = "NEXT",
 		plotClaim = "CLAIM PLOT",
 		plotRelease = "RELEASE PLOT",
 		plotLocked = "DROP FIRST",
@@ -284,6 +326,11 @@ for _, color in config.hudColors do
 	table.freeze(color)
 end
 table.freeze(config.hudColors)
+for _, pack in config.packs do
+	table.freeze(pack.color)
+	table.freeze(pack)
+end
+table.freeze(config.packs)
 table.freeze(config.hudText)
 table.freeze(config.hudNumberSuffixes)
 table.freeze(config.hudKeepoutThumbstick)
