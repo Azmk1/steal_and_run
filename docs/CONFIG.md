@@ -10,7 +10,7 @@ checked by `tests/place.spec.luau`.
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.7.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.7.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.8.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.8.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -57,6 +57,7 @@ checked by `tests/place.spec.luau`.
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
 | `itemName` | `"pack"` | Generic name of the pick-up in prompts and HUD hints. | Short generic word, 2 to 12 letters. | Empty string fails validation. Brand names break the free packs only rule. |
+| `packs` | 6 entries: `z1_solo` "Solo Leveling", `z1_noblesse` "Noblesse", `z2_tower` "Tower of God", `z2_lookism` "Lookism", `z3_highschool` "God of High School", `z3_reader` "Omniscient Reader", each with `zone`, `name` and `color` | Every pack in the game: the pack index list. Real manhwa titles are plain text only (no cover art). Each entry has a stable `id` (saved key), `zone`, plain-text `name` and row `color`. | Unique non-empty ids; one or more packs; `zone` whole number 1 to `zoneCount`; non-empty names; `color` rgb at least 4.5:1 on `hudColors.panel`. | Duplicate or empty id, a zone outside 1 to `zoneCount`, an empty name or a colour under 4.5:1 on navy fails `Rules.validateConfig` / `tests/index.spec.luau`. Renaming an id loses old saved found entries. See `docs/INDEX.md`. |
 | `prices` | `{ 10, 30, 60 }` | Coins added once when an item from that zone is deposited. | One number per zone, 0 or more. | Wrong length or negative value fails validation. `0` pays nothing on deposit; huge values inflate the economy. |
 | `incomePerSecond` | `{ 1, 2, 4 }` | Coins per second for each deposited item from that zone. | One number per zone, 0 or more. | Wrong length or negative value fails validation. `0` makes deposits useless; huge values make income explode. |
 | `itemRespawnTime` | `5` | Seconds before the pick-up returns after drop, loss or deposit. | 0 to 60. | Negative fails validation. `0` gives instant respawn and removes risk; very long leaves the nest empty. |
@@ -165,8 +166,11 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | `hudNumberSuffixes` | `{ "K", "M", "B", "T" }` | Suffixes for each 1000x step, in order. | Four short non-empty strings. | Missing or empty suffix prints a bare number; too few suffixes caps the display at T. |
 | `hudTextSize` | `14` | Text size for every HUD label, button, slot and notice. | 14 to 18. | Below 14 fails the HUD check and is hard to read on a phone. |
 | `hudSideButtonWidth` | `96` | Width of the left SHOP button. | 80 to 120. | Too small clips the label; too wide covers the top info. |
-| `hudSideButtonHeight` | `44` | Height of the left SHOP button (and the SHOP BUY button). | 44 to 56. | Below 44 fails the 44 px touch target rule. |
-| `hudReadoutWidth` | `144` | Width of the Speed and Cash readouts. | 120 to 180. | Too small clips `Speed: 12.8`; too wide reaches the hotbar area. |
+| `hudSideButtonHeight` | `44` | Height of the left SHOP and INDEX buttons, the SHOP BUY button and the INDEX page buttons. | 44 to 56. | Below 44 fails the 44 px touch target rule. |
+| `hudIndexButtonX` | `40` | Pixels from the left to the INDEX button (below SHOP). | 40 to 60; keep clear of the readouts at x=144. | Too low overlaps the SHOP button edge; too high reaches the readouts. |
+| `hudIndexButtonY` | `120` | Pixels from the top to the INDEX button. | 120 to 130; below SHOP (ends at 112) and above the thumbstick box (starts at screen y=195). | Lower overlaps SHOP; higher moves toward the thumbstick zone. |
+| `hudReadoutLeftOffset` | `144` | Pixels from the left to the Speed and Cash readouts (right of the INDEX button, left of the hotbar). | 140 to 160. | Too low overlaps the INDEX button; too high reaches the hotbar at x=284. |
+| `hudReadoutWidth` | `132` | Width of the Speed and Cash readouts. | 120 to 140 at defaults; keep the right edge left of the hotbar (x=284). | Too small clips `Speed: 12.8`; too wide overlaps the hotbar. |
 | `hudReadoutHeight` | `28` | Height of one readout line. | 24 to 36. | Below 24 clips 14 px text. |
 | `hudReadoutGap` | `4` | Pixels between the Speed and Cash lines. | 0 to 12. | Negative overlaps the lines. |
 | `hudReadoutTopOffset` | `120` | Pixels from the top to the Speed line; Cash sits below it. | 112 to 130; keep the pair above the thumbstick keep-out box. | Lower overlaps the thumbstick zone; higher crowds the SHOP button. |
@@ -191,11 +195,22 @@ deposit, rebirth, upgrade, music) have an Approved id; music is a 40 s loop.
 | `hudShopRowHeight` | `22` | Height of one upgrade row. | 20 to 30. | Below 20 clips 14 px text. |
 | `hudShopRowGap` | `2` | Pixels between upgrade rows. | 0 to 8. | Negative overlaps rows. |
 | `hudShopPanelTopOffset` | `120` | Pixels from the top to the SHOP panel. | 116 to 140; below the SHOP button (ends at 112). | Lower overlaps the SHOP button. |
+| `hudIndexPanelWidth` | `260` | Width of the INDEX panel. | 240 to 300; keep the BUY-style row text readable. | Too small clips `Zone 3  God of High School`; wider covers the play view or the hotbar. |
+| `hudIndexPanelHeight` | `196` | Height of the INDEX panel. | Must fit pad, title, rows and page buttons: 186 to 200. | Too small pushes the page buttons outside the panel; too tall leaves the 375 px safe area at y=172. |
+| `hudIndexPanelTopOffset` | `172` | Pixels from the top to the INDEX panel (below the INDEX button, ends at 164). | 172 to 179 so panel top + height stays inside 375. | Lower overlaps the INDEX button; higher leaves the 375 px safe area. |
+| `hudIndexPanelPad` | `12` | Inner margin of the INDEX panel. | 8 to 20. | Too small touches the edge; too large shrinks the rows. |
+| `hudIndexTitleHeight` | `24` | Height of the INDEX title line (`INDEX 1/2`). | 22 to 32. | Below 22 clips 14 px text. |
+| `hudIndexTitleGap` | `4` | Pixels between the INDEX title and the first row. | 0 to 12. | Negative overlaps the title. |
+| `hudIndexPageSize` | `4` | Rows shown per INDEX page. | 1 to 6; more rows need a taller `hudIndexPanelHeight`. | More rows than fit push the page buttons outside the panel; with 6 packs and 4 rows there are 2 pages. |
+| `hudIndexRowHeight` | `22` | Height of one INDEX row. | 20 to 30. | Below 20 clips 14 px text. |
+| `hudIndexRowGap` | `2` | Pixels between INDEX rows. | 0 to 8. | Negative overlaps rows. |
+| `hudIndexPageGap` | `6` | Pixels between the last row and the page buttons. | 0 to 12. | Negative overlaps rows; large pushes buttons out of the panel. |
+| `hudIndexButtonGap` | `12` | Pixels between the PREV and NEXT buttons. | 0 to 20. | Negative overlaps the buttons; large shrinks them below 44 px. |
 | `hudSpeedRefreshSeconds` | `0.25` | Seconds between Speed readout polls of the humanoid WalkSpeed. | 0.1 to 0.5. | Too small polls every frame; too large the readout lags. |
 | `hudKeepoutThumbstick` | `{ x = 12, y = 12, width = 150, height = 168 }` | Bottom-left box kept clear for the Roblox thumbstick (offsets from the bottom-left corner). | At least 150 x 150; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the thumbstick on a phone. |
 | `hudKeepoutJump` | `{ x = 12, y = 12, width = 130, height = 95 }` | Bottom-right box kept clear for the Roblox jump button (offsets from the bottom-right corner). | At least 120 x 90; keep visible widgets outside it. | Any visible widget inside it fails the HUD check and covers the jump button. |
-| `hudColors` | `{ panel = rgb(24,28,40), text = rgb(255,255,255), accent = rgb(120,220,255), blue = rgb(44,104,190), blueDark = rgb(38,58,96), green = rgb(36,120,80), purple = rgb(120,64,170), red = rgb(184,44,44), slotEmpty = rgb(24,28,40), slotLocked = rgb(44,104,190) }` | Every HUD colour: navy glass panel, white text, cyan accent, blue, green, purple and red buttons, empty and locked hotbar slots. | Text on each background must be at least 4.5:1; white on blue 5.47:1, on green 5.42:1, on purple 6.75:1, on red 6.10:1, on navy 16.9:1; cyan on navy 10.91:1. | A colour pair under 4.5:1 fails `tests/hud.spec.luau`. |
-| `hudText` | table of every HUD string and `%s` template | All HUD words: top info, save prefix, hints, Speed and Cash templates, SHOP panel words, button labels, notice lines, SOUND panel words. | Non-empty strings; templates use `%s` only, filled with `Format.number` output or config text. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. The steal and caught notices must differ. |
+| `hudColors` | `{ panel = rgb(24,28,40), text = rgb(255,255,255), accent = rgb(120,220,255), blue = rgb(44,104,190), blueDark = rgb(38,58,96), green = rgb(36,120,80), purple = rgb(120,64,170), red = rgb(184,44,44), slotEmpty = rgb(24,28,40), slotLocked = rgb(44,104,190), dim = rgb(150,160,180) }` | Every HUD colour: navy glass panel, white text, cyan accent, blue, green, purple and red buttons, empty and locked hotbar slots, dim colour for unfound INDEX rows. | Text on each background must be at least 4.5:1; white on blue 5.47:1, on green 5.42:1, on purple 6.75:1, on red 6.10:1, on navy 16.9:1; cyan on navy 10.91:1; dim on navy 6.46:1. | A colour pair under 4.5:1 fails `tests/hud.spec.luau` and `tests/index.spec.luau`. |
+| `hudText` | table of every HUD string and `%s` template | All HUD words: top info, save prefix, hints, Speed and Cash templates, SHOP panel words, INDEX words (`index`, `indexTitle`, `indexRow`, `indexHidden`, `indexPrev`, `indexNext`), button labels, notice lines, SOUND panel words. | Non-empty strings; templates use `%s` only, filled with `Format.number` output or config text. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. The steal and caught notices must differ. `indexHidden` is the only text an unfound pack shows. |
 
 ## Rules and targets
 
