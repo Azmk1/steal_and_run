@@ -383,7 +383,7 @@ function VFX.caught(player: Player, _zoneIndex: number)
 	emitSparks(core, 18, RED, duration, 10, 0.4)
 
 	local light = Instance.new("PointLight")
-	light.Name = "WingLight"
+	light.Name = "CatchLight"
 	light.Color = RED
 	light.Brightness = 3
 	light.Range = 12
