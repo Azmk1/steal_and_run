@@ -7,7 +7,7 @@
 
 	Change values here first. Use generic words only: item, pack, zone, guardian.
 	All numbers are starting values, not measured facts. Test in Studio before
-you trust a feel or balance claim.
+	you trust a feel or balance claim.
 ]]
 
 local config = {
