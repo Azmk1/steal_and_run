@@ -341,44 +341,110 @@ for _, prop in plan.props do
 	end
 end
 local baseColor = if baseProp then baseProp.parts[1].color else { r = 0, g = 0, b = 0 }
+local expectedBaseWidth = config.plotCount * (config.plotSize.x + config.plotGap) + config.plotGap
+local baseFloor = if baseProp then baseProp.parts[1] else nil
 local baseDetail = "missing Base prop"
-if baseProp then
+if baseProp and baseFloor then
 	baseDetail = string.format(
-		"1 slab, 1 checker overlay, %d x %d tiles, rgb(%d,%d,%d)",
-		baseProp.checkers[1].columns,
-		baseProp.checkers[1].rows,
+		"1 slab, %.0f x %.0f studs, %s top, no checker overlay, rgb(%d,%d,%d)",
+		baseFloor.size.x,
+		baseFloor.size.z,
+		baseFloor.topSurface,
 		baseColor.r,
 		baseColor.g,
 		baseColor.b
 	)
 end
 check(
-	"base field is one bright green slab with one checker overlay (protects: wide flat green base, not many parts)",
+	"base field is one wide bright green studded slab with no painted checker (protects: wide flat studded green base like the chosen layout)",
 	baseProp ~= nil
+		and baseFloor ~= nil
 		and #baseProp.parts == 1
-		and #baseProp.checkers == 1
-		and baseColor.g > baseColor.r
-		and baseColor.g > baseColor.b
-		and baseProp.checkers[1].columns * baseProp.checkers[1].rows >= 4,
+		and #baseProp.checkers == 0
+		and baseFloor.size.x == expectedBaseWidth
+		and baseFloor.size.z == config.plotSize.z + config.plotGap
+		and baseFloor.topSurface == WorldPlan.BASE_TOP_SURFACE
+		and baseColor.g >= 190
+		and baseColor.g > baseColor.r + 60
+		and baseColor.g > baseColor.b + 60,
 	baseDetail
 )
 
 local wallOk = wallProp ~= nil and #wallProp.parts == 2 and #wallProp.checkers == 2
 local wallHeight = 0
+local wallTileDetail = "missing Wall prop"
 if wallProp then
 	wallHeight = wallProp.parts[1].size.y
 	for _, part in wallProp.parts do
 		local startZ = part.position.z - part.size.z / 2
 		local endZ = part.position.z + part.size.z / 2
-		if part.size.y < 9 - 1e-9 or part.size.y > 10 + 1e-9 or startZ > 1e-9 or endZ < config.laneLength - 1e-9 then
+		if part.size.y < 9 - 1e-9
+			or part.size.y > 10 + 1e-9
+			or math.abs(startZ - config.safeLineDepth / 2) > 1e-9
+			or endZ < config.laneLength - 1e-9
+		then
 			wallOk = false
 		end
 	end
+	if #wallProp.checkers == 2 then
+		local checker = wallProp.checkers[1]
+		local tileWidth = config.laneLength / checker.columns
+		local tileHeight = wallHeight / checker.rows
+		local ratio = math.max(tileWidth / tileHeight, tileHeight / tileWidth)
+		local colorsDiffer = colorKey(checker.colors[1]) ~= colorKey(checker.colors[2])
+		if ratio > 1.05 or tileHeight < WorldPlan.MIN_PART_SIZE or not colorsDiffer then
+			wallOk = false
+		end
+		wallTileDetail = string.format(
+			"2 walls, %.2f studs tall, z %.1f to %.1f, %d x %d tiles of %.2f x %.2f studs, 2 checker overlays",
+			wallHeight,
+			config.safeLineDepth / 2,
+			config.safeLineDepth / 2 + config.laneLength,
+			checker.columns,
+			checker.rows,
+			tileWidth,
+			tileHeight
+		)
+	end
 end
 check(
-	"two flat checker walls run up to the line and are 9 to 10 studs tall (protects: nobody can jump over the lane walls)",
+	"two flat checker walls sit flush against the safe line, are 9 to 10 studs tall and use square checker tiles (protects: no gap at the line, nobody can jump over the lane walls and the checker reads as a checker)",
 	wallOk,
-	string.format("2 walls, %.2f studs tall, z 0 to %d, 2 checker overlays", wallHeight, config.laneLength)
+	wallTileDetail
+)
+
+local fullSafeLine = nil
+for _, prop in plan.props do
+	if prop.kind == "SafeLine" then
+		fullSafeLine = prop
+	end
+end
+local safeLineOk = false
+local safeLineDetail = "missing SafeLine prop"
+if fullSafeLine then
+	local line = fullSafeLine.parts[1]
+	local lineColor = line.color
+	safeLineOk = line.size.x == expectedBaseWidth
+		and line.size.z == config.safeLineDepth
+		and math.abs(line.position.z - plan.placements.safeLineZ) < 1e-9
+		and line.position.z - line.size.z / 2 >= plan.placements.plotFrontZ
+		and lineColor.r > lineColor.g + 80
+		and lineColor.r > lineColor.b + 80
+	safeLineDetail = string.format(
+		"%.0f x %.1f studs (base edge %.0f), z=%.2f, rgb(%d,%d,%d)",
+		line.size.x,
+		line.size.z,
+		expectedBaseWidth,
+		line.position.z,
+		lineColor.r,
+		lineColor.g,
+		lineColor.b
+	)
+end
+check(
+	"the red Safe Zone line spans the full base edge in front of the plots (protects: every base exit is marked, not only the lane mouth)",
+	safeLineOk,
+	safeLineDetail
 )
 
 local packProblems = {}
