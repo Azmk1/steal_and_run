@@ -83,7 +83,8 @@ end
 
 function Rules.incomeMultiplier(config, rebirths: number, upgrades: number?): number
 	local upgradeCount = upgrades or 0
-	return config.rebirthMultiplier ^ rebirths * (1 + config.upgradeIncomeBonus * upgradeCount)
+	local rebirthFactor = math.min(config.rebirthMultiplier ^ rebirths, config.rebirthMultiplierCap)
+	return rebirthFactor * (1 + config.upgradeIncomeBonus * upgradeCount)
 end
 
 function Rules.incomePerSecond(config, items, rebirths: number, upgrades: number?, units): number
@@ -336,11 +337,18 @@ function Rules.indexRows(config, found, page: number, pageSize: number)
 	return rows, current
 end
 
-function Rules.canRebirth(config, state): boolean
-	return state.coins >= config.rebirthCost
+-- Coins the next rebirth costs at this rebirth count: rebirthCost grows by
+-- rebirthCostGrowth per rebirth, rounded to a whole coin.
+function Rules.rebirthCost(config, rebirths: number): number
+	local count = math.max(0, math.floor(rebirths))
+	return math.floor(config.rebirthCost * (config.rebirthCostGrowth ^ count) + 0.5)
 end
 
--- Rebirth pays the cost, clears deposited items and adds one rebirth.
+function Rules.canRebirth(config, state): boolean
+	return state.coins >= Rules.rebirthCost(config, state.rebirths)
+end
+
+-- Rebirth pays the grown cost, clears deposited items and adds one rebirth.
 -- The income multiplier applies to income earned after the rebirth.
 -- foundPacks is not part of this result: the index survives rebirth.
 -- units is not part of this result either: units stay through rebirth.
@@ -349,7 +357,7 @@ function Rules.rebirth(config, state)
 		return nil
 	end
 	return {
-		coins = state.coins - config.rebirthCost,
+		coins = state.coins - Rules.rebirthCost(config, state.rebirths),
 		items = {},
 		rebirths = state.rebirths + 1,
 	}
@@ -540,6 +548,12 @@ function Rules.validateConfig(config): string?
 	if type(config.rebirthMultiplier) ~= "number" or config.rebirthMultiplier < 1 then
 		return "rebirthMultiplier must be at least 1"
 	end
+	if type(config.rebirthCostGrowth) ~= "number" or config.rebirthCostGrowth < 1 then
+		return "rebirthCostGrowth must be at least 1"
+	end
+	if type(config.rebirthMultiplierCap) ~= "number" or config.rebirthMultiplierCap < config.rebirthMultiplier then
+		return "rebirthMultiplierCap must be at least rebirthMultiplier"
+	end
 	if type(config.upgradeBaseCost) ~= "number" or config.upgradeBaseCost <= 0 then
 		return "upgradeBaseCost must be positive"
 	end
@@ -563,6 +577,24 @@ function Rules.validateConfig(config): string?
 	end
 	if type(config.saveInterval) ~= "number" or config.saveInterval <= 0 then
 		return "saveInterval must be positive"
+	end
+	if type(config.saveLockSeconds) ~= "number" or config.saveLockSeconds < config.saveInterval then
+		return "saveLockSeconds must be at least saveInterval"
+	end
+	if type(config.saveLockWaitSeconds) ~= "number" or config.saveLockWaitSeconds <= 0 then
+		return "saveLockWaitSeconds must be positive"
+	end
+	if type(config.saveLockAttempts) ~= "number" or config.saveLockAttempts < 1 or config.saveLockAttempts % 1 ~= 0 then
+		return "saveLockAttempts must be a whole number of at least 1"
+	end
+	if type(config.saveRetrySeconds) ~= "number" or config.saveRetrySeconds <= 0 then
+		return "saveRetrySeconds must be positive"
+	end
+	if type(config.saveRetryGrowth) ~= "number" or config.saveRetryGrowth < 1 then
+		return "saveRetryGrowth must be at least 1"
+	end
+	if type(config.saveRetryMaxSeconds) ~= "number" or config.saveRetryMaxSeconds < config.saveRetrySeconds then
+		return "saveRetryMaxSeconds must be at least saveRetrySeconds"
 	end
 	if type(config.soundGroups) ~= "table" then
 		return "soundGroups must be a table"
