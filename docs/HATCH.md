@@ -1,0 +1,249 @@
+# HATCH.md — packs become characters
+
+A deposited pack now hatches instead of only paying coins. Stand on your own
+plot with a pack; the deposit starts an **8 second hatch** on your plot pad.
+When the timer ends, one walking **unit** appears, stands up and wanders inside
+your plot. Each unit pays coins per second to its owner for as long as you own
+it. Units are saved with player data and stay through rebirth. A pack still
+pays its one-time coin price and its item income exactly as before.
+
+All numbers live in `config.luau`. This file names every one with its default.
+
+## The loop
+
+1. Take a pack from a zone nest. The pack index marks it found (unchanged).
+2. Carry it home and step into **your own plot**. The deposit check in
+   `Items.deposit` requires `Plots.getIndex(player) == Plots.plotIndexAtPosition(root.Position)`,
+   so a pack dropped or lost on another plot never starts a hatch.
+3. The deposit hook in `init.server.luau` runs, in order: `Economy.deposit`
+   (coins + item count), `Hatch.start`, the deposit VFX, the deposit sound and
+   the guardian release.
+4. `Hatch.start` checks ownership again (`Plots.getOwner(plotIndex) == player`)
+   and starts a hatch job through `HatchCore.startHatch`. The pack box sits on
+   the pad, a timer label counts down above it and a ring of code parts fills
+   around it one part at a time.
+5. `hatchRipSeconds` before the end the pack **rips**: its parts tween apart,
+   `VFX.hatchRip` plays and the `hatchRipSound` cue plays.
+6. At the end the pack **bursts**: `VFX.hatchBurst`, the `hatchBurstSound` cue,
+   the pack and ring are destroyed, one unit is added to `PlayerData` and, if
+   the plot has fewer than `hatchMaxRigsPerPlot` rigs, a standard R15 unit rig
+   appears at the pad. It rises into standing over `hatchUnitStandSeconds`, then
+   walks inside the owner's plot only.
+7. The unit pays `incomePerSecond` for its variant. The deposit's coins, the
+   item income and the unit income all show in the HUD `Income` attribute.
+
+The hatch is server-side only. The client adds one readout, `UNITS n/6`.
+
+## Variants
+
+Three variants live in `config.units`. Names are plain-text manhwa titles
+only: no cover art, no character likeness, no logos. Each unit is Roblox's
+standard R15 body (cloned from `ServerStorage.GuardianR15`) with the same box
+accessories; only the 15 body parts and the two shoulder pads are tinted to the
+variant colour. The R15 facing gate (`tests/rig.spec.luau`) still covers the
+template, and `tests/hatch.spec.luau` runs the same R15 rules per variant.
+
+| id | name | colour (rgb) | income per second |
+| --- | --- | --- | --- |
+| `shadow` | Solo Leveling | 90, 40, 160 | 2 |
+| `noble` | Noblesse | 128, 18, 30 | 4 |
+| `tower` | Tower of God | 0, 70, 60 | 7 |
+
+Rule: a pack from **zone N** hatches variant `((N - 1) % #units) + 1`. Zone 1
+packs hatch `shadow`, zone 2 `noble`, zone 3 `tower`. With 3 zones every
+variant is reachable from the start and later zones pay more, matching their
+higher risk. `Rules.unitVariantForZone` holds that rule.
+
+Colours must stay visible on every plot floor colour and distinct from each
+other: `tests/hatch.spec.luau` checks at least 3:1 against all four plot floor
+colours and a colour distance of 90 or more between variants.
+
+## Every hatch number (defaults and safe range)
+
+| Setting | Default | What it does | Safe range | What breaks outside it |
+| --- | --- | --- | --- | --- |
+| `hatchTime` | `8` | Seconds a deposited pack takes to hatch. | 2 to 30. | 0 or less fails `Rules.validateConfig`. Very short removes the visible timer; very long makes the plot feel dead. `tests/hatch.spec.luau` pins the default to 8. |
+| `hatchRipSeconds` | `0.6` | Seconds before the end when the pack rips. | 0 to `hatchTime`. | At or past `hatchTime` fails validation. `0` fires the rip on the same tick as the burst. |
+| `hatchLabel` | `"HATCH %s"` | Timer text above the pack; `%s` is seconds left. | A string with one `%s`. | Missing `%s` fails validation. |
+| `hatchLabelTextSize` | `14` | Text size of the timer label in pixels. | 14 to 20. | Below 14 is hard to read on a phone. |
+| `hatchLabelWidth` | `5` | Billboard width scale of the timer label in studs. | 3 to 8. | Too narrow clips `HATCH 8`. |
+| `hatchLabelHeight` | `3.5` | Studs above the pack for the timer label. | 2 to 6. | Too low hides behind the pack. |
+| `hatchRingSegments` | `12` | Ring blocks around the pad; they light from 0 to 12. | Whole number 4 to 24. | Not a whole number or below 4 fails validation. |
+| `hatchRingRadius` | `3.2` | Ring radius in studs from the pad centre. | 2 to 5. | Too small clips the pack; too large crosses the plot edge on small plots. |
+| `hatchRingBlock` | `0.7` | Ring block length in studs. | 0.5 to 1.5. | Below 0.5 is too thin to see. |
+| `hatchRingHeight` | `0.3` | Ring block height in studs. | 0.2 to 0.6. | Too low is hard to see from the play camera. |
+| `hatchRingThickness` | `0.25` | Ring block depth in studs. | 0.2 to 0.6. | Too thin flickers at distance. |
+| `hatchRipSound` | `"packTake"` | Existing sound moment for the rip. `""` skips the cue. | A moment in `config.sounds`, or `""`. | An unknown moment fails validation. Empty or missing id plays nothing, logs once and carries on. |
+| `hatchBurstSound` | `"deposit"` | Existing sound moment for the burst. `""` skips the cue. | A moment in `config.sounds`, or `""`. | Same as the rip cue. |
+| `hatchRipOpen` | `0.8` | Studs each pack part moves out when the pack rips. | 0.3 to 2. | Too large flies off the pad; 0 gives no rip motion. |
+| `hatchMaxRigsPerPlot` | `6` | Walking unit rigs allowed on one plot. Extra units still pay income but get no rig. | Whole number 0 to 12; 6 is the HUD target. | Fractional or negative fails validation. More rigs cost more parts and frame time. |
+| `hatchUnitWalkSpeed` | `6` | Unit walk speed in studs/s. | 2 to 12. | 0 or less fails validation. Too fast looks like sliding; very slow looks frozen. |
+| `hatchUnitWalkStep` | `0.3` | Seconds between walking AI steps. The loop is throttled, never per frame. | 0.15 to 0.5. | 0 or less fails validation. Too small becomes a per-frame walk; too large jumps the unit. |
+| `hatchUnitPauseMin` | `1.0` | Shortest stand-still pause between walks in seconds. | 0.2 to 3. | Above `hatchUnitPauseMax` fails validation. |
+| `hatchUnitPauseMax` | `2.5` | Longest stand-still pause between walks in seconds. | `hatchUnitPauseMin` to 6. | Below `hatchUnitPauseMin` fails validation. |
+| `hatchUnitMargin` | `2` | Studs kept inside the plot edge while walking. | 0.5 to `plotSize.x / 2` and `plotSize.z / 2`. | 0 lets a unit walk across the border onto a neighbour plot or the lane. |
+| `hatchUnitSpread` | `2` | Studs between units lined up at the pad. | 1 to 4. | Units overlap at spawn when too small. |
+| `hatchUnitStandSeconds` | `0.8` | Seconds a new unit rises into standing before it walks. | 0.2 to 2. | 0 pops straight into walking. |
+| `hatchUnitStandRise` | `0.6` | Studs the unit rises from the pad while standing up. | 0.1 to 1.5. | Too large sinks the body into the floor at spawn. |
+| `units` | 3 entries, see table above | Unit variants. Each has a stable `id`, plain-text `name`, rgb `color` and `incomePerSecond`. | One or more; unique non-empty ids; non-empty names; income 0 or more. | Duplicate or empty id, empty name, bad colour or negative income fails validation. Renaming an id drops old saved counts on load. |
+| `hudUnitsLeftOffset` | `284` | Pixels from the left to the `UNITS n/6` readout. | 284 to 300 (right of the readouts, left of the right buttons). | Too low overlaps the Cash readout; too high reaches the right buttons. |
+| `hudUnitsTopOffset` | `120` | Pixels from the top to the `UNITS n/6` readout. | 104 to 130. | Lower overlaps the hint; higher moves toward the thumbstick keep-out. |
+| `hudUnitsWidth` | `132` | Width of the `UNITS n/6` readout. | 110 to 150. | Too small clips `UNITS 6/6`. |
+| `hudUnitsHeight` | `28` | Height of the `UNITS n/6` readout. | 24 to 36. | Below 24 clips 14 px text. |
+| `hudText.units` | `"UNITS %s/%s"` | Readout template: units shown, then the cap. | Non-empty template with two `%s`. | Missing text shows blank; a numeric format specifier in the client fails the HUD check. |
+
+`n` in `UNITS n/6` is the number of **rigged** units on the plot: the player's
+total units capped at `hatchMaxRigsPerPlot`. Units over the cap still pay, so
+the income line keeps rising while the readout holds at `6/6`.
+
+## Cap
+
+- `Rules.rigCountForUnits(config, units)` = `min(total units, hatchMaxRigsPerPlot)`.
+- `Rules.unitRigVariants(config, units)` lists at most 6 variant ids in
+  `config.units` order; those get rigs.
+- `PlayerData.addUnit` always adds the unit to the saved count, so every unit
+  pays `incomePerSecond` through `Rules.unitIncomePerSecond`.
+- `HatchCore.addUnit` returns `false` over the cap, so no rig is spawned. No
+  rig is ever created for the extra units, on hatch or on rejoin.
+
+## Saved data and old saves
+
+`PlayerData` saves `state.units`, a map of variant id to whole count, for
+example `{ shadow = 2, tower = 1 }`.
+
+- **Save version 3** adds `units`. `SAVE_VERSION` in `PlayerData.luau` is 3.
+- **Normalize rule:** `Rules.normalizeUnits(config, raw)` keeps only ids that
+  exist in `config.units`, drops unknown or removed variants, floors counts and
+  drops zero, negative and non-number values. `nil` or a wrong type gives `{}`.
+  The same rule runs on load, and `Rules.unitsForSave` filters on save.
+- **Old saves:** a version 1 save (no `foundPacks`, no `units`) and a version 2
+  save (found packs, no `units`) both load with no units. Nothing is lost and
+  the next save writes the record as version 3 with `foundPacks` and `units`.
+- **Pending hatches are not saved.** A hatch job lives in server memory for 8
+  seconds. If a player leaves or releases the plot mid-hatch, the hatch is
+  cleared and that unit is not granted; the pack's coins and item count were
+  already paid at deposit.
+
+## Rebirth keeps units
+
+**Units survive rebirth.** Rebirth clears deposited item counts and resets the
+item side of income; the units are the reward for the time already spent, so
+they stay as your collection of characters on the plot.
+
+- `Rules.rebirth` returns only coins, items and rebirths.
+- `Economy.rebirth` copies only those three fields; `state.units` is untouched.
+- `Rules.incomePerSecond` adds unit income to item income and then applies the
+  rebirth multiplier and the upgrade bonus, so units keep paying and still grow
+  after each rebirth.
+
+`tests/hatch.spec.luau` checks: units before rebirth equal units after, and unit
+income after one rebirth carries the 1.5x multiplier.
+
+## Rigs, leaving, respawn and no leaks
+
+- `HatchCore` (pure, in `src/shared/HatchCore.luau`) owns the ledger: pending
+  hatch jobs per plot and the variant ids of rigs that exist per plot.
+- `Hatch.luau` owns the Roblox instances: `Workspace.World.Hatches` for packs,
+  labels and rings, `Workspace.World.Units` for walking R15 rigs.
+- On **leave** (`Players.PlayerRemoving`) or **plot release**, `Hatch.clearPlot`
+  destroys every rig and hatch on that plot and empties its ledger entry.
+- On **claim** and **join**, `Hatch.sync` calls `HatchCore.syncUnits` with the
+  player's saved units and spawns a rig for each newly added variant.
+- On **respawn** (`CharacterAdded`), `Hatch.sync` runs again: rigs already on
+  the plot count toward the target, so nothing is duplicated. Another player
+  cannot claim a plot whose rigs exist: rigs are cleared before the plot is
+  reserved on leave.
+- If the unit rig template or its Humanoid or root is missing, `Hatch` warns
+  once and the unit still counts and pays; no error is thrown.
+
+## Movement AI
+
+Walking is throttled like the guardian state machine, but with a fixed step:
+the `Heartbeat` handler accumulates time and runs `updateUnits` only when the
+accumulator reaches `hatchUnitWalkStep` (0.3 s). Each step moves every unit
+toward a random target inside its owner's plot by at most
+`hatchUnitWalkSpeed * elapsed`. The target is picked inside
+`plotCentre ± (plotSize / 2 - hatchUnitMargin)`, so it is always inside the
+owner's plot, never on another plot or the lane. On arrival the unit pauses for
+a random time between `hatchUnitPauseMin` and `hatchUnitPauseMax`, then picks
+a new target. Rigs use `PivotTo` with the root anchored; the standard R15
+joints carry the limbs.
+
+## VFX and sound cues
+
+The hatch reuses the existing tables; it adds no asset ids:
+
+| Moment | VFX | Sound | Budget |
+| --- | --- | --- | --- |
+| Rip (`hatchRipSeconds` before the end) | `VFX.hatchRip`: gold core, 4 gold shards, 8 sparks | `hatchRipSound` = `packTake` | 5 parts, 1 emitter, 0 lights, 0.4 s |
+| Burst (timer end) | `VFX.hatchBurst`: gold ring, core, 3 gold shards, 14 sparks | `hatchBurstSound` = `deposit` | 8 parts, 1 emitter, 0 lights, 0.45 s |
+
+Both effects tween, destroy their folder when the tween ends and never fill
+the screen. If a cue's moment is missing or its id is empty, `playCue` skips
+that cue, the sound controller logs once and nothing errors.
+
+## How to change the hatch time
+
+1. Edit `config.luau`: `hatchTime = 8` (try 5 or 12).
+2. Keep `hatchRipSeconds` smaller than `hatchTime`; the rip fires at
+   `hatchTime - hatchRipSeconds`.
+3. Run `python scripts/verify.py`. The timing check in
+   `tests/hatch.spec.luau` follows `config.hatchTime`; its default check pins
+   `hatchTime == 8`, so update that default check only if 8 is no longer the
+   intended default.
+
+## How to add a unit variant
+
+1. Add one row to `config.units` in `config.luau`:
+   `{ id = "new_id", name = "Plain Text Title", color = { r = 20, g = 80, b = 140 }, incomePerSecond = 5 }`.
+   Use a unique, stable `id`: it is the saved key, so never rename it later
+   without a save migration. Keep the name plain text only; no cover art.
+2. Pick a colour that is at least 3:1 against every plot floor colour and at
+   least 90 RGB distance from the other unit colours; the hatch spec enforces
+   both.
+3. Zone-to-variant mapping is `((zone - 1) % #units) + 1`, so adding a fourth
+   variant changes which variant each zone hatches. Check `docs/HATCH.md` and
+   the zone mapping check in `tests/hatch.spec.luau`.
+4. Run `python scripts/verify.py`. The R15 facing check runs once per variant
+   from `assets/GuardianR15.rbxm`; no new rig asset is needed.
+
+## Checks
+
+```sh
+lune run tests/hatch.spec.luau
+lune run tests/hud.spec.luau
+lune run tests/index.spec.luau
+python scripts/verify.py
+```
+
+`tests/hatch.spec.luau` checks: 3 variants with distinct colours and incomes,
+zone-to-variant mapping, hatch only on an own-plot deposit, 8 s timing with one
+rip and one burst, timer label and ring maths, unit income per variant including
+rebirth and upgrade multiplier, normalize rule and save version 3 with old
+saves, the 6-rig cap with extra units still paying, rig count on leave, rejoin
+and respawn, throttled walking and in-plot targets, the R15 facing rules for
+every variant, sound/VFX cue skipping, the HUD `UNITS n/6` readout, units kept
+through rebirth, and config validation.
+
+## What only a phone can confirm
+
+Headless checks prove numbers, timings, ledger counts, save shapes and rig
+structure, not the look or the feel. On a real phone, with the place saved
+version at 0.9.0, confirm in order:
+
+1. Deposit a pack on your own plot: the pack sits on the pad, the timer label
+   counts `HATCH 8` down to `HATCH 1`, and the ring lights up part by part.
+2. Just before the end the pack parts spread and the rip cue plays; at zero the
+   gold burst plays and the unit appears, rises into standing, then walks.
+3. The unit stays inside your plot, never crosses to a neighbour plot or the
+   lane, and does not slide or spin oddly at 0.3 s steps.
+4. The `UNITS 1/6` readout sits in the navy glass style, is readable, and
+   stays clear of the thumbstick and jump button; `Cash` and `Speed` stay clear
+   of it.
+5. Hatch 6 units: the readout stops at `UNITS 6/6`; the 7th and 8th still
+   raise `+income/s` but add no rig.
+6. Rebirth: units stay on the plot and keep paying.
+7. Leave, rejoin: no old rig is left behind; up to 6 rigs come back on your
+   plot. Respawn your character: the rig count does not double.
+8. The timer label and ring are readable against the plot floor in bright
+   light, and the gold effects do not cover the HUD or the guardians.
