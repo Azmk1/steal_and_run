@@ -1,10 +1,11 @@
 --[[
 	World — builds the static world from WorldPlan.
 
-	What: creates the base field, checker walls, red safe line, spawn point,
-	plots with borders and signs, zone floors with entry labels, nests and
-	guardian base rings. Packs and guardians are built by Items and Guardians
-	from the same WorldPlan tables.
+	What: creates the base field (one bright green studded slab), checker walls
+	with square tiles, the full-width red safe line, spawn point, plots with
+	borders and signs, zone floors with entry labels, nests and guardian base
+	rings. Packs and guardians are built by Items and Guardians from the same
+	WorldPlan tables. Top studs are a Roblox SurfaceType, not extra parts.
 	Reads: config (plot, lane, zone, label and geometry settings); WorldPlan.
 	Calls: Rules.validateConfig, WorldPlan.build. No meshes or asset textures:
 	checkers are code-built SurfaceGui tiles on one slab.
@@ -49,7 +50,7 @@ local function newPart(spec, parent: Instance): BasePart
 	part.CanCollide = true
 	part.CanTouch = false
 	part.CanQuery = false
-	part.TopSurface = Enum.SurfaceType.Smooth
+	part.TopSurface = if spec.topSurface == "Studs" then Enum.SurfaceType.Studs else Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Material = material(spec.material)
 	part.Size = vector3(spec.size)
