@@ -76,13 +76,20 @@ function HudLayout.build(config)
 	hint.wrap = true
 	add(hint)
 
-	-- Left side: SHOP (INDEX is not built: there is no pack list system yet).
+	-- Left side: SHOP at the edge inset, then INDEX below it at (hudIndexButtonX, hudIndexButtonY).
 	local shopToggle = button(base(config, "ShopToggle", "button", rect(0, edge, 0, edge + config.hudTopHeight + config.hudSoundButtonGap, 0, config.hudSideButtonWidth, 0, config.hudSideButtonHeight), colors))
 	shopToggle.group = "left"
 	shopToggle.text = text.shop
 	shopToggle.background = colors.blueDark
 	shopToggle.handler = "toggleShop"
 	add(shopToggle)
+
+	local indexToggle = button(base(config, "IndexToggle", "button", rect(0, config.hudIndexButtonX, 0, config.hudIndexButtonY, 0, config.hudSideButtonWidth, 0, config.hudSideButtonHeight), colors))
+	indexToggle.group = "left"
+	indexToggle.text = text.index
+	indexToggle.background = colors.blueDark
+	indexToggle.handler = "indexToggle"
+	add(indexToggle)
 
 	-- Top-right SOUND button (existing position and look) and its panel.
 	local soundToggle = button(base(config, "SoundToggle", "button", rect(1, -(edge + config.hudSoundButtonWidth), 0, edge + config.hudTopHeight + config.hudSoundButtonGap, 0, config.hudSoundButtonWidth, 0, config.hudSoundButtonHeight), colors))
@@ -162,7 +169,7 @@ function HudLayout.build(config)
 	end
 
 	-- Bottom-left readouts: Speed and Cash, one line each, above the thumbstick box.
-	local speed = base(config, "SpeedLabel", "label", rect(0, edge, 0, config.hudReadoutTopOffset, 0, config.hudReadoutWidth, 0, config.hudReadoutHeight), colors)
+	local speed = base(config, "SpeedLabel", "label", rect(0, config.hudReadoutLeftOffset, 0, config.hudReadoutTopOffset, 0, config.hudReadoutWidth, 0, config.hudReadoutHeight), colors)
 	speed.group = "readout"
 	speed.text = text.speed
 	speed.textX = "left"
@@ -172,7 +179,7 @@ function HudLayout.build(config)
 		config,
 		"CashLabel",
 		"label",
-		rect(0, edge, 0, config.hudReadoutTopOffset + config.hudReadoutHeight + config.hudReadoutGap, 0, config.hudReadoutWidth, 0, config.hudReadoutHeight),
+					rect(0, config.hudReadoutLeftOffset, 0, config.hudReadoutTopOffset + config.hudReadoutHeight + config.hudReadoutGap, 0, config.hudReadoutWidth, 0, config.hudReadoutHeight),
 		colors
 	)
 	cash.group = "readout"
@@ -302,6 +309,59 @@ function HudLayout.build(config)
 	shopBuy.background = colors.green
 	shopBuy.handler = "shopBuy"
 	add(shopBuy)
+
+	-- INDEX panel: every pack listed by zone, paged by hudIndexPageSize rows. Found packs
+	-- show their title in their colour; unfound packs show hudText.indexHidden dimmed.
+	local indexWidth = config.hudIndexPanelWidth
+	local indexHeight = config.hudIndexPanelHeight
+	local indexPanel = base(
+		config,
+		"IndexPanel",
+		"panel",
+		rect(0, edge, 0, config.hudIndexPanelTopOffset, 0, indexWidth, 0, indexHeight),
+		colors
+	)
+	indexPanel.visible = false
+	indexPanel.group = "index"
+	add(indexPanel)
+
+	local indexTitle = base(config, "IndexTitle", "label", rect(0, pad, 0, pad, 0, indexWidth - pad * 2, 0, config.hudIndexTitleHeight), colors)
+	indexTitle.parent = "IndexPanel"
+	indexTitle.text = text.indexTitle
+	indexTitle.numeric = true
+	indexTitle.textX = "left"
+	indexTitle.backgroundTransparency = 1
+	add(indexTitle)
+
+	local indexFirstRow = pad + config.hudIndexTitleHeight + config.hudIndexTitleGap
+	for rowIndex = 1, config.hudIndexPageSize do
+		local rowTop = indexFirstRow + (rowIndex - 1) * (config.hudIndexRowHeight + config.hudIndexRowGap)
+		local row = base(config, "IndexRow" .. rowIndex, "label", rect(0, pad, 0, rowTop, 0, indexWidth - pad * 2, 0, config.hudIndexRowHeight), colors)
+		row.parent = "IndexPanel"
+		row.text = ""
+		row.textX = "left"
+		row.backgroundTransparency = 1
+		row.textColor = colors.dim
+		add(row)
+	end
+
+	local indexButtonWidth = (indexWidth - pad * 2 - config.hudIndexButtonGap) / 2
+	local indexButtonTop = indexHeight - pad - config.hudSideButtonHeight
+	local indexPrev = button(base(config, "IndexPagePrev", "button", rect(0, pad, 0, indexButtonTop, 0, indexButtonWidth, 0, config.hudSideButtonHeight), colors))
+	indexPrev.parent = "IndexPanel"
+	indexPrev.text = text.indexPrev
+	indexPrev.background = colors.blue
+	indexPrev.handler = "indexPrev"
+	indexPrev.delta = -1
+	add(indexPrev)
+
+	local indexNext = button(base(config, "IndexPageNext", "button", rect(0, pad + indexButtonWidth + config.hudIndexButtonGap, 0, indexButtonTop, 0, indexButtonWidth, 0, config.hudSideButtonHeight), colors))
+	indexNext.parent = "IndexPanel"
+	indexNext.text = text.indexNext
+	indexNext.background = colors.blue
+	indexNext.handler = "indexNext"
+	indexNext.delta = 1
+	add(indexNext)
 
 	-- Mobile keep-out boxes, offsets from the bottom-left and bottom-right corners.
 	local thumb = config.hudKeepoutThumbstick
