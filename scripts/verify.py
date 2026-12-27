@@ -11,7 +11,7 @@ config.luau, src/, tests/ and build/game.rbxl.
 Calls: selene lint, lune tests/rules.spec.luau, lune tests/economy.spec.luau,
 animation table check, animation spec, sound cue build (when cues are missing),
 sound table check, sound spec, wake spec, HUD spec, pack index spec, hatch
-spec, rojo build into build/game.rbxl, place spec, rig spec. It does not run
+spec, unit looks spec, rojo build into build/game.rbxl, place spec, rig spec. It does not run
 the Roblox engine.
 """
 from __future__ import annotations
@@ -29,14 +29,14 @@ REQUIRED_FILES = [
     "assets/ExampleR15.rbxm", "assets/GuardianR15.rbxm", "assets/GuardianR15Zone2.rbxm", "assets/GuardianR15Zone3.rbxm",
     "config.luau", "default.project.json", "rokit.toml", "selene.toml",
     "src/shared/Rules.luau", "src/shared/WorldPlan.luau", "src/shared/GuardianAnimations.luau", "src/shared/Sound.luau",
-    "src/shared/Format.luau", "src/shared/HudLayout.luau",
+    "src/shared/Format.luau", "src/shared/HudLayout.luau", "src/shared/UnitLook.luau",
     "src/server/init.server.luau", "src/server/World.luau",
     "src/server/PlayerData.luau", "src/server/Plots.luau", "src/server/Items.luau",
     "src/server/Guardians.luau", "src/server/Economy.luau", "src/server/Sound.luau", "src/client/init.client.luau",
     "src/server/Hatch.luau", "src/server/VFX.luau", "src/shared/HatchCore.luau",
     "tests/rules.spec.luau", "tests/economy.spec.luau", "tests/place.spec.luau",
     "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
-    "tests/hud.spec.luau", "tests/index.spec.luau", "tests/hatch.spec.luau",
+    "tests/hud.spec.luau", "tests/index.spec.luau", "tests/hatch.spec.luau", "tests/units.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
     "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
     "docs/SOUND.md", "docs/HUD.md", "docs/INDEX.md", "docs/HATCH.md",
@@ -188,6 +188,15 @@ def main() -> int:
     if code != 0:
         return code
     print("  pass  hatch and unit checks (protects: packs hatch into saved walking units on your own plot)")
+
+    code = run(
+        [tools["lune"], "run", "tests/units.spec.luau"],
+        "unit looks checks",
+        "every unit variant is R15 (never R6), 15 body parts, welded box accessories from config, no resized or replaced body part, distinct variant looks, and no part leak over 20 spawn/despawn cycles",
+    )
+    if code != 0:
+        return code
+    print("  pass  unit looks checks (protects: unit characters stay R15 with accessories only)")
 
     BUILD.parent.mkdir(exist_ok=True)
     if BUILD.exists():

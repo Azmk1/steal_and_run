@@ -1,4 +1,4 @@
-# HOW_TO_CHANGE.md — twelve common changes
+# HOW_TO_CHANGE.md — fourteen common changes
 
 Every recipe names the exact file and line range. Line numbers match the repo
 at this commit. After any change, run the test command from the repo root:
@@ -112,5 +112,24 @@ matching expected numbers in those checks).
 - Use a unique, stable `id`: it is the saved key in `PlayerData` `units`. Never rename it without a save migration. Keep the name plain text only; no cover art or character likeness.
 - Pick a colour at least 3:1 against every plot floor colour and 90 RGB distance from the other unit colours. `tests/hatch.spec.luau` checks both.
 - A pack from zone N hatches variant `((N - 1) % #units) + 1`, so a fourth variant changes the zone mapping; update the zone mapping check in `tests/hatch.spec.luau` and the variant table in `docs/HATCH.md`.
-- No rig asset is needed: every unit clones `ServerStorage.GuardianR15` and tints the 15 body parts and two shoulder pads. The R15 facing check runs once per variant.
+- No rig asset is needed: every unit clones `ServerStorage.GuardianR15`, tints the 15 body parts and adds the variant's `accessories` from config. The R15 facing check runs once per variant.
+- Full notes: [`HATCH.md`](HATCH.md). Run `python scripts/verify.py`.
+
+## 13. Give a unit a new look
+
+- Edit `config.luau` in the matching `config.units` entry (for example `id = "shadow"`). Its look is the `accessories` list under it: one entry per box part.
+- Each entry: `{ name = "Scarf", weldTo = "UpperTorso", size = { x = 1.8, y = 0.5, z = 0.5 }, offset = { x = 0, y = 0.5, z = -0.6 }, color = { r = 220, g = 60, b = 90 } }`.
+- `weldTo` must be one of the 15 R15 body parts; the part is welded there with a `WeldConstraint` (in `src/shared/UnitLook.luau`). `offset` is studs from that part's centre: the rig faces `-Z`, `+Y` is up, `-X` is the rig's left; torso front is `z = -0.5`, back is `z = +0.5`.
+- Keep 1 to 10 accessories, every side 0.5 studs or more, names unique and not R15 body part names. Keep one headgear or hair part, one torso piece and one small detail.
+- Never add or resize a body part. Only the 15 body parts and their `Motor6D` joints stay as Roblox's R15 body. Do not edit `assets/GuardianR15.rbxm` for a unit look.
+- `src/server/Hatch.luau` needs no edit: it calls `UnitLook.apply(model, variant)`.
+- `tests/units.spec.luau` builds every variant and checks welds, sizes, colours, roles, distinct looks and the 20-cycle leak count; `tests/hatch.spec.luau` checks the R15 facing rules per variant.
+- Full notes: [`HATCH.md`](HATCH.md). Run `python scripts/verify.py`.
+
+## 14. Add a fourth unit look
+
+- Edit `config.luau`: add a fourth entry to `config.units` with a new stable `id`, a plain-text `name`, its own body `color`, an `incomePerSecond`, and its own `accessories` list (copy an existing one and change the names, colours and offsets so the look is its own character).
+- Pick a body colour at least 3:1 against every plot floor colour and 90 RGB distance from the other three. Give the accessories different names, colours and silhouette from the other variants; `tests/units.spec.luau` checks this.
+- Zone mapping `((zone - 1) % #units) + 1` changes with a fourth variant, so update the zone mapping check and the variant table in `docs/HATCH.md`, and the `#config.units == 3` checks in `tests/hatch.spec.luau` and `tests/units.spec.luau`.
+- No new rig asset is needed: every unit clones `ServerStorage.GuardianR15` and adds its config accessories through `UnitLook.apply`.
 - Full notes: [`HATCH.md`](HATCH.md). Run `python scripts/verify.py`.

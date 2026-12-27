@@ -13,7 +13,8 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `src/server/Items.luau` | One free box-pack model per zone nest: prompt, carry, drop, deposit and respawn. |
 | `src/server/Guardians.luau` | Guardian box models: sleep, wake, chase, catch, return home. |
 | `src/server/Economy.luau` | Deposit payout, income per second and rebirth. |
-| `src/server/Hatch.luau` | Hatch timer, timer label, filling ring, rip and burst cues, walking R15 unit rigs per plot, cap and clear/sync on leave, release and respawn. |
+| `src/server/Hatch.luau` | Hatch timer, timer label, filling ring, rip and burst cues, walking R15 unit rigs per plot (looks from `UnitLook.apply`), cap and clear/sync on leave, release and respawn. |
+| `src/shared/UnitLook.luau` | Builds a unit variant's look on the cloned R15 rig: tints the 15 body parts, replaces the template's guardian accessories with `config.units[i].accessories` box Parts in `Accessories`, each welded with `WeldConstraint`. |
 | `src/server/PlayerData.luau` | Per-player state, DataStore load/save and player attributes. |
 | `src/shared/Rules.luau` | Pure math and layout rules shared by server and Lune tests. |
 | `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. All three zones use their R15 guardian rig templates; `UNIT_RIG_NAME` names the shared unit rig template. |
@@ -38,7 +39,8 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `tests/hud.spec.luau` | Phone HUD checks: one formatter, every HUD button has a real handler, handlers all have widgets, touch targets 44 px, text 14 px, contrast 4.5:1, 812 x 375 safe area and thumbstick/jump keep-outs. |
 | `tests/index.spec.luau` | Pack index checks: pack list in config, normalize rule, one mark per take, every pack shown and unfound never named, no dead INDEX button, safe area sizes and contrast, saved found packs kept through rebirth. |
 | `tests/hatch.spec.luau` | Hatch and unit checks: 3 variants, hatch only on own-plot deposit, 8 s timing with rip and burst, unit income per variant, 6-rig cap, save version 3 and old saves, units kept through rebirth, rig count on leave and respawn, throttled walking, R15 facing per variant, cues skip on empty id, HUD UNITS readout. |
-| `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, pack index check, hatch check, build, place structure, R15 rig check. |
+| `tests/units.spec.luau` | Unit look checks: config accessories per variant, R15 rig type (never R6), 15 unchanged body parts, every accessory a box Part in `Accessories` welded with `WeldConstraint` to its configured R15 part, accessory count matches config, distinct colours and silhouettes, 20 spawn/despawn cycles leave 0 parts, bad-accessory config rejection. |
+| `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, pack index check, hatch check, unit looks check, build, place structure, R15 rig check. |
 | `tools/animation_check.py` | Vault animation table checker copied unchanged for offline gate use. |
 | `tools/build_guardian_animations.py` | Rebuilds the guardian clip `.rbxmx` files and `docs/guardian_clips.json`. |
 | `tools/upload_guardian_animations.py` | Uploads guardian clips and records `docs/guardian_asset_ids.json`. |
@@ -48,13 +50,13 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `docs/sounds.json` | Sound table: groups, one entry per moment, asset ids, moderation state and cue metadata. |
 | `tools/build_guardian_rig.luau` | Rebuilds all three guardian `.rbxm` templates from the example R15 pattern. |
 | `docs/CONFIG.md` | Every setting: default, safe range, what breaks outside it. |
-| `docs/HOW_TO_CHANGE.md` | Ten common changes with exact file and line ranges. |
-| `docs/CHARACTERS.md` | How to add a character, where accessories live, the attachment points, and the body rule. |
+| `docs/HOW_TO_CHANGE.md` | Fourteen common changes with exact file and line ranges. |
+| `docs/CHARACTERS.md` | How to add a character, where accessories live, the attachment points, the body rule and the three unit looks. |
 | `docs/ANIMATION.md` | Guardian clip table, uploaded ids, clip map, wiring rule and Studio checks. |
 | `docs/SOUND.md` | Sound system, the seven moments and their cue ids, music loop, silent fallback, player sound settings and what only a phone can confirm. |
 | `docs/HUD.md` | Phone HUD: every widget, where it sits, its size, what it shows, its handler, the one formatter, the pack index panel and what only a phone can confirm. |
 | `docs/INDEX.md` | Pack index: pack list in config, saved foundPacks and save version 2 (version 3 adds units), old saves, the one-pack-per-take rule, the panel and paging, and that the index survives rebirth. |
-| `docs/HATCH.md` | Hatch loop, 3 unit variants, every hatch number with default and safe range, cap, save version 3, rebirth, rigs on leave and respawn, throttled walking, cues, how to add a unit or change hatch time, and what only a phone can confirm. |
+| `docs/HATCH.md` | Hatch loop, 3 unit variants and their accessory looks, every hatch number with default and safe range, cap, save version 3, rebirth, rigs on leave and respawn, throttled walking, cues, how to restyle or add a unit or change hatch time, and what only a phone can confirm. |
 
 ## Never-break rules
 
@@ -68,7 +70,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 8. **HUD widgets and one formatter.** Every HUD widget is defined in `src/shared/HudLayout.luau` with its text, size, colour and handler from `config.luau`. Every HUD button and slot maps to a real handler in the client; a button with no handler is a defect. Every number shown on the HUD goes through `Format.number`; do not add a second formatter or raw `tostring`/numeric `string.format` in the client. Keep every touch target at least 44 px, every text at least 14 px and every text contrast at least 4.5:1. Run `tests/hud.spec.luau` in the gate.
 9. **Pack index is a saved collection.** `config.packs` holds every pack (plain text titles only, no cover art) with a stable `id`. `PlayerData` saves `foundPacks` (save version 2; old saves load with an empty list), normalized by `Rules.normalizeFoundPacks`. One unfound pack of the taken zone is marked at pickup once per player through `PlayerData.markFound`; the list goes only to that player over `FoundPacks`. The index survives rebirth and is never cleared. Unfound pack names are never sent to or shown by the client (`???`). Run `tests/index.spec.luau` in the gate. See `docs/INDEX.md`.
 10. **Sound table and silent fallback.** Every sound moment (pack_take, guardian_wake, caught, deposit, rebirth, upgrade, music) keeps one slot in `config.luau` and `docs/sounds.json` with a volume from config, a playback speed and one of the effects, rewards or music groups. An empty id or failed load plays nothing, logs once and carries on. A guardian wake plays its sound once until the guardian sleeps. Player sound settings are one 0 to 100 control per group with defaults in `config.soundDefaults`; they save with player data and clamp into `soundMin` to `soundMax`. Run `tools/sound_check.py --path docs/sounds.json`, `tests/sound.spec.luau` and `tests/wake.spec.luau` in the gate. See `docs/SOUND.md`.
-11. **Hatch and units.** A pack deposited in the owner's own plot (never another plot or the lane) starts a hatch of `hatchTime` (8 s). The pack sits on the pad under a timer label and a ring of code parts; `hatchRipSeconds` before the end it rips, and at the end it bursts and one standard R15 unit appears, stands up and walks inside the owner's plot only. Unit names are plain-text manhwa titles only; three variants in `config.units`, each with one colour and its own `incomePerSecond`. Movement AI is throttled to `hatchUnitWalkStep` seconds, never a per-frame walk loop. Up to `hatchMaxRigsPerPlot` (6) units per plot get a rig; extra units still pay income. `PlayerData` saves `units` (save version 3; version 1 and 2 saves load with no units) through `Rules.normalizeUnits`, and units survive rebirth. Leaving or releasing a plot clears its hatches and rigs; claim and respawn re-sync rigs without duplicates. Hatch cues reuse existing sound and VFX entries; a missing id skips the cue and never errors. Run `tests/hatch.spec.luau` and `tests/rig.spec.luau` in the gate. See `docs/HATCH.md`.
+11. **Hatch and units.** A pack deposited in the owner's own plot (never another plot or the lane) starts a hatch of `hatchTime` (8 s). The pack sits on the pad under a timer label and a ring of code parts; `hatchRipSeconds` before the end it rips, and at the end it bursts and one standard R15 unit appears, stands up and walks inside the owner's plot only. Unit names are plain-text manhwa titles only; three variants in `config.units`, each with one body colour, its own `incomePerSecond` and its own `accessories` look (hair or headgear, torso piece, one small detail). Unit looks are accessories only: `UnitLook.apply` tints the 15 R15 body parts and adds box-part accessories welded with `WeldConstraint`; no body part is added, resized or replaced, and nothing is hardcoded in `Hatch.luau`. Movement AI is throttled to `hatchUnitWalkStep` seconds, never a per-frame walk loop. Up to `hatchMaxRigsPerPlot` (6) units per plot get a rig; extra units still pay income. `PlayerData` saves `units` (save version 3; version 1 and 2 saves load with no units) through `Rules.normalizeUnits`, and units survive rebirth. Leaving or releasing a plot clears its hatches and rigs; claim and respawn re-sync rigs without duplicates. Hatch cues reuse existing sound and VFX entries; a missing id skips the cue and never errors. Run `tests/hatch.spec.luau`, `tests/units.spec.luau` and `tests/rig.spec.luau` in the gate. See `docs/HATCH.md`.
 
 ## Build and test
 
@@ -82,7 +84,7 @@ export PATH="$HOME/.rokit/bin:$PATH"
 # build the place file
 rojo build default.project.json -o build/game.rbxl
 
-# run the full gate (lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, pack index check, hatch check, build, place tree, R15 rig check)
+# run the full gate (lint, rules, economy, animation table, clip map, sound table, sound controller, wake chain, HUD check, pack index check, hatch check, unit looks check, build, place tree, R15 rig check)
 python scripts/verify.py
 ```
 

@@ -11,6 +11,29 @@
 
 local Rules = {}
 
+-- The 15 standard R15 body parts, the same set the rig gate checks. Set on the
+-- table after the function block below so tests and UnitLook read one list.
+Rules.R15_BODY_PARTS = {
+	"Head",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot",
+}
+-- Unit accessory limits, the same numbers the rig gate uses for accessories.
+Rules.MIN_UNIT_ACCESSORY_SIZE = 0.5
+Rules.MAX_UNIT_ACCESSORIES = 10
+
 -- Sound setting keys: one 0 to 100 player control per SoundService group.
 Rules.SOUND_GROUPS = { "effects", "rewards", "music" }
 -- Player attribute that mirrors each saved sound setting.
@@ -668,6 +691,55 @@ function Rules.validateConfig(config): string?
 		end
 		if type(unit.incomePerSecond) ~= "number" or unit.incomePerSecond < 0 then
 			return "unit " .. unit.id .. " incomePerSecond must not be negative"
+		end
+		if type(unit.accessories) ~= "table" or #unit.accessories < 1 then
+			return "unit " .. unit.id .. " needs at least one accessory"
+		end
+		if #unit.accessories > Rules.MAX_UNIT_ACCESSORIES then
+			return "unit " .. unit.id .. " has more than " .. tostring(Rules.MAX_UNIT_ACCESSORIES) .. " accessories"
+		end
+		local seenAccessory = {}
+		local bodySet = {}
+		for _, bodyName in Rules.R15_BODY_PARTS do
+			bodySet[bodyName] = true
+		end
+		for _, accessory in unit.accessories do
+			if type(accessory) ~= "table" then
+				return "unit " .. unit.id .. " accessory must be a table"
+			end
+			if type(accessory.name) ~= "string" or accessory.name == "" or seenAccessory[accessory.name] then
+				return "unit " .. unit.id .. " needs a unique non-empty accessory name"
+			end
+			seenAccessory[accessory.name] = true
+			if bodySet[accessory.name] then
+				return "unit " .. unit.id .. " accessory " .. accessory.name .. " must not be a standard R15 body part name"
+			end
+			if type(accessory.weldTo) ~= "string" or not bodySet[accessory.weldTo] then
+				return "unit " .. unit.id .. " accessory " .. accessory.name .. " must weld to a standard R15 body part"
+			end
+			if type(accessory.size) ~= "table" then
+				return "unit " .. unit.id .. " accessory " .. accessory.name .. " needs a size"
+			end
+			for _, axis in { "x", "y", "z" } do
+				local value = accessory.size[axis]
+				if type(value) ~= "number" or value < Rules.MIN_UNIT_ACCESSORY_SIZE then
+					return "unit " .. unit.id .. " accessory " .. accessory.name .. " must be at least " .. tostring(Rules.MIN_UNIT_ACCESSORY_SIZE) .. " studs on every axis"
+				end
+			end
+			if type(accessory.offset) ~= "table"
+				or type(accessory.offset.x) ~= "number"
+				or type(accessory.offset.y) ~= "number"
+				or type(accessory.offset.z) ~= "number"
+			then
+				return "unit " .. unit.id .. " accessory " .. accessory.name .. " needs an x, y, z offset"
+			end
+			if type(accessory.color) ~= "table"
+				or type(accessory.color.r) ~= "number"
+				or type(accessory.color.g) ~= "number"
+				or type(accessory.color.b) ~= "number"
+			then
+				return "unit " .. unit.id .. " accessory " .. accessory.name .. " needs an rgb color"
+			end
 		end
 	end
 	return nil

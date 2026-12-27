@@ -18,11 +18,32 @@ templates, all built from Roblox's mesh R15 rig:
 `Workspace.World.Guardians` at play time. All three use the same R15 body, the
 same seven clips and the same colour states.
 
-Walking units from a hatch (`docs/HATCH.md`) use the same rule: `Hatch.luau`
-clones `ServerStorage.GuardianR15` for each unit rig, keeps the standard R15
-body and box accessories, and only tints the 15 body parts and the two shoulder
-pads to the variant colour. `tests/hatch.spec.luau` runs the R15 rules once per
-unit variant from `assets/GuardianR15.rbxm`.
+Walking units from a hatch (`docs/HATCH.md`) use the same rule with their own
+accessories. `Hatch.luau` clones `ServerStorage.GuardianR15` for each unit rig
+and calls `UnitLook.apply` (`src/shared/UnitLook.luau`). That tints the 15
+standard R15 body parts to the variant colour, removes the guardian accessories
+that came with the template (face, horns, chest plate, back fin, shoulder pads)
+and adds the variant's own box-part accessories from `config.units[i].accessories`,
+each welded to its R15 body part with a `WeldConstraint`. All three unit looks
+live only in `config.luau`; nothing is hardcoded in the server script.
+`tests/hatch.spec.luau` runs the R15 facing rules once per unit variant from
+`assets/GuardianR15.rbxm`, and `tests/units.spec.luau` checks the accessories,
+welds, body sizes and the no-leak cycle count.
+
+## Unit looks
+
+| Variant | Body | Headgear or hair | Torso piece | Small detail | Accessory Parts |
+| --- | --- | --- | --- | --- | --- |
+| `shadow` | rgb(90, 40, 160) | `HairTop`, `HairFringe` (dark violet, on `Head`) | `Cape` (deep purple) and `CoatLeft` / `CoatRight` lapels on `UpperTorso` | `Belt` and gold `Buckle` on `LowerTorso` | 7 |
+| `noble` | rgb(128, 18, 30) | gold `CrownBand`, `CrownSpikeLeft`, `CrownSpikeRight` on `Head` | dark crimson `Mantle` on `UpperTorso`, `CoatTail` on `LowerTorso` | gold `Brooch` on `UpperTorso` | 6 |
+| `tower` | rgb(0, 70, 60) | pale teal `Headband` on `Head` | bright teal `ChestPlate` on `UpperTorso` | silver `Blade` and dark `Hilt` on the back (`UpperTorso`) | 4 |
+
+Each accessory has a `name`, a `weldTo` R15 body part, a `size`, an `offset`
+from the weld part centre and a `color`. The limits are the rig gate limits:
+10 accessory Parts or fewer, plain box `Part` with `Shape = Block`, at least 0.5
+studs on every axis, `SmoothPlastic`, `Transparency = 0`, `Anchored = false`,
+`Massless = true`, `CanCollide = false`, in the rig's `Accessories` folder. The
+15 body parts are never added to, resized or replaced.
 
 ## The one rule
 
@@ -42,12 +63,14 @@ unit variant from `assets/GuardianR15.rbxm`.
 | File | What it holds |
 | --- | --- |
 | `assets/ExampleR15.rbxm` | The static example character: standard R15 body, 15 `Motor6D` joints, standard attachments, and the `Accessories` folder with `Hat` and `Backpack` (6 accessory Parts). |
-| `assets/GuardianR15.rbxm` | Zone 1 guardian template: standard R15 body, 15 `Motor6D` joints, standard attachments, and 9 box-part guardian accessories. |
+| `assets/GuardianR15.rbxm` | Zone 1 guardian template, also the unit rig template: standard R15 body, 15 `Motor6D` joints, standard attachments, and 9 box-part guardian accessories (replaced at unit spawn by the variant look). |
 | `assets/GuardianR15Zone2.rbxm` | Zone 2 guardian template: same body and joints, 10 box-part accessories for a wider, bigger silhouette. |
 | `assets/GuardianR15Zone3.rbxm` | Zone 3 guardian template: same body and joints, 10 box-part accessories for a tall, thin silhouette. |
 | `tools/build_guardian_rig.luau` | Rebuilds all three guardian `.rbxm` templates from the example rig pattern (`lune run tools/build_guardian_rig.luau`). |
 | `default.project.json` | Maps `ExampleR15.rbxm` to `Workspace.ExampleR15` and all three guardian `.rbxm` files to `ServerStorage`. |
 | `tests/rig.spec.luau` | The R15 rig gate. Checks every rig in the real place, requires all three guardian rigs under `ServerStorage`, checks their silhouettes, prints rig counts, and fails a bad rig or a place with no rig. |
+| `src/shared/UnitLook.luau` | Builds a unit variant's look on a cloned R15 rig: body tint, template accessories removed, config accessories added as box `Part`s in `Accessories` and welded with `WeldConstraint`. |
+| `tests/units.spec.luau` | Unit look checks: R15 (never R6), 15 body parts unchanged, every accessory welded to its R15 part, accessory count per variant matches config, distinct colours and silhouettes, no part leak over 20 spawn/despawn cycles, bad-accessory config rejection. |
 | `scripts/verify.py` | Runs the rig gate in the full verify step. |
 | `docs/CHARACTERS.md` | This file. |
 
