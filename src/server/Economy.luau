@@ -1,9 +1,13 @@
 --[[
 	Economy — deposit payout, income per second and rebirth.
 
-	- Deposit adds the zone's price in coins once and one item to the plot.
-	- Income is the sum of deposited item rates times the rebirth multiplier.
-	- Rebirth pays rebirthCost, clears deposited items and adds one rebirth.
+	What: deposit adds the zone's price in coins once and one item to the plot;
+	income is the sum of deposited item rates times the rebirth multiplier;
+	rebirth pays rebirthCost, clears deposited items and adds one rebirth.
+	Reads: config (prices, incomePerSecond, rebirthCost, rebirthMultiplier,
+	maxIncomeStep); PlayerData state; player attribute Coins.
+	Calls: Rules.rebirth, PlayerData.get, PlayerData.refresh; sets player
+	attribute Coins.
 ]]
 
 local Players = game:GetService("Players")
@@ -48,7 +52,7 @@ end
 
 function Economy.init()
 	RunService.Heartbeat:Connect(function(dt: number)
-		local step = math.min(dt, 5)
+		local step = math.min(dt, config.maxIncomeStep)
 		for _, player in Players:GetPlayers() do
 			local state = PlayerData.get(player)
 			if state and state.income > 0 then
