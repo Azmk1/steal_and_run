@@ -35,10 +35,12 @@ REQUIRED_FILES = [
     "tests/rig.spec.luau", "tests/animation.spec.luau", "tests/sound.spec.luau", "tests/wake.spec.luau",
     "tools/animation_check.py", "docs/guardian_clips.json", "docs/guardian_asset_ids.json",
     "tools/sound_check.py", "tools/build_sound_cues.sh", "tools/upload_sound_cues.py", "docs/sounds.json",
+    "docs/SOUND.md",
 ]
 CUE_FILES = [
     "assets/sounds/pack_take.wav", "assets/sounds/guardian_wake.wav", "assets/sounds/caught.wav",
-    "assets/sounds/deposit.wav", "assets/sounds/rebirth.wav",
+    "assets/sounds/deposit.wav", "assets/sounds/rebirth.wav", "assets/sounds/upgrade.wav",
+    "assets/sounds/music.wav",
 ]
 
 
@@ -123,7 +125,7 @@ def main() -> int:
         code = run(
             ["bash", "tools/build_sound_cues.sh"],
             "sound cue build",
-            "the five short ffmpeg cues under assets/sounds used by the sound table check",
+            "the six short ffmpeg cues and the music bed under assets/sounds used by the sound table check",
         )
         if code != 0:
             return code

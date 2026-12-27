@@ -23,7 +23,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `assets/GuardianR15.rbxm` | Zone 1 guardian R15 template: standard R15 body plus 9 box-part guardian accessories in its Accessories folder. |
 | `assets/GuardianR15Zone2.rbxm` | Zone 2 guardian R15 template: same body plus 10 wide accessories for a bigger, wider silhouette. |
 | `assets/GuardianR15Zone3.rbxm` | Zone 3 guardian R15 template: same body plus 10 thin accessories for the tallest, thinnest silhouette. |
-| `assets/sounds/*.wav` | Five short ffmpeg-synthesized cues under 1 second each: pack_take, guardian_wake, caught, deposit, rebirth. Built by `tools/build_sound_cues.sh`; the gate rebuilds them when missing. |
+| `assets/sounds/*.wav` | Six short ffmpeg-synthesized cues under 1 second each (pack_take, guardian_wake, caught, deposit, rebirth, upgrade) and music.wav, a quiet 40 s loop. Built by `tools/build_sound_cues.sh`; the gate rebuilds them when missing. |
 | `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires five request remotes, plays sound moments locally, decides no reward. |
 | `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
 | `tests/place.spec.luau` | Lune checks for the built place script tree and the world look plan. |
@@ -35,7 +35,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `tools/animation_check.py` | Vault animation table checker copied unchanged for offline gate use. |
 | `tools/build_guardian_animations.py` | Rebuilds the guardian clip `.rbxmx` files and `docs/guardian_clips.json`. |
 | `tools/upload_guardian_animations.py` | Uploads guardian clips and records `docs/guardian_asset_ids.json`. |
-| `tools/build_sound_cues.sh` | Rebuilds the five sound cues under `assets/sounds/` with ffmpeg tones and noise. |
+| `tools/build_sound_cues.sh` | Rebuilds the six sound cues and the 40 s music bed under `assets/sounds/` with ffmpeg tones, noise and slow sine chords. |
 | `tools/upload_sound_cues.py` | Uploads cue WAVs with the Open Cloud Assets API as Audio and records approved ids in `docs/sounds.json`. |
 | `tools/sound_check.py` | Checks `docs/sounds.json`: one slot per moment, volume inside limits, playback speed, group, cue file under 1 second. |
 | `docs/sounds.json` | Sound table: groups, one entry per moment, asset ids, moderation state and cue metadata. |
@@ -44,6 +44,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `docs/HOW_TO_CHANGE.md` | Ten common changes with exact file and line ranges. |
 | `docs/CHARACTERS.md` | How to add a character, where accessories live, the attachment points, and the body rule. |
 | `docs/ANIMATION.md` | Guardian clip table, uploaded ids, clip map, wiring rule and Studio checks. |
+| `docs/SOUND.md` | Sound system, the seven moments and their cue ids, music loop, silent fallback, player sound settings and what only a phone can confirm. |
 
 ## Never-break rules
 
@@ -54,7 +55,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays below `1.0.0` until launch work is agreed.
 6. **Phone-first, flat blocky look.** No heavy animation, no realistic lighting, no tiny touch targets.
 7. **Guardian animation wiring.** Read each track from the clip map (one clip id per role), keep the Animator under the Humanoid, check `IsPlaying` after `Play`, and hold the state that started a one-shot until `Stopped` or `Length + 0.1 s`. Never start chase on the same tick as wake. Run `tests/wake.spec.luau` and `tools/animation_check.py --path docs/guardian_clips.json` in the gate.
-8. **Sound table and silent fallback.** Every sound moment (pack_take, guardian_wake, caught, deposit, rebirth, upgrade, music) keeps one slot in `config.luau` and `docs/sounds.json` with a volume from config, a playback speed and one of the effects, rewards or music groups. An empty id or failed load plays nothing, logs once and carries on. A guardian wake plays its sound once until the guardian sleeps. Run `tools/sound_check.py --path docs/sounds.json`, `tests/sound.spec.luau` and `tests/wake.spec.luau` in the gate.
+8. **Sound table and silent fallback.** Every sound moment (pack_take, guardian_wake, caught, deposit, rebirth, upgrade, music) keeps one slot in `config.luau` and `docs/sounds.json` with a volume from config, a playback speed and one of the effects, rewards or music groups. An empty id or failed load plays nothing, logs once and carries on. A guardian wake plays its sound once until the guardian sleeps. Player sound settings are one 0 to 100 control per group with defaults in `config.soundDefaults`; they save with player data and clamp into `soundMin` to `soundMax`. Run `tools/sound_check.py --path docs/sounds.json`, `tests/sound.spec.luau` and `tests/wake.spec.luau` in the gate. See `docs/SOUND.md`.
 
 ## Build and test
 
