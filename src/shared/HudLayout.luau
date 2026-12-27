@@ -91,6 +91,15 @@ function HudLayout.build(config)
 	indexToggle.handler = "indexToggle"
 	add(indexToggle)
 
+	-- UNITS button: left side below the readouts, clear of the thumbstick keep-out box,
+	-- the Speed/Cash readouts and the UNITS n/6 readout. Opens the UNITS panel.
+	local unitsToggle = button(base(config, "UnitsToggle", "button", rect(0, config.hudUnitsButtonX, 0, config.hudUnitsButtonY, 0, config.hudSideButtonWidth, 0, config.hudSideButtonHeight), colors))
+	unitsToggle.group = "left"
+	unitsToggle.text = text.unitsButton
+	unitsToggle.background = colors.blueDark
+	unitsToggle.handler = "unitsToggle"
+	add(unitsToggle)
+
 	-- Top-right SOUND button (existing position and look) and its panel.
 	local soundToggle = button(base(config, "SoundToggle", "button", rect(1, -(edge + config.hudSoundButtonWidth), 0, edge + config.hudTopHeight + config.hudSoundButtonGap, 0, config.hudSoundButtonWidth, 0, config.hudSoundButtonHeight), colors))
 	soundToggle.group = "top"
@@ -200,6 +209,20 @@ function HudLayout.build(config)
 	units.numeric = true
 	units.textX = "left"
 	add(units)
+
+	-- Income readout: unit income per second in the same navy glass style, right of the UNITS count.
+	local unitsIncome = base(
+		config,
+		"IncomeLabel",
+		"label",
+		rect(0, config.hudIncomeLeftOffset, 0, config.hudIncomeTopOffset, 0, config.hudIncomeWidth, 0, config.hudIncomeHeight),
+		colors
+	)
+	unitsIncome.group = "readout"
+	unitsIncome.text = text.income
+	unitsIncome.numeric = true
+	unitsIncome.textX = "left"
+	add(unitsIncome)
 
 	-- Bottom-centre hotbar: 5 numbered 44 x 44 slots. A carried pack locks into the slot
 	-- that matches its zone index and shows the item name; tapping it drops the pack.
@@ -376,6 +399,122 @@ function HudLayout.build(config)
 	indexNext.handler = "indexNext"
 	indexNext.delta = 1
 	add(indexNext)
+
+	-- UNITS panel: every unit you own, paged by hudUnitsPageSize rows. Each row has a small
+	-- colour chip, the variant name and its income per second; the footer shows total unit
+	-- income per second and rigs walking n/6. With no units it shows the empty-state line.
+	local unitsWidth = config.hudUnitsPanelWidth
+	local unitsHeight = config.hudUnitsPanelHeight
+	local unitsPad = config.hudUnitsPanelPad
+	local unitsPanel = base(
+		config,
+		"UnitsPanel",
+		"panel",
+		rect(1, -(edge + unitsWidth), 0, config.hudUnitsPanelTopOffset, 0, unitsWidth, 0, unitsHeight),
+		colors
+	)
+	unitsPanel.visible = false
+	unitsPanel.group = "units"
+	add(unitsPanel)
+
+	local unitsTitle = base(config, "UnitsTitle", "label", rect(0, unitsPad, 0, unitsPad, 0, unitsWidth - unitsPad * 2, 0, config.hudUnitsTitleHeight), colors)
+	unitsTitle.parent = "UnitsPanel"
+	unitsTitle.text = text.unitsTitle
+	unitsTitle.textX = "left"
+	unitsTitle.backgroundTransparency = 1
+	add(unitsTitle)
+
+	local unitsFirstRow = unitsPad + config.hudUnitsTitleHeight + config.hudUnitsTitleGap
+	local unitsRowWidth = unitsWidth - unitsPad * 2
+	for rowIndex = 1, config.hudUnitsPageSize do
+		local rowTop = unitsFirstRow + (rowIndex - 1) * (config.hudUnitsRowHeight + config.hudUnitsRowGap)
+		local chip = base(
+			config,
+			"UnitsChip" .. rowIndex,
+			"chip",
+			rect(
+				0,
+				unitsPad,
+				0,
+				rowTop + (config.hudUnitsRowHeight - config.hudUnitsChipHeight) / 2,
+				0,
+				config.hudUnitsChipWidth,
+				0,
+				config.hudUnitsChipHeight
+			),
+			colors
+		)
+		chip.parent = "UnitsPanel"
+		chip.background = colors.dim
+		chip.backgroundTransparency = 0
+		chip.corner = 0
+		chip.visible = false
+		add(chip)
+
+		local labelX = unitsPad + config.hudUnitsChipWidth + config.hudUnitsChipGap
+		local row = base(
+			config,
+			"UnitsRow" .. rowIndex,
+			"label",
+			rect(0, labelX, 0, rowTop, 0, unitsWidth - labelX - unitsPad, 0, config.hudUnitsRowHeight),
+			colors
+		)
+		row.parent = "UnitsPanel"
+		row.text = ""
+		row.textX = "left"
+		row.backgroundTransparency = 1
+		add(row)
+	end
+
+	local unitsRowsHeight = config.hudUnitsPageSize * config.hudUnitsRowHeight + (config.hudUnitsPageSize - 1) * config.hudUnitsRowGap
+	local unitsEmpty = base(
+		config,
+		"UnitsEmpty",
+		"label",
+		rect(0, unitsPad, 0, unitsFirstRow, 0, unitsRowWidth, 0, unitsRowsHeight),
+		colors
+	)
+	unitsEmpty.parent = "UnitsPanel"
+	unitsEmpty.text = text.unitsEmpty
+	unitsEmpty.textX = "left"
+	unitsEmpty.textY = "top"
+	unitsEmpty.wrap = true
+	unitsEmpty.backgroundTransparency = 1
+	add(unitsEmpty)
+
+	local unitsFooter = base(
+		config,
+		"UnitsFooter",
+		"label",
+		rect(0, unitsPad, 0, unitsFirstRow + unitsRowsHeight + config.hudUnitsFooterGap, 0, unitsRowWidth, 0, config.hudUnitsFooterHeight),
+		colors
+	)
+	unitsFooter.parent = "UnitsPanel"
+	unitsFooter.text = ""
+	unitsFooter.numeric = true
+	unitsFooter.textX = "left"
+	unitsFooter.backgroundTransparency = 1
+	add(unitsFooter)
+
+	local unitsButtonWidth = (unitsWidth - unitsPad * 2 - config.hudUnitsButtonGap) / 2
+	local unitsButtonTop = unitsHeight - unitsPad - config.hudSideButtonHeight
+	local unitsPrev = button(base(config, "UnitsPagePrev", "button", rect(0, unitsPad, 0, unitsButtonTop, 0, unitsButtonWidth, 0, config.hudSideButtonHeight), colors))
+	unitsPrev.parent = "UnitsPanel"
+	unitsPrev.text = text.unitsPrev
+	unitsPrev.background = colors.blue
+	unitsPrev.handler = "unitsPrev"
+	unitsPrev.delta = -1
+	add(unitsPrev)
+
+	local unitsNext = button(
+		base(config, "UnitsPageNext", "button", rect(0, unitsPad + unitsButtonWidth + config.hudUnitsButtonGap, 0, unitsButtonTop, 0, unitsButtonWidth, 0, config.hudSideButtonHeight), colors)
+	)
+	unitsNext.parent = "UnitsPanel"
+	unitsNext.text = text.unitsNext
+	unitsNext.background = colors.blue
+	unitsNext.handler = "unitsNext"
+	unitsNext.delta = 1
+	add(unitsNext)
 
 	-- Mobile keep-out boxes, offsets from the bottom-left and bottom-right corners.
 	local thumb = config.hudKeepoutThumbstick
