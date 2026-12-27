@@ -30,7 +30,7 @@ local function makeLabel(part: BasePart, text: string, height: number, width: nu
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "Label"
 	billboard.Size = UDim2.fromScale(width, 1)
-	billboard.StudyOffsetWorldSpace = Vector3.new(0, height, 0)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
 	billboard.MaxDistance = 400
 	billboard.Parent = part
 
@@ -131,7 +131,7 @@ function World.build()
 		local guardianHomes = {}
 		for guardianIndex = 1, config.guardianCount do
 			local offsetX = (guardianIndex - (config.guardianCount + 1) / 2) * (config.guardianSize + 1)
-			guardianHomes[guardianIndex] = Vector3.net(offsetX, config.guardianSize / 2, bounds.nestZ + config.guardianHomeOffset)
+			guardianHomes[guardianIndex] = Vector3.new(offsetX, config.guardianSize / 2, bounds.nestZ + config.guardianHomeOffset)
 		end
 
 		zones[index] = {

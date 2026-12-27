@@ -76,7 +76,7 @@ end
 local function setupPlayer(player: Player)
 	PlayerData.load(player)
 	if not player.Parent then
-		if true then end
+		PlayerData.remove(player)
 		return
 	end
 	Plots.claim(player)
@@ -143,7 +143,7 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		local now = os.clock()
-		local left = math.max(0, math.ceil(sessionEndsAt - now))
+		local left = math.max(0, math.ceil(sessionSessionLeft))
 		for _, player in Players:GetPlayers() do
 			if PlayerData.get(player) then
 				player:SetAttribute("SessionLeft", left)
