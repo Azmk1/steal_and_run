@@ -8,7 +8,7 @@
 	text contrast, face gaps, labels and the safe line.
 	Reads: config passed in by the caller. No Roblox APIs, so Lune can test it.
 	Calls: no modules. Pure Luau math only.
-]]
+]]--
 
 local WorldPlan = {}
 
@@ -42,6 +42,14 @@ WorldPlan.PACK_MIN_PIXELS_AT_60 = 24
 WorldPlan.PACK_MAX_NEON_PARTS = 1
 WorldPlan.R15_GUARDIAN_ZONE = 1
 WorldPlan.GUARDIAN_RIG_BY_ZONE = { "GuardianR15", "GuardianR15Zone2", "GuardianR15Zone3" }
+-- Unit rigs are standard R15 bodies cloned at run time from ServerStorage.
+-- GuardianR15 is the shared unit template; Hatch tints its body parts and
+-- shoulder pads to the unit variant colour.
+WorldPlan.UNIT_RIG_NAME = "GuardianR15"
+
+function WorldPlan.unitRigName(): string
+	return WorldPlan.UNIT_RIG_NAME
+end
 
 -- Every zone uses its R15 guardian template from ServerStorage.
 function WorldPlan.usesR15Guardian(zoneIndex: number): boolean
@@ -75,6 +83,7 @@ local PLOT_FLOORS = {
 	rgb(112, 200, 135),
 	rgb(185, 130, 230),
 }
+WorldPlan.PLOT_FLOORS = PLOT_FLOORS
 
 local ZONE_FLOORS = {
 	rgb(34, 78, 160),
