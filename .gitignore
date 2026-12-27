@@ -1,5 +1,6 @@
 # Builds and place files
-build/
+build/*
+!build/.gitkeep
 *.rbxl
 *.rbxlx
 *.rbxl.lock

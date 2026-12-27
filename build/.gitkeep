@@ -1,0 +1,1 @@
+# Keeps the build folder in git so `rojo build -o build/game.rbxl` works on a fresh clone.
