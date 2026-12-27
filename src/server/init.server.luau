@@ -98,8 +98,6 @@ local function attachCharacter(player: Player, character: Model)
 		if player.Parent and character.Parent then
 			Plots.teleportToPlot(player)
 			PlayerData.applySpeed(player)
-		eld then
-			PlayerData.applySpeed(player)
 		end
 	end)
 end
@@ -198,7 +196,7 @@ task.spawn(function()
 			lastSaveAt = os.clock()
 		elseif now - lastSaveAt >= config.saveInterval then
 			lastSaveAt = now
-			for _, player in Players:GetPlayers() do{
+			for _, player in Players:GetPlayers() do
 				if PlayerData.get(player) then
 					task.spawn(PlayerData.save, player)
 				end
