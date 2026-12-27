@@ -91,10 +91,11 @@ matching expected numbers in those checks).
 
 ## 10. Change a world look colour
 
-- Edit `src/shared/WorldPlan.luau` lines 44-90: `COLORS` holds the base green, wall light and dark, safe line red, label dark, nest brown, ring gold and guardian face colours. `PLOT_FLOORS` (lines 61-66), `ZONE_FLOORS` (lines 68-74), `PACK_PALETTES` (lines 76-82) and `GUARDIAN_STATES` (lines 84-88) hold the prop colours.
+- Edit `src/shared/WorldPlan.luau`: `COLORS` holds the base green, wall light and dark, safe line red, label dark, nest brown, ring gold and guardian face colours. `PLOT_FLOORS`, `LOCKED_COLORS`, `ZONE_FLOORS`, `ZONE_BORDERS`, `PACK_PALETTES` and `GUARDIAN_STATES` hold the prop colours.
 - Keep at most three colours per prop: part colours, checker colours and text colours count together. `tests/place.spec.luau` checks every prop.
 - Keep every visible world text at 4.5:1 contrast or better against its background. The place check measures it.
-- Keep zone floor colours dark enough for the white zone entry label, and keep each pack's primary colour at least 3:1 against its zone floor and distinct from the other zone packs.
+- The lane floors use only the three locked game colours (green `#5CA86E`, gold `#FFD040`, red `#DC4646`) and darker shades of them. Each zone starts with a 4-stud border strip in its locked colour (`ZONE_BORDERS`), then its floor in a darker shade (`ZONE_FLOORS`). Zone 1 is green, zone 2 gold, zone 3 red. Do not add a fourth hue to the lane. `tests/place.spec.luau` checks the border strips and shades.
+- Keep zone floor colours dark enough for the white zone entry label (4.5:1), and keep each pack's primary colour at least 3:1 against its zone floor and distinct from the other zone packs.
 - Do not add lock, gate, need, speed, unlock or require words to visible world text. The place check scans every label, sign and prompt.
 - Run `python scripts/verify.py`. Open `build/game.rbxl` in Studio to confirm the look and text orientation.
 
@@ -129,7 +130,7 @@ matching expected numbers in those checks).
 ## 14. Add a fourth unit look
 
 - Edit `config.luau`: add a fourth entry to `config.units` with a new stable `id`, a plain-text `name`, its own body `color`, an `incomePerSecond`, and its own `accessories` list (copy an existing one and change the names, colours and offsets so the look is its own character).
-- Pick a body colour at least 3:1 against every plot floor colour and 90 RGB distance from the other three. Give the accessories different names, colours and silhouette from the other variants; `tests/units.spec.luau` checks this.
+- Pick a body colour at least 3:1 against every plot floor colour and 90 RGB distance from the other three. Give the accessories different names, colours and silhouette from the other variants; `tests/hatch.spec.luau` checks this.
 - Zone mapping `((zone - 1) % #units) + 1` changes with a fourth variant, so update the zone mapping check and the variant table in `docs/HATCH.md`, and the `#config.units == 3` checks in `tests/hatch.spec.luau` and `tests/units.spec.luau`.
 - No new rig asset is needed: every unit clones `ServerStorage.GuardianR15` and adds its config accessories through `UnitLook.apply`.
 - Full notes: [`HATCH.md`](HATCH.md). Run `python scripts/verify.py`.
