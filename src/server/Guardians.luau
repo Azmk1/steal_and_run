@@ -1,18 +1,18 @@
 --[[
 	Guardians — one or more guardians per zone, asleep at home.
 
-	What: taking a zone's pack wakes its guardians. The zone 1 guardian is a
-	standard R15 rig cloned from ServerStorage.GuardianR15 with box-part
-	accessories and real R15 clips: idle, wake, chase, strike, carry and run.
-	It turns green at rest and red when it wakes. Zones 2 and 3 keep the plain
-	box-part guardian. A guardian chases the carrier at guardianSpeed, never
+	What: taking a zone's pack wakes its guardians. All three zones use their
+	standard R15 rig templates from ServerStorage (GuardianR15,
+	GuardianR15Zone2, GuardianR15Zone3) with box-part accessories and the same
+	R15 clips: idle, wake, chase, strike, carry and run. Guardians turn green at
+	rest and red when they wake. A guardian chases the carrier at guardianSpeed, never
 	crosses the safe line, catches within guardianCatchDistance, strikes, drags
 	the pack home, and sleeps. Each guardian has a readable face and a base ring.
 	Reads: config (wakeTime, guardianSpeed, guardianCatchDistance, guardianSize,
 	guardianReturnDistance, guardianSafeLineZ, laneWidth, guardianHomeOffset,
-	guardianClips); World guardian homes; WorldPlan guardian template, R15 zone
-	and state colours; PlayerData state and root part; player attribute
-	CarryingZone; ServerStorage.GuardianR15.
+	guardianClips); World guardian homes; WorldPlan guardian rig names and state
+	colours; PlayerData state and root part; player attribute CarryingZone;
+	ServerStorage guardian rig templates.
 	Calls: PlayerData.get, PlayerData.getRoot; GuardianAnimations.new/startLoop/
 	playOneShot/update/isOneShotActive; calls Items.lose through hooks.onCatch.
 ]]
@@ -312,7 +312,7 @@ local function buildRigGuardian(template: Instance, rigRootHeight: number, home:
 		state = "asleep",
 		target = nil,
 		wakeAt = 0,
-		animation = GuardianAnimations.new(humanoid, config.guardianClips),
+		animation = GuardianAnimations.new(zoneIndex, humanoid, config.guardianClips),
 		pendingHome = false,
 		returnWithPack = false,
 	}
@@ -321,82 +321,32 @@ local function buildRigGuardian(template: Instance, rigRootHeight: number, home:
 	return guardian
 end
 
-local function buildBoxGuardian(template, home: Vector3, zoneIndex: number, guardianIndex: number): Guardian
-	local model = Instance.new("Model")
-	model.Name = string.format("Guardian_%d_%d", zoneIndex, guardianIndex)
-
-	local sleepColor = template.stateColors.asleep.color
-	local stateParts: { BasePart } = {}
-	local rootPart: Part? = nil
-	for _, spec in template.parts do
-		local part = Instance.new("Part")
-		part.Name = spec.name
-		part.Shape = Enum.PartType.Block
-		part.Size = Vector3.new(spec.size.x, spec.size.y, spec.size.z)
-		local color = if spec.role == "state" then sleepColor else spec.color
-		part.Color = Color3.fromRGB(color.r, color.g, color.b)
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
-		part.CFrame = CFrame.new(home + Vector3.new(spec.offset.x, spec.offset.y, spec.offset.z))
-		part.Parent = model
-		if spec.role == "state" then
-			table.insert(stateParts, part)
-		end
-		if spec.name == "Body" then
-			rootPart = part
-		end
-	end
-	assert(rootPart ~= nil, "guardian needs a Body part")
-	local root = rootPart :: Part
-	model.PrimaryPart = root
-
-	return {
-		zoneIndex = zoneIndex,
-		model = model,
-		root = root,
-		stateParts = stateParts,
-		home = home,
-		rootY = home.Y,
-		state = "asleep",
-		target = nil,
-		wakeAt = 0,
-		animation = nil,
-		pendingHome = false,
-		returnWithPack = false,
-	}
-end
-
 function Guardians.init(world)
 	local folder = Instance.new("Folder")
 	folder.Name = "Guardians"
 	folder.Parent = world.folder
 
-	local template = WorldPlan.guardianTemplate(config)
-
-	local rigTemplate = ServerStorage:FindFirstChild("GuardianR15")
-	local rigRootHeight = 3
-	if rigTemplate ~= nil then
+	local rigTemplates: { [number]: Instance } = {}
+	local rigRootHeights: { [number]: number } = {}
+	for zoneIndex = 1, config.zoneCount do
+		local rigName = WorldPlan.guardianRigName(zoneIndex)
+		local rigTemplate = ServerStorage:FindFirstChild(rigName)
+		assert(rigTemplate ~= nil, string.format("ServerStorage.%s is missing for zone %d", rigName, zoneIndex))
+		local rigRootHeight = 3
 		local templateRoot = rigTemplate:FindFirstChild("HumanoidRootPart")
 		if templateRoot ~= nil and templateRoot:IsA("BasePart") then
 			rigRootHeight = templateRoot.CFrame.Position.Y
 		end
+		rigTemplates[zoneIndex] = rigTemplate
+		rigRootHeights[zoneIndex] = rigRootHeight
 	end
 
 	for zoneIndex, zoneData in world.zones do
 		local list = {}
+		local rigTemplate = rigTemplates[zoneIndex]
+		assert(rigTemplate ~= nil, string.format("no R15 rig template for zone %d", zoneIndex))
 		for guardianIndex, home in zoneData.guardianHomes do
-			local guardian: Guardian
-			if WorldPlan.usesR15Guardian(zoneIndex) then
-				assert(rigTemplate ~= nil, "ServerStorage.GuardianR15 is missing for zone 1")
-				guardian = buildRigGuardian(rigTemplate, rigRootHeight, home, zoneIndex, guardianIndex)
-			else
-				guardian = buildBoxGuardian(template, home, zoneIndex, guardianIndex)
-			end
+			local guardian = buildRigGuardian(rigTemplate, rigRootHeights[zoneIndex], home, zoneIndex, guardianIndex)
 			guardian.model.Parent = folder
 			table.insert(list, guardian)
 		end
