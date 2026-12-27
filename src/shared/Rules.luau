@@ -157,9 +157,10 @@ function Rules.escapeMarginSeconds(config, zoneIndex: number): number
 	return Rules.guardianCatchSeconds(config) - nestZ / Rules.carrySpeed(config)
 end
 
--- Base parts built by World.build plus the parts created at runtime.
+-- Parts in the planned world: base floor, 2 walls, safe line, spawn, 5 per
+-- plot, and per zone floor, nest, 3 pack parts, guardian parts and ring parts.
 function Rules.estimatedPartCount(config): number
-	return config.partEstimateBase + config.plotCount + config.zoneCount * (config.partEstimatePerZone + config.guardianCount)
+	return 5 + config.plotCount * 5 + config.zoneCount * (2 + 3 + config.guardianCount * 17)
 end
 
 function Rules.validateConfig(config): string?

@@ -1,18 +1,26 @@
 --[[
-	place.spec.luau — structure checks for the built place file.
+	place.spec.luau — place tree and world look checks for the built place file.
 
-	What: each check protects one piece of the built place script tree, so a
-	stranger's AI can see what broke if a require path or Rojo mapping changes.
+	What: first checks the built place script tree, so a stranger's AI can see
+	what broke if a require path or Rojo mapping changes. Then checks the pure
+	WorldPlan: part count, three colours per prop, part sizes, text contrast,
+	face gaps, box packs visible from 60 studs, readable guardians with base
+	rings, plots with signs and no billboards, zone entry labels with no gate or
+	locked words, checker walls and the safe line in front of the plots.
 	Run after:  rojo build default.project.json -o build/game.rbxl
 	Then:       lune run tests/place.spec.luau
-	These checks prove the built place has the script tree. They do not prove
-	Roblox engine behavior.
-	Reads: build/game.rbxl.
-	Calls: no project modules. Uses @lune/fs and @lune/roblox only.
+	These checks prove the built tree and the layout plan. They do not prove
+	Roblox engine rendering or text orientation in Studio.
+	Reads: build/game.rbxl, config.luau, src/shared/WorldPlan.luau,
+	src/shared/Rules.luau.
+	Calls: no server or client modules. Uses @lune/fs and @lune/roblox only.
 ]]
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local config = require("../config")
+local Rules = require("../src/shared/Rules")
+local WorldPlan = require("../src/shared/WorldPlan")
 
 local PLACE_PATH = "build/game.rbxl"
 local BINARY_MAGIC = "<roblox!"
@@ -37,12 +45,13 @@ local game = roblox.deserializePlace(contents)
 check("place deserializes (protects: the place file is not corrupt)", game ~= nil)
 
 local replicatedStorage = game:GetService("ReplicatedStorage")
-local config = replicatedStorage:FindFirstChild("Config")
-check("ReplicatedStorage.Config exists (protects: server and client can require the one settings file)", config ~= nil)
-check("Config is a ModuleScript (protects: config.luau is mapped to Config)", config ~= nil and config.ClassName == "ModuleScript")
+local configModule = replicatedStorage:FindFirstChild("Config")
+check("ReplicatedStorage.Config exists (protects: server and client can require the one settings file)", configModule ~= nil)
+check("Config is a ModuleScript (protects: config.luau is mapped to Config)", configModule ~= nil and configModule.ClassName == "ModuleScript")
 local shared = replicatedStorage:FindFirstChild("Shared")
 check("ReplicatedStorage.Shared exists (protects: shared Rules path)", shared ~= nil)
 check("Shared.Rules exists (protects: server can require Rules for math and validation)", shared ~= nil and shared:FindFirstChild("Rules") ~= nil)
+check("Shared.WorldPlan exists (protects: world build and look checks share one layout plan)", shared ~= nil and shared:FindFirstChild("WorldPlan") ~= nil)
 
 local serverScriptService = game:GetService("ServerScriptService")
 local server = serverScriptService:FindFirstChild("Server")
@@ -57,5 +66,456 @@ local starterPlayerScripts = starterPlayer:FindFirstChild("StarterPlayerScripts"
 local client = starterPlayerScripts and starterPlayerScripts:FindFirstChild("Client")
 check("StarterPlayerScripts.Client exists (protects: the HUD starts for each player)", client ~= nil)
 check("Client is a LocalScript (protects: init.client.luau runs on the client)", client ~= nil and client.ClassName == "LocalScript")
+
+-- World look checks from the same WorldPlan the runtime uses.
+local plan = WorldPlan.build(config)
+local allParts = {}
+for _, prop in plan.props do
+	for _, part in prop.parts do
+		table.insert(allParts, { prop = prop, part = part })
+	end
+end
+
+local function colorKey(color)
+	return string.format("%d,%d,%d", color.r, color.g, color.b)
+end
+
+local function collectColors(prop, stateKey: string)
+	local seen = {}
+	local function add(color)
+		if color then
+			seen[colorKey(color)] = true
+		end
+	end
+	for _, part in prop.parts do
+		if part.role == "state" and prop.stateColors then
+			add(prop.stateColors[stateKey].color)
+		else
+			add(part.color)
+		end
+	end
+	for _, checker in prop.checkers or {} do
+		for _, color in checker.colors do
+			add(color)
+		end
+	end
+	for _, text in prop.texts or {} do
+		add(text.fg)
+		add(text.bg)
+	end
+	return seen
+end
+
+local function countKeys(map): number
+	local total = 0
+	for _ in map do
+		total += 1
+	end
+	return total
+end
+
+local paletteProblems = {}
+local maxPalette = 0
+for _, prop in plan.props do
+	local stateKeys = if prop.kind == "Guardian" then { "asleep", "awake", "returning" } else { "default" }
+	for _, stateKey in stateKeys do
+		local count = countKeys(collectColors(prop, stateKey))
+		maxPalette = math.max(maxPalette, count)
+		if count > 3 then
+			table.insert(paletteProblems, string.format("%s(%s)=%d", prop.name, tostring(stateKey), count))
+		end
+	end
+end
+check(
+	"every prop uses at most three colours (protects: simple three-colour props)",
+	#paletteProblems == 0,
+	string.format("max %d colours%s", maxPalette, if #paletteProblems > 0 then "; " .. table.concat(paletteProblems, ", ") else "")
+)
+
+local planPartCount = #allParts
+check(
+	"planned world stays under 3,000 parts (protects: the part budget)",
+	planPartCount < 3000 and planPartCount == WorldPlan.countParts(config) and planPartCount == Rules.estimatedPartCount(config),
+	string.format("%d parts; budget %d; Rules estimate %d", planPartCount, config.partBudget, Rules.estimatedPartCount(config))
+)
+
+local minDimension = math.huge
+local minDimensionName = ""
+local sizeProblems = {}
+for _, entry in allParts do
+	local part = entry.part
+	local smallest = math.min(part.size.x, part.size.y, part.size.z)
+	if smallest < minDimension then
+		minDimension = smallest
+		minDimensionName = entry.prop.name .. "." .. part.name
+	end
+	if smallest < WorldPlan.MIN_PART_SIZE - 1e-9 then
+		table.insert(sizeProblems, string.format("%s.%s=%.2f", entry.prop.name, part.name, smallest))
+	end
+end
+check(
+	"no part is smaller than 0.5 studs on any axis (protects: chunky simple parts)",
+	#sizeProblems == 0,
+	string.format("smallest %.2f studs on %s%s", minDimension, minDimensionName, if #sizeProblems > 0 then "; bad: " .. table.concat(sizeProblems, ", ") else "")
+)
+
+local function channel(value: number): number
+	local c = value / 255
+	if c <= 0.03928 then
+		return c / 12.92
+	end
+	return ((c + 0.055) / 1.055) ^ 2.4
+end
+
+local function luminance(color): number
+	return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
+end
+
+local function contrastRatio(a, b): number
+	local la = luminance(a)
+	local lb = luminance(b)
+	if la < lb then
+		la, lb = lb, la
+	end
+	return (la + 0.05) / (lb + 0.05)
+end
+
+local worldTexts = {}
+for _, prop in plan.props do
+	for _, text in prop.texts or {} do
+		table.insert(worldTexts, { prop = prop, text = text })
+	end
+end
+
+local minContrast = math.huge
+local minContrastName = ""
+local contrastProblems = {}
+for _, entry in worldTexts do
+	local ratio = contrastRatio(entry.text.fg, entry.text.bg)
+	local name = entry.prop.name .. "." .. entry.text.partName
+	if ratio < minContrast then
+		minContrast = ratio
+		minContrastName = name
+	end
+	if ratio < WorldPlan.MIN_TEXT_CONTRAST - 1e-9 then
+		table.insert(contrastProblems, string.format("%s=%.2f:1", name, ratio))
+	end
+end
+check(
+	"every world label has text contrast at least 4.5:1 (protects: readable text on every floor and sign)",
+	#contrastProblems == 0,
+	string.format("lowest %.2f:1 on %s%s", minContrast, minContrastName, if #contrastProblems > 0 then "; bad: " .. table.concat(contrastProblems, ", ") else "")
+)
+
+local function axisValue(vector, axis: number): number
+	if axis == 1 then
+		return vector.x
+	elseif axis == 2 then
+		return vector.y
+	end
+	return vector.z
+end
+
+local faceProblems = {}
+for i = 1, #allParts do
+	local a = allParts[i].part
+	for j = i + 1, #allParts do
+		local b = allParts[j].part
+		for axis = 1, 3 do
+			local centerA = axisValue(a.position, axis)
+			local sizeA = axisValue(a.size, axis)
+			local centerB = axisValue(b.position, axis)
+			local sizeB = axisValue(b.size, axis)
+			for _, sign in { 1, -1 } do
+				local planeA = centerA + sign * sizeA / 2
+				local planeB = centerB + sign * sizeB / 2
+				if math.abs(planeA - planeB) < WorldPlan.MIN_FACE_GAP then
+					local overlaps = true
+					for other = 1, 3 do
+						if other ~= axis then
+							local aMin = axisValue(a.position, other) - axisValue(a.size, other) / 2
+							local aMax = axisValue(a.position, other) + axisValue(a.size, other) / 2
+							local bMin = axisValue(b.position, other) - axisValue(b.size, other) / 2
+							local bMax = axisValue(b.position, other) + axisValue(b.size, other) / 2
+							if math.min(aMax, bMax) - math.max(aMin, bMin) <= 1e-6 then
+								overlaps = false
+								break
+							end
+						end
+					end
+					if overlaps then
+						table.insert(
+							faceProblems,
+							string.format(
+								"%s.%s and %s.%s axis %d sign %d at %.4f",
+								allParts[i].prop.name,
+								a.name,
+								allParts[j].prop.name,
+								b.name,
+								axis,
+								sign,
+								planeA
+							)
+						)
+					end
+				end
+			end
+		end
+	end
+end
+check(
+	"no two same-facing faces are closer than 0.005 studs (protects: no flickering or z-fighting faces)",
+	#faceProblems == 0,
+	if #faceProblems == 0
+		then string.format("%d part pairs checked; gap limit %.3f studs", #allParts * (#allParts - 1) / 2, WorldPlan.MIN_FACE_GAP)
+		else table.concat(faceProblems, "; ", 1, math.min(#faceProblems, 4))
+)
+
+local visibleTexts = {}
+for _, entry in worldTexts do
+	table.insert(visibleTexts, { label = entry.prop.name .. "." .. entry.text.partName, text = entry.text.text })
+end
+table.insert(visibleTexts, { label = "prompt action", text = WorldPlan.promptAction(config) })
+for _, zoneName in config.zoneNames do
+	table.insert(visibleTexts, { label = "prompt object", text = zoneName })
+end
+local forbiddenProblems = {}
+for _, entry in visibleTexts do
+	local lowerText = string.lower(entry.text)
+	for _, word in WorldPlan.FORBIDDEN_TEXT_WORDS do
+		if string.find(lowerText, word, 1, true) then
+			table.insert(forbiddenProblems, string.format("%s contains '%s': %s", entry.label, word, entry.text))
+			break
+		end
+	end
+end
+check(
+	"no zone-gate sign or locked-zone text anywhere (protects: no locks, gates or speed signs in visible world text)",
+	#forbiddenProblems == 0,
+	string.format("%d visible texts checked%s", #visibleTexts, if #forbiddenProblems > 0 then "; " .. table.concat(forbiddenProblems, "; ") else "")
+)
+
+local zoneLabelProblems = {}
+local zoneFloorColors = {}
+for zoneIndex = 1, config.zoneCount do
+	local found = false
+	for _, prop in plan.props do
+		if prop.kind == "ZoneFloor" and prop.zoneIndex == zoneIndex then
+			for _, text in prop.texts or {} do
+				if text.role == "zoneEntry" and string.lower(text.text) == string.lower(config.zoneNames[zoneIndex]) then
+					found = true
+				end
+			end
+			table.insert(zoneFloorColors, colorKey(prop.parts[1].color))
+		end
+	end
+	if not found then
+		table.insert(zoneLabelProblems, "ZoneFloor" .. zoneIndex)
+	end
+end
+local uniqueZoneFloors = {}
+for _, key in zoneFloorColors do
+	uniqueZoneFloors[key] = true
+end
+check(
+	"each zone has its own floor colour and one plain-text entry label on its floor (protects: players can tell where they are from far away)",
+	#zoneLabelProblems == 0 and countKeys(uniqueZoneFloors) == config.zoneCount and #zoneFloorColors == config.zoneCount,
+	string.format("%d zones, %d floor colours, labels: %s", #zoneFloorColors, countKeys(uniqueZoneFloors), if #zoneLabelProblems == 0 then "ok" else table.concat(zoneLabelProblems, ", "))
+)
+
+check(
+	"safe line stays in front of the plots (protects: the red line is still between base and lane)",
+	plan.placements.safeLineZ > plan.placements.plotFrontZ and plan.placements.safeLineZ - plan.placements.plotFrontZ >= 1 - 1e-9,
+	string.format("safe line z=%.2f, plot front z=%.2f", plan.placements.safeLineZ, plan.placements.plotFrontZ)
+)
+
+local baseProp = nil
+local wallProp = nil
+for _, prop in plan.props do
+	if prop.kind == "Base" then
+		baseProp = prop
+	elseif prop.kind == "Wall" then
+		wallProp = prop
+	end
+end
+local baseColor = if baseProp then baseProp.parts[1].color else { r = 0, g = 0, b = 0 }
+local baseDetail = "missing Base prop"
+if baseProp then
+	baseDetail = string.format(
+		"1 slab, 1 checker overlay, %d x %d tiles, rgb(%d,%d,%d)",
+		baseProp.checkers[1].columns,
+		baseProp.checkers[1].rows,
+		baseColor.r,
+		baseColor.g,
+		baseColor.b
+	)
+end
+check(
+	"base field is one bright green slab with one checker overlay (protects: wide flat green base, not many parts)",
+	baseProp ~= nil
+		and #baseProp.parts == 1
+		and #baseProp.checkers == 1
+		and baseColor.g > baseColor.r
+		and baseColor.g > baseColor.b
+		and baseProp.checkers[1].columns * baseProp.checkers[1].rows >= 4,
+	baseDetail
+)
+
+local wallOk = wallProp ~= nil and #wallProp.parts == 2 and #wallProp.checkers == 2
+local wallHeight = 0
+if wallProp then
+	wallHeight = wallProp.parts[1].size.y
+	for _, part in wallProp.parts do
+		local startZ = part.position.z - part.size.z / 2
+		local endZ = part.position.z + part.size.z / 2
+		if part.size.y < 9 - 1e-9 or part.size.y > 10 + 1e-9 or startZ > 1e-9 or endZ < config.laneLength - 1e-9 then
+			wallOk = false
+		end
+	end
+end
+check(
+	"two flat checker walls run up to the line and are 9 to 10 studs tall (protects: nobody can jump over the lane walls)",
+	wallOk,
+	string.format("2 walls, %.2f studs tall, z 0 to %d, 2 checker overlays", wallHeight, config.laneLength)
+)
+
+local packProblems = {}
+local packPrimary = {}
+local packMinPixels = math.huge
+local packMinContrast = math.huge
+local zoneFloorByIndex = {}
+for _, prop in plan.props do
+	if prop.kind == "ZoneFloor" then
+		zoneFloorByIndex[prop.zoneIndex] = prop.parts[1].color
+	elseif prop.kind == "Pack" then
+		local neonCount = 0
+		local boxOnly = true
+		local minY = math.huge
+		local maxY = -math.huge
+		for _, part in prop.parts do
+			if part.shape ~= "Block" then
+				boxOnly = false
+			end
+			if part.material == "Neon" then
+				neonCount += 1
+			end
+			minY = math.min(minY, part.position.y - part.size.y / 2)
+			maxY = math.max(maxY, part.position.y + part.size.y / 2)
+		end
+		local height = maxY - minY
+		local pixels = 1080 * height / (2 * WorldPlan.PACK_VISIBLE_DISTANCE * math.tan(math.rad(35)))
+		packMinPixels = math.min(packMinPixels, pixels)
+		local floorColor = zoneFloorByIndex[prop.zoneIndex]
+		local packContrast = if floorColor then contrastRatio(prop.primary, floorColor) else 0
+		packMinContrast = math.min(packMinContrast, packContrast)
+		if not boxOnly or neonCount > WorldPlan.PACK_MAX_NEON_PARTS or pixels < WorldPlan.PACK_MIN_PIXELS_AT_60 or packContrast < 3 then
+			table.insert(
+				packProblems,
+				string.format(
+					"zone %d: boxes=%s neon=%d px=%.1f contrast=%.2f",
+					prop.zoneIndex,
+					tostring(boxOnly),
+					neonCount,
+					pixels,
+					packContrast
+				)
+			)
+		end
+		table.insert(packPrimary, { zone = prop.zoneIndex, color = prop.primary })
+	end
+end
+for i = 1, #packPrimary do
+	for j = i + 1, #packPrimary do
+		local a = packPrimary[i].color
+		local b = packPrimary[j].color
+		local distance = math.sqrt((a.r - b.r) ^ 2 + (a.g - b.g) ^ 2 + (a.b - b.b) ^ 2)
+		if distance < 90 then
+			table.insert(packProblems, string.format("zones %d and %d colours are too close (%.0f)", packPrimary[i].zone, packPrimary[j].zone, distance))
+		end
+	end
+end
+check(
+	"each zone pack is box parts only, has at most one neon accent, is visible from 60 studs and differs from other zones (protects: packs are easy to spot and tell apart)",
+	#packProblems == 0 and #packPrimary == config.zoneCount,
+	string.format(
+		"%d packs, min %.1f px tall at 60 studs (1080p, 70 deg FOV), min floor contrast %.2f:1%s",
+		#packPrimary,
+		packMinPixels,
+		packMinContrast,
+		if #packProblems > 0 then "; " .. table.concat(packProblems, "; ") else ""
+	)
+)
+
+local guardianCount = 0
+local ringCount = 0
+local guardianProblems = {}
+for _, prop in plan.props do
+	if prop.kind == "Guardian" then
+		guardianCount += 1
+		local names = {}
+		for _, part in prop.parts do
+			names[part.name:match("^(%a+)") or part.name] = true
+		end
+		if not (names.Body and names.Head and names.EyeLeft and names.EyeRight and names.Mouth) then
+			table.insert(guardianProblems, prop.name .. " is missing a readable body part")
+		end
+	elseif prop.kind == "GuardianBase" then
+		ringCount = #prop.parts
+		local onFloor = true
+		for _, part in prop.parts do
+			local top = part.position.y + part.size.y / 2
+			if top > WorldPlan.GUARDIAN_RING_HEIGHT + 1e-9 then
+				onFloor = false
+			end
+		end
+		if #prop.parts < 8 or not onFloor then
+			table.insert(guardianProblems, prop.name .. " ring is missing or not flat on the floor")
+		end
+	end
+end
+check(
+	"each guardian is a readable box-part shape with a flat base ring on the floor (protects: players can see guardians and their homes from far away)",
+	#guardianProblems == 0 and guardianCount >= config.zoneCount and ringCount == WorldPlan.GUARDIAN_RING_COUNT,
+	string.format("%d guardians, %d ring blocks around each home, ring height %.2f studs%s", guardianCount, ringCount, WorldPlan.GUARDIAN_RING_HEIGHT, if #guardianProblems > 0 then "; " .. table.concat(guardianProblems, "; ") else "")
+)
+
+local plotProblems = {}
+local plotCount = 0
+for _, prop in plan.props do
+	if prop.kind == "Plot" then
+		plotCount += 1
+		local floorCount = 0
+		local borderCount = 0
+		local signCount = 0
+		for _, part in prop.parts do
+			if part.name == "PlotFloor" .. prop.index then
+				floorCount += 1
+			elseif part.name:match("^PlotBorder") or part.name:match("^PlotSign") then
+				if part.name:match("^PlotBorder") and part.size.y <= 1 + 1e-9 then
+					borderCount += 1
+				elseif part.name:match("^PlotSign") then
+					signCount += 1
+				end
+			end
+		end
+		local signLabelOk = false
+		local hasBillboard = false
+		for _, text in prop.texts or {} do
+			if text.style == "billboard" then
+				hasBillboard = true
+			elseif text.style == "surface" and text.role == "plotLabel" and text.face == "Back" then
+				signLabelOk = string.find(text.text, "PLOT " .. prop.index, 1, true) ~= nil
+			end
+		end
+		if floorCount ~= 1 or borderCount ~= 3 or signCount ~= 1 or not signLabelOk or hasBillboard then
+			table.insert(plotProblems, prop.name)
+		end
+	end
+end
+check(
+	"every plot has a flat floor colour, a low border and its number on a plain sign with no billboard (protects: clear plots and an open camera view)",
+	#plotProblems == 0 and plotCount == config.plotCount,
+	string.format("%d plots, 3 low border parts each, border %.2f studs high, sign text on board faces%s", plotCount, WorldPlan.PLOT_BORDER_HEIGHT, if #plotProblems > 0 then "; bad: " .. table.concat(plotProblems, ", ") else "")
+)
 
 print(string.format("PASS: %d place checks", checks))

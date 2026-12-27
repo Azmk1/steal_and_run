@@ -8,16 +8,17 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | --- | --- |
 | `config.luau` | The one settings file. Every number a player can feel lives here. |
 | `src/server/init.server.luau` | Server entry point. Wires remotes, hooks, save timers and player setup. |
-| `src/server/World.luau` | Builds the base floor, safe line, spawn, plots and lane of zones. |
+| `src/server/World.luau` | Builds the static world from WorldPlan: base, checker walls, safe line, spawn, plots, zone floors, nests and guardian rings. |
 | `src/server/Plots.luau` | Claim, release and reserve a plot. Teleports a player onto their plot. |
-| `src/server/Items.luau` | One free pick-up per zone nest: prompt, carry, drop, deposit and respawn. |
-| `src/server/Guardians.luau` | Guardian balls: sleep, wake, chase, catch, return home. |
+| `src/server/Items.luau` | One free box-pack model per zone nest: prompt, carry, drop, deposit and respawn. |
+| `src/server/Guardians.luau` | Guardian box models: sleep, wake, chase, catch, return home. |
 | `src/server/Economy.luau` | Deposit payout, income per second and rebirth. |
 | `src/server/PlayerData.luau` | Per-player state, DataStore load/save and player attributes. |
 | `src/shared/Rules.luau` | Pure math and layout rules shared by server and Lune tests. |
+| `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. |
 | `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires four remotes, decides no reward. |
 | `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
-| `tests/place.spec.luau` | Lune checks for the built place script tree. |
+| `tests/place.spec.luau` | Lune checks for the built place script tree and the world look plan. |
 | `tests/rig.spec.luau` | R15 facing gate. Fails any custom rig that breaks the R15 rule. |
 | `scripts/verify.py` | The one gate: lint, rules, build, place structure, R15 rig check. |
 | `docs/CONFIG.md` | Every setting: default, safe range, what breaks outside it. |
@@ -29,7 +30,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 2. **No PvP.** No player-versus-player damage or stealing. `allowPvp` stays `false`.
 3. **No zone gates.** Every zone is open from the start. No locked doors, keys or paywalls.
 4. **R15 rigs only with the facing test.** Any custom rig must pass `tests/rig.spec.luau`: a Humanoid, 15 body parts, Motor6D joints, and a Head that faces the same way as the torso. Do not ship a rig while that test fails.
-5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays `0.1.0` until launch work is agreed.
+5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays below `1.0.0` until launch work is agreed.
 6. **Phone-first, flat blocky look.** No heavy animation, no realistic lighting, no tiny touch targets.
 
 ## Build and test

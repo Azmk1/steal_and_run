@@ -1,13 +1,15 @@
 --[[
-	Items — one free item per zone nest: pickup, carry, drop and deposit.
+	Items — one free pack per zone nest: pickup, carry, drop and deposit.
 
-	What: the server checks range, state, health and plot ownership. One item
+	What: the server checks range, state, health and plot ownership. One pack
 	per player. Drop, catch, death or leaving returns it to its zone. Deposit
-	works only inside the carrier's own plot. No PvP: zone items are the only
-	pickups; deposited items are counts in data.
+	works only inside the carrier's own plot. Packs are box-part models built
+	from WorldPlan; no meshes or asset textures. No PvP: zone packs are the only
+	pickups; deposited packs are counts in data.
 	Reads: config (itemName, itemSize, itemRespawnTime, pickupDistance,
 	pickupSlack, carryHeight, itemGhostTransparency, allowPvp, zone values);
-	World zones; PlayerData state and root part; player attributes.
+	World zones; WorldPlan pack template; PlayerData state and root part;
+	player attributes.
 	Calls: PlayerData.get, PlayerData.getRoot, PlayerData.refresh,
 	PlayerData.applySpeed, Plots.getIndex, Plots.plotIndexAtPosition; calls
 	hooks.onPickup, hooks.onDeposit and hooks.onLost set by init.server.
@@ -17,6 +19,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local config = require(ReplicatedStorage:WaitForChild("Config"))
+local WorldPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldPlan"))
 local PlayerData = require(script.Parent.PlayerData)
 local Plots = require(script.Parent.Plots)
 
@@ -30,17 +33,13 @@ export type Hooks = {
 
 type Item = {
 	zoneIndex: number,
-	part: Part,
+	model: Model,
+	root: Part,
+	parts: { BasePart },
 	prompt: ProximityPrompt,
 	available: boolean,
 	carriedBy: Player?,
 	respawnAt: number?,
-}
-
-local ITEM_COLORS = {
-	Color3.fromRGB(255, 208, 64),
-	Color3.fromRGB(255, 168, 96),
-	Color3.fromRGB(120, 220, 255),
 }
 
 local hooks: Hooks = { onPickup = nil, onDeposit = nil, onLost = nil }
@@ -49,13 +48,19 @@ Items.hooks = hooks
 local items: { [number]: Item } = {}
 local restPositions: { [number]: Vector3 } = {}
 
+local function setTransparency(item: Item, transparency: number)
+	for _, part in item.parts do
+		part.Transparency = transparency
+	end
+end
+
 local function returnItem(item: Item, now: number)
 	item.carriedBy = nil
 	item.available = false
 	item.respawnAt = now + config.itemRespawnTime
 	item.prompt.Enabled = false
-	item.part.Transparency = config.itemGhostTransparency
-	item.part.CFrame = CFrame.new(restPositions[item.zoneIndex])
+	setTransparency(item, config.itemGhostTransparency)
+	item.model:PivotTo(CFrame.new(restPositions[item.zoneIndex]))
 end
 
 function Items.tryPickup(player: Player, zoneIndex: number): boolean
@@ -81,7 +86,7 @@ function Items.tryPickup(player: Player, zoneIndex: number): boolean
 	if not root then
 		return false
 	end
-	if (root.Position - item.part.Position).Magnitude > config.pickupDistance + config.pickupSlack then
+	if (root.Position - item.root.Position).Magnitude > config.pickupDistance + config.pickupSlack then
 		return false
 	end
 
@@ -90,8 +95,8 @@ function Items.tryPickup(player: Player, zoneIndex: number): boolean
 	item.carriedBy = player
 	item.respawnAt = nil
 	item.prompt.Enabled = false
-	item.part.Transparency = 0
-	item.part.CFrame = CFrame.new(root.Position + Vector3.new(0, config.carryHeight, 0))
+	setTransparency(item, 0)
+	item.model:PivotTo(CFrame.new(root.Position + Vector3.new(0, config.carryHeight, 0)))
 	PlayerData.refresh(player)
 	PlayerData.applySpeed(player)
 	if hooks.onPickup then
@@ -160,36 +165,55 @@ function Items.init(world)
 	folder.Parent = world.folder
 
 	for zoneIndex, zoneData in world.zones do
-		local part = Instance.new("Part")
-		part.Name = "Item" .. zoneIndex
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.new(config.itemSize, config.itemSize, config.itemSize)
-		part.Color = ITEM_COLORS[(zoneIndex - 1) % #ITEM_COLORS + 1]
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
-		part.CFrame = CFrame.new(zoneData.nestPosition)
-		part.Parent = folder
+		local template = WorldPlan.packTemplate(config, zoneIndex)
+		local restPosition = zoneData.nestPosition
+		local model = Instance.new("Model")
+		model.Name = "Pack" .. zoneIndex
+		model.Parent = folder
+
+		local parts: { BasePart } = {}
+		local rootPart: Part? = nil
+		for _, spec in template.parts do
+			local part = Instance.new("Part")
+			part.Name = spec.name
+			part.Shape = Enum.PartType.Block
+			part.Size = Vector3.new(spec.size.x, spec.size.y, spec.size.z)
+			part.Color = Color3.fromRGB(spec.color.r, spec.color.g, spec.color.b)
+			part.Material = if spec.material == "Neon" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.TopSurface = Enum.SurfaceType.Smooth
+			part.BottomSurface = Enum.SurfaceType.Smooth
+			part.CFrame = CFrame.new(restPosition + Vector3.new(spec.offset.x, spec.offset.y, spec.offset.z))
+			part.Parent = model
+			table.insert(parts, part)
+			if spec.name == "Body" then
+				rootPart = part
+			end
+		end
+		assert(rootPart ~= nil, "pack needs a Body part")
+		local root = rootPart :: Part
+		model.PrimaryPart = root
 
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "TakeItem"
-		prompt.ActionText = "Take " .. config.itemName
+		prompt.ActionText = WorldPlan.promptAction(config)
 		prompt.ObjectText = zoneData.name
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = config.pickupDistance
 		prompt.RequiresLineOfSight = false
-		prompt.Parent = part
+		prompt.Parent = root
 
-		restPositions[zoneIndex] = zoneData.nestPosition
+		restPositions[zoneIndex] = restPosition
 		items[zoneIndex] = {
 			zoneIndex = zoneIndex,
-			part = part,
+			model = model,
+			root = root,
+			parts = parts,
 			prompt = prompt,
 			available = true,
 			carriedBy = nil,
@@ -201,8 +225,8 @@ function Items.init(world)
 			if not item or not item.available or item.carriedBy ~= nil then
 				return
 			end
-			local root = PlayerData.getRoot(player)
-			if not root or (root.Position - item.part.Position).Magnitude > config.pickupDistance + config.pickupSlack then
+			local playerRoot = PlayerData.getRoot(player)
+			if not playerRoot or (playerRoot.Position - item.root.Position).Magnitude > config.pickupDistance + config.pickupSlack then
 				return
 			end
 			Items.tryPickup(player, zoneIndex)
@@ -215,7 +239,7 @@ function Items.init(world)
 			if item.carriedBy ~= nil then
 				local root = PlayerData.getRoot(item.carriedBy)
 				if root then
-					item.part.CFrame = CFrame.new(root.Position + Vector3.new(0, config.carryHeight, 0))
+					item.model:PivotTo(CFrame.new(root.Position + Vector3.new(0, config.carryHeight, 0)))
 				end
 			elseif not item.available then
 				local respawnAt = item.respawnAt
@@ -223,8 +247,8 @@ function Items.init(world)
 					item.respawnAt = nil
 					item.available = true
 					item.prompt.Enabled = true
-					item.part.Transparency = 0
-					item.part.CFrame = CFrame.new(restPositions[item.zoneIndex])
+					setTransparency(item, 0)
+					item.model:PivotTo(CFrame.new(restPositions[item.zoneIndex]))
 				end
 			end
 		end
