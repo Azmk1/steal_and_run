@@ -16,6 +16,7 @@
 
 local config = require("../config")
 local GuardianAnimations = require("../src/shared/GuardianAnimations")
+local Sound = require("../src/shared/Sound")
 
 local checks = 0
 
@@ -162,6 +163,15 @@ local function newHumanoid()
 end
 
 local clipMap = makeClipMap()
+
+local function wakeSoundSettings()
+	local settings = {}
+	for moment, slot in config.sounds do
+		settings[moment] = table.clone(slot)
+	end
+	settings.guardianWake.id = "rbxassetid://999001"
+	return settings
+end
 
 local function runZoneChecks(zoneIndex: number)
 	local prefix = string.format("zone %d: ", zoneIndex)
@@ -348,6 +358,44 @@ local function runZoneChecks(zoneIndex: number)
 		end
 	end
 	check(prefix .. "a missing wake clip id in the clip map is a logged error", missingOk == false and sawMissing)
+
+	-- 8. Wake sound: one sound per wake, not one per frame; re-arms after sleep.
+	local wakeFires = {}
+	local wakeWarnings = {}
+	local wakeSound = Sound.new(wakeSoundSettings(), config.soundGroups, {
+		warn = function(message: string)
+			table.insert(wakeWarnings, message)
+		end,
+		fire = function(moment: string)
+			table.insert(wakeFires, moment)
+		end,
+	})
+	local function wakeFireCount(): number
+		local total = 0
+		for _, moment in wakeFires do
+			if moment == "guardianWake" then
+				total += 1
+			end
+		end
+		return total
+	end
+	local firstWake = wakeSound:guardianWake(zoneIndex)
+	for _ = 1, 59 do
+		wakeSound:guardianWake(zoneIndex)
+	end
+	local afterFrames = wakeFireCount()
+	check(
+		prefix .. "guardian wake fires its sound once across 60 frames, not once per frame",
+		firstWake == true and afterFrames == 1 and #wakeWarnings == 0,
+		string.format("%d wake sound fire(s) after 60 calls", afterFrames)
+	)
+	wakeSound:guardianSleep(zoneIndex)
+	wakeSound:guardianWake(zoneIndex)
+	check(
+		prefix .. "guardian wake sound fires again after the guardian sleeps",
+		wakeFireCount() == 2 and #wakeWarnings == 0,
+		string.format("%d wake sound fire(s) after sleep and next wake", wakeFireCount())
+	)
 end
 
 print("Steal-and-run guardian wake-chain checks")
