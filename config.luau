@@ -11,8 +11,8 @@ you trust a feel or balance claim.
 ]]
 
 local config = {
-	-- Game version. This build is 0.11.0 and stays unpublished until 1.0.0.
-	version = "0.11.0",
+	-- Game version. This build is 0.11.1 and stays unpublished until 1.0.0.
+	version = "0.11.1",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -176,8 +176,16 @@ local config = {
 	-- hatchUnitStandRise: studs the unit rises from the pad while it stands up.
 	hatchUnitStandRise = 0.6,
 	itemRespawnTime = 5,
+	-- Rebirth: the next cost grows with the rebirth count (rebirthCost * rebirthCostGrowth ^ rebirths,
+	-- rounded). Rebirths 0 to 5 cost 100, 160, 256, 410, 655 and 1,049 coins.
+	-- Owner chose 1.6 growth against the 1.5x income gain: each rebirth costs 6.7%
+	-- more in real income terms, so the loop cannot repeat at a fixed price.
 	rebirthCost = 100,
+	rebirthCostGrowth = 1.6,
+	-- rebirthMultiplier compounds once per rebirth but stops at rebirthMultiplierCap
+	-- (10x at 6 rebirths), so income cannot compound forever.
 	rebirthMultiplier = 1.5,
+	rebirthMultiplierCap = 10,
 	-- Income upgrade ladder: each level adds upgradeIncomeBonus to passive income.
 	-- Tiers within a zone grow by upgradeCostGrowth; each zone step jumps by
 	-- upgradeZoneStep and starts a new group of upgradeTiersPerZone tiers.
@@ -263,6 +271,17 @@ local config = {
 	saveWaitStep = 0.05,
 	saveAllDeadline = 20,
 	saveAllStep = 0.1,
+	-- Session lock and retry queue: every save record holds a lock token. A lock
+	-- from another server is live for saveLockSeconds; load waits saveLockWaitSeconds
+	-- between saveLockAttempts tries and never overwrites a live lock. A failed write
+	-- is retried at saveRetrySeconds * saveRetryGrowth ^ (attempt - 1), up to
+	-- saveRetryMaxSeconds. saveLockSeconds must be at least saveInterval.
+	saveLockSeconds = 180,
+	saveLockWaitSeconds = 2,
+	saveLockAttempts = 5,
+	saveRetrySeconds = 5,
+	saveRetryGrowth = 2,
+	saveRetryMaxSeconds = 60,
 
 	-- HUD layout and display (phone-first offsets in pixels and screen fractions)
 	hudPanelTransparency = 0.15,
