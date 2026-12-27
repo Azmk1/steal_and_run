@@ -8,8 +8,13 @@
 	attributes Coins, Income, Rebirths, UpgradeCost, UpgradeLevel, Carrying,
 	Plot, SessionLeft, SaveStatus; ReplicatedStorage.Remotes events ClaimPlot,
 	ReleasePlot, DropItem, Rebirth, BuyUpgrade and PlaySound.
-	Calls: fires those five requests to the server; plays sound moments locally
-	through Shared.Sound (SoundService groups from config). No server modules.
+	It also shows a small SOUND button that opens a navy glass panel with one
+	0 to 100 control per group (Effects, Rewards, Music). Each change fires
+	SetSoundVolume; the server saves it and mirrors it in the player attributes
+	SoundEffects, SoundRewards and SoundMusic.
+	Calls: fires those requests to the server; plays sound moments locally
+	through Shared.Sound (SoundService groups from config); lowers each group
+	with setGroupVolume from the saved settings. No server modules.
 ]]
 
 local Players = game:GetService("Players")
@@ -23,6 +28,7 @@ local dropItem = remotes:WaitForChild("DropItem") :: RemoteEvent
 local rebirth = remotes:WaitForChild("Rebirth") :: RemoteEvent
 local buyUpgrade = remotes:WaitForChild("BuyUpgrade") :: RemoteEvent
 local playSound = remotes:WaitForChild("PlaySound") :: RemoteEvent
+local setSoundVolume = remotes:WaitForChild("SetSoundVolume") :: RemoteEvent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SoundController = require(Shared:WaitForChild("Sound"))
 
@@ -122,6 +128,139 @@ local dropButton = makeButton(
 	Color3.fromRGB(214, 52, 52)
 )
 
+-- Sound settings: a small SOUND button opens a navy glass panel with one
+-- 0 to 100 control per group. Each step fires SetSoundVolume; the saved value
+-- comes back as a player attribute and lowers that SoundGroup volume.
+local sound = SoundController.new(config.sounds, config.soundGroups)
+local soundGroupsOrder = { "effects", "rewards", "music" }
+local soundLabels = { effects = "Effects", rewards = "Rewards", music = "Music" }
+local soundAttributes = { effects = "SoundEffects", rewards = "SoundRewards", music = "SoundMusic" }
+local soundToggle = makeButton(
+	"SoundToggle",
+	UDim2.new(1, -edge - config.hudSoundButtonWidth, 0, edge + config.hudTopHeight + config.hudSoundButtonGap),
+	UDim2.fromOffset(config.hudSoundButtonWidth, config.hudSoundButtonHeight),
+	"SOUND",
+	Color3.fromRGB(38, 58, 96)
+)
+soundToggle.TextScaled = false
+soundToggle.TextSize = config.hudSoundTextSize
+
+local soundPanel = Instance.new("Frame")
+soundPanel.Name = "SoundPanel"
+soundPanel.BackgroundColor3 = Color3.fromRGB(24, 28, 40)
+soundPanel.BackgroundTransparency = config.hudPanelTransparency
+soundPanel.BorderSizePixel = 0
+soundPanel.Position = UDim2.new(
+	1,
+	-edge - config.hudSoundPanelWidth,
+	0,
+	edge + config.hudTopHeight + config.hudSoundButtonHeight + config.hudSoundButtonGap * 2
+)
+soundPanel.Size = UDim2.fromOffset(
+	config.hudSoundPanelWidth,
+	config.hudSoundPanelPad * 2
+		+ config.hudSoundRowHeight * #soundGroupsOrder
+		+ config.hudSoundRowGap * (#soundGroupsOrder - 1)
+)
+soundPanel.Visible = false
+soundPanel.Parent = screenGui
+local soundPanelCorner = Instance.new("UICorner")
+soundPanelCorner.CornerRadius = UDim.new(0, config.hudPanelCorner)
+soundPanelCorner.Parent = soundPanel
+
+local soundValueLabels = {}
+
+local function soundValueFor(groupKey: string): number
+	local value = tonumber(player:GetAttribute(soundAttributes[groupKey]))
+	if value == nil then
+		value = config.soundDefaults[groupKey]
+	end
+	return math.clamp(math.floor(value + 0.5), config.soundMin, config.soundMax)
+end
+
+local function applySoundSetting(groupKey: string)
+	local value = soundValueFor(groupKey)
+	local valueLabel = soundValueLabels[groupKey]
+	if valueLabel ~= nil then
+		valueLabel.Text = tostring(value)
+	end
+	local group = config.soundGroups[groupKey]
+	if group ~= nil then
+		sound:setGroupVolume(groupKey, group.volume * value / 100)
+	end
+end
+
+for index, groupKey in soundGroupsOrder do
+	local rowTop = config.hudSoundPanelPad + (index - 1) * (config.hudSoundRowHeight + config.hudSoundRowGap)
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = groupKey .. "Label"
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.BorderSizePixel = 0
+	nameLabel.Position = UDim2.fromOffset(config.hudSoundPanelPad, rowTop)
+	nameLabel.Size = UDim2.fromOffset(config.hudSoundLabelWidth, config.hudSoundRowHeight)
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.Text = soundLabels[groupKey]
+	nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	nameLabel.TextSize = config.hudSoundTextSize
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.Parent = soundPanel
+
+	local plusX = config.hudSoundPanelWidth - config.hudSoundPanelPad - config.hudSoundStepWidth
+	local valueX = plusX - config.hudSoundSlotGap - config.hudSoundValueWidth
+	local minusX = valueX - config.hudSoundSlotGap - config.hudSoundStepWidth
+	local buttonTop = rowTop + (config.hudSoundRowHeight - config.hudSoundStepWidth) / 2
+
+	local function makeStepButton(suffix: string, x: number, text: string, delta: number)
+		local button = Instance.new("TextButton")
+		button.Name = groupKey .. suffix
+		button.Position = UDim2.fromOffset(x, buttonTop)
+		button.Size = UDim2.fromOffset(config.hudSoundStepWidth, config.hudSoundStepWidth)
+		button.BackgroundColor3 = Color3.fromRGB(54, 120, 210)
+		button.BorderSizePixel = 0
+		button.Text = text
+		button.Font = Enum.Font.GothamBold
+		button.TextColor3 = Color3.fromRGB(255, 255, 255)
+		button.TextSize = config.hudSoundTextSize
+		button.AutoButtonColor = true
+		button.Parent = soundPanel
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, config.hudPanelCorner)
+		corner.Parent = button
+		button.Activated:Connect(function()
+			local nextValue = math.clamp(soundValueFor(groupKey) + delta, config.soundMin, config.soundMax)
+			setSoundVolume:FireServer(groupKey, nextValue)
+		end)
+	end
+
+	makeStepButton("Minus", minusX, "-", -config.soundStep)
+	makeStepButton("Plus", plusX, "+", config.soundStep)
+
+	local valueLabel = Instance.new("TextLabel")
+	valueLabel.Name = groupKey .. "Value"
+	valueLabel.BackgroundTransparency = 1
+	valueLabel.BorderSizePixel = 0
+	valueLabel.Position = UDim2.fromOffset(valueX, rowTop)
+	valueLabel.Size = UDim2.fromOffset(config.hudSoundValueWidth, config.hudSoundRowHeight)
+	valueLabel.Font = Enum.Font.GothamBold
+	valueLabel.Text = tostring(config.soundDefaults[groupKey])
+	valueLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	valueLabel.TextSize = config.hudSoundTextSize
+	valueLabel.TextXAlignment = Enum.TextXAlignment.Center
+	valueLabel.Parent = soundPanel
+	soundValueLabels[groupKey] = valueLabel
+end
+
+soundToggle.Activated:Connect(function()
+	soundPanel.Visible = not soundPanel.Visible
+end)
+
+for _, groupKey in soundGroupsOrder do
+	player:GetAttributeChangedSignal(soundAttributes[groupKey]):Connect(function()
+		applySoundSetting(groupKey)
+	end)
+	applySoundSetting(groupKey)
+end
+
 local function formatNumber(value: number): string
 	if value % 1 == 0 then
 		return string.format("%d", value)
@@ -209,7 +348,6 @@ for _, attributeName in { "Coins", "Income", "Rebirths", "UpgradeCost", "Upgrade
 	player:GetAttributeChangedSignal(attributeName):Connect(refresh)
 end
 
-local sound = SoundController.new(config.sounds, config.soundGroups)
 playSound.OnClientEvent:Connect(function(moment: string)
 	sound:play(moment)
 end)
