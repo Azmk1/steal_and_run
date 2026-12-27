@@ -11,8 +11,8 @@ you trust a feel or balance claim.
 ]]
 
 local config = {
-	-- Game version. This build is 0.10.0 and stays unpublished until 1.0.0.
-	version = "0.10.0",
+	-- Game version. This build is 0.11.0 and stays unpublished until 1.0.0.
+	version = "0.11.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -302,6 +302,30 @@ local config = {
 	hudUnitsTopOffset = 120,
 	hudUnitsWidth = 132,
 	hudUnitsHeight = 28,
+	-- Income readout: unit income per second in the same navy glass style, right of the UNITS count.
+	hudIncomeLeftOffset = 420,
+	hudIncomeTopOffset = 120,
+	hudIncomeWidth = 120,
+	hudIncomeHeight = 28,
+	-- UNITS button (left side, below the readouts, right of the thumbstick keep-out box) and panel:
+	-- every unit you own listed with its income per second and colour chip, paged by hudUnitsPageSize rows.
+	hudUnitsButtonX = 166,
+	hudUnitsButtonY = 184,
+	hudUnitsPanelWidth = 260,
+	hudUnitsPanelHeight = 220,
+	hudUnitsPanelTopOffset = 120,
+	hudUnitsPanelPad = 12,
+	hudUnitsTitleHeight = 24,
+	hudUnitsTitleGap = 4,
+	hudUnitsPageSize = 4,
+	hudUnitsRowHeight = 22,
+	hudUnitsRowGap = 2,
+	hudUnitsChipWidth = 12,
+	hudUnitsChipHeight = 14,
+	hudUnitsChipGap = 6,
+	hudUnitsFooterGap = 2,
+	hudUnitsFooterHeight = 22,
+	hudUnitsButtonGap = 12,
 	-- Bottom-centre numbered hotbar: 5 slots of 44 x 44; a carried pack locks into the slot
 	-- that matches its zone index and shows the item name.
 	hudHotbarSlots = 5,
@@ -378,6 +402,14 @@ local config = {
 		speed = "Speed: %s",
 		cash = "Cash: %s",
 		units = "UNITS %s/%s",
+		income = "INCOME %s/s",
+		unitsButton = "UNITS",
+		unitsTitle = "UNITS",
+		unitsRow = "%s  +%s/s",
+		unitsFooter = "Total %s/s | Rigs %s/%s",
+		unitsEmpty = "Take a pack from a zone and drop it on your plot.",
+		unitsPrev = "PREV",
+		unitsNext = "NEXT",
 		shop = "SHOP",
 		shopTitle = "UPGRADES",
 		shopRow = "Lv %s: %s",
