@@ -2,12 +2,15 @@
 
 All numbers a player can feel live in `config.luau`. After any edit, run
 `python scripts/verify.py`. Defaults are starting values, not measured facts.
+World look geometry that is not listed here (wall height 9.5, checker tile
+counts, border and ring sizes) lives in `src/shared/WorldPlan.luau` and is
+checked by `tests/place.spec.luau`.
 
 ## Version
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
-| `version` | `"0.2.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.2.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
+| `version` | `"0.3.0"` | Build version label. | Keep below `1.0.0` until launch is agreed (current `0.3.0`). | `1.0.0` is the public launch version; do not set it or make the place Public before launch work is agreed. |
 
 ## Plots and lane
 
@@ -21,29 +24,29 @@ All numbers a player can feel live in `config.luau`. After any edit, run
 | `zoneCount` | `3` | Number of zones splitting the lane evenly. | Whole number 1 to 5. | Below 1 or not whole fails validation. Must match the length of `zoneNames`, `prices` and `incomePerSecond` or validation fails. More zones shrink each zone and move the first nest closer. |
 | `zoneNames` | `{ "Zone 1", "Zone 2", "Zone 3" }` | Display name on each nest label. | One non-empty string per zone. | Length mismatch fails validation. Empty string fails validation. |
 | `nestQuarter` | `0.25` | Where the nest sits inside each zone as a fraction of zone length. | 0.15 to 0.5. | 0 or less puts the nest at the zone edge; 1 or more puts it in the next zone. Rules tests for first nest and escape margin can fail. |
-| `plotThickness` | `0.2` | Height of the plot floor slab in studs. | 0.1 to 1. | 0 or negative gives an invisible or broken floor. Too thick makes a step. |
-| `plotLift` | `0.1` | Vertical offset of the plot floor centre. | 0 to 0.5. | Too high floats plots; negative sinks them under the base. |
+| `plotThickness` | `0.6` | Height of the plot floor slab in studs. | 0.5 to 1. | Below 0.5 fails the place check for small parts; 0 or negative gives an invisible or broken floor. |
+| `plotLift` | `0.3` | Vertical offset of the plot floor centre. | 0.2 to 0.5. | Below 0.2 sinks the slab into the base; too high floats plots. |
 | `plotSpawnHeight` | `3` | Height above the plot used when teleporting a player to their plot. | 2 to 8. | Too low clips the player into the floor; too high drops them from the air. |
-| `plotLabelHeight` | `5` | Height of the plot label above the plot floor in studs. | 2 to 12. | 0 or negative puts the label inside the floor or out of view. |
-| `plotLabelWidth` | `12` | Width of the plot label in studs. | 6 to 24. | 0 or negative hides the label; very large covers the lane. |
+| `plotLabelHeight` | `3` | Height of the plot sign board in studs. | 2 to 6. | Below 2 clips text; too high blocks the camera view. |
+| `plotLabelWidth` | `6` | Width of the plot sign board in studs. | 4 to 12. | Too narrow clips text; wider can overlap the neighbour plot. |
 
 ## World look and fixed geometry
 
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
 | `baseFloorThickness` | `1` | Thickness of the base floor and zone floor slabs. | 0.5 to 4. | 0 or negative gives broken collision. |
-| `safeLineThickness` | `0.2` | Height of the red safe line part. | 0.1 to 1. | 0 or negative hides the safe line. |
+| `safeLineThickness` | `0.5` | Height of the red safe line part. | 0.5 to 1. | Below 0.5 fails the place check for small parts; 0 or negative hides the safe line. |
 | `safeLineDepth` | `1` | Depth (z) of the red safe line part. | 0.5 to 4. | 0 or negative removes the line. |
-| `safeLineLift` | `0.12` | Vertical offset of the safe line so it sits on the floor. | 0 to 0.5. | Negative hides it under the floor; too high floats it. |
+| `safeLineLift` | `0.25` | Vertical offset of the safe line so it sits on the floor. | 0.2 to 0.5. | Below 0.2 sinks it into the floor; too high floats it. |
 | `safeLineLabelHeight` | `3` | Height of the SAFE LINE label. | 1 to 8. | 0 or negative hides the label. |
 | `safeLineLabelWidth` | `8` | Width of the SAFE LINE label. | 4 to 16. | 0 or negative hides the label. |
 | `spawnPlatformSize` | `8` | Width and depth of the SpawnLocation pad. | 6 to 16. | Smaller than a character can miss the pad; 0 or negative breaks spawn. |
 | `spawnPlatformThickness` | `1` | Height of the SpawnLocation pad. | 0.2 to 4. | 0 or negative breaks the pad. |
 | `spawnPlatformLift` | `0.6` | Vertical offset of the SpawnLocation pad. | 0 to 2. | 0 sinks the pad into the base; too high drops the player on spawn. |
 | `nestSize` | `8` | Width and depth of each zone nest pad. | 4 to 16. | 0 or negative breaks the nest; very large blocks the lane. |
-| `nestThickness` | `0.2` | Height of each nest pad. | 0.1 to 1. | 0 or negative hides the nest. |
-| `nestLift` | `0.11` | Vertical offset of the nest pad. | 0 to 0.5. | Negative buries the nest. |
-| `nestTopY` | `0.21` | Base height added to half the item size to place the item on the nest. | 0.1 to 1. | Too low clips the item into the nest; negative buries it. |
+| `nestThickness` | `0.5` | Height of each nest pad. | 0.5 to 1. | Below 0.5 fails the place check for small parts; 0 or negative hides the nest. |
+| `nestLift` | `0.25` | Vertical offset of the nest pad. | 0.2 to 0.5. | Below 0.2 buries the pad; too high floats it. |
+| `nestTopY` | `0.5` | Top height of the nest pad where the bottom of the pack sits. | 0.3 to 0.8. | Too low clips the pack into the nest; too high leaves a gap. |
 | `nestLabelHeight` | `4` | Height of the nest price label. | 1 to 10. | 0 or negative hides the label. |
 | `nestLabelWidth` | `12` | Width of the nest price label. | 6 to 24. | 0 or negative hides the label. |
 | `labelMaxDistance` | `400` | Distance in studs where billboard labels stop drawing. | 100 to 1000. | 0 hides every label; very small makes labels pop in only when close. |
@@ -61,7 +64,7 @@ All numbers a player can feel live in `config.luau`. After any edit, run
 | `rebirthMultiplier` | `1.5` | Income multiplier applied once per rebirth (compounds). | 1.1 to 3. | Below 1 fails validation. `1` gives no income gain; very high grows income too fast. |
 | `pickupSlack` | `2` | Extra studs allowed on top of `pickupDistance` in server pickup checks. | 0 to 6. | Negative makes server checks stricter than the prompt, so the prompt can show but do nothing. Too large allows pickup from far away. |
 | `itemGhostTransparency` | `0.65` | Transparency of a pick-up while it waits to respawn. | 0 to 1. | Outside 0 to 1 is invalid. `1` hides the waiting pick-up completely. |
-| `maxIncomeStep` | `5` | Maximum seconds of income paid in one Heartbeat frame. | 1 to 10. | 0 stops passive income; negative subtracts coins. Huge values pay a lot after a lag spike. |
+| `maxIncomeStep` | `5` | Maximum seconds of income paid in one HP frame. | 1 to 10. | 0 stops passive income; negative subtracts coins. Huge values pay a lot after a lag spike. |
 
 ## Income upgrades
 
@@ -86,7 +89,7 @@ the fair curve and the first five minutes.
 | `guardianHomeOffset` | `40` | Studs behind the nest where guardians wait. | 0 to about 20 for zone 3 at default lengths; must keep the last guardian inside the lane. | Negative fails validation. Too small catches the carrier almost at once; too large past the lane end fails validation. |
 | `guardianCatchDistance` | `3` | Studs between guardian and carrier that counts as a catch. | 1 to 6. | 0 or negative fails validation. Too large catches from far; too small lets a carrier slip through. |
 | `wakeTime` | `0.4` | Seconds between pickup and the guardian starting to move. | 0 to 2. | Negative fails validation. `0` gives no head start; large values let the carrier walk away. |
-| `guardianSize` | `4` | Diameter of the guardian ball in studs. | 1 to `laneWidth`; keep below `laneWidth`. | 0 or negative fails validation. Bigger than the lane gives a negative lane clamp range. |
+| `guardianSize` | `4` | Base width of the guardian body in studs; the head and home ring scale from it. | 3 to 6. | 0 or negative fails validation. Below 3 is hard to read at 60 studs; above 6 widens the ring toward the lane edge. |
 | `guardianSpacing` | `1` | Studs between guardian homes when `guardianCount` is above 1. | 0 to 4. | Negative overlaps guardians; large spreads homes outside the lane. |
 | `guardianMinGap` | `2` | Minimum speed gap over carry speed required by validation and tests. | 1 to 5. | Below 1 lets a guardian fail to gain on a carrier, so a chase cannot end. |
 | `guardianReturnDistance` | `0.5` | Distance from home where a returning guardian goes back to sleep. | 0.25 to 2. | 0 or negative means it almost never sleeps; large makes it sleep early at a distance. |
@@ -99,7 +102,7 @@ the fair curve and the first five minutes.
 | `walkSpeed` | `16` | Player speed in studs/s with empty hands. | 8 to 32. | 0 or negative fails validation. Too slow fails the first steal target; too fast makes the map feel tiny. |
 | `carrySpeedFactor` | `0.8` | Multiplier on walk speed while carrying. | Greater than 0 and up to 1. | Outside (0, 1] fails validation. Low slows the carrier and can fail escape margin; `1` removes the carry penalty. |
 | `pickupDistance` | `8` | Studs for the ProximityPrompt and the pickup check base. | 4 to 12. | 0 or negative fails validation. Too small is hard to use on a phone; too large picks up from across the lane. |
-| `itemSize` | `2.5` | Diameter of the carried item ball in studs. | 1 to 6. | 0 or negative fails validation. Too large overlaps the plot label; too small is hard to see. |
+| `itemSize` | `4.2` | Base width of a box pack in studs; height and depth scale from it. | 3 to 6. | Below about 2.5 makes pack parts under 0.5 studs or too small at 60 studs; too large crowds the nest and camera. |
 | `carryHeight` | `3` | Studs above the player root where the carried item floats. | 1 to 6. | Negative fails validation. Too low clips the body; too high floats above the head. |
 
 ## Times and saving
@@ -144,7 +147,5 @@ the fair curve and the first five minutes.
 | Setting | Default | What it does | Safe range | What breaks outside it |
 | --- | --- | --- | --- | --- |
 | `allowPvp` | `false` | PvP switch. This template has no PvP code. | Must stay `false`. | Any other value fails `Rules.validateConfig` and breaks the no PvP rule. |
-| `partBudget` | `3000` | Maximum estimated part count for the map. | At or above `Rules.estimatedPartCount(config)` (about 23 at defaults). | Lower than the estimate fails the rules test. A higher value lets the map grow without checking real part cost. |
-| `partEstimateBase` | `3` | Fixed parts in the estimate for base floor, safe line and spawn. | Keep 3 unless World.build changes those parts. | Wrong value makes the part estimate lie in tests. |
-| `partEstimatePerZone` | `3` | Fixed parts per zone in the estimate for zone floor, nest and label. | Keep 3 unless World.build changes those parts. | Wrong value makes the part estimate lie in tests. |
+| `partBudget` | `3000` | Maximum part count for the planned world. | At or above `Rules.estimatedPartCount(config)` (106 at defaults). | Lower than the estimate or the place check count fails the gate. A higher value lets the map grow without checking real part cost. |
 | `firstStealTarget` | `60` | Seconds target for the first steal run (run to first nest and carry back). | 10 to 60, and above `Rules.firstStealSeconds(config)` (about 4.7 s at defaults). | At or below `firstStealSeconds` fails the rules test. |
