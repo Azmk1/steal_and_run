@@ -24,9 +24,10 @@ Setup on a fresh clone (once): run `rokit install`, then add `$HOME/.rokit/bin`
 to `PATH` if `rojo`, `lune` or `selene` are not found. Tools are pinned in
 `rokit.toml`: Lune 0.11.2, Rojo 7.8.1, Selene 0.33.0.
 
-The test gate runs Selene lint, Lune rules checks, Lune economy checks, a Rojo
-build to `build/game.rbxl`, Lune place structure checks and the R15 facing
-gate. It does not run the Roblox engine.
+The test gate runs Selene lint, Lune rules checks, Lune economy checks, the
+vault animation table check, clip map checks, the headless guardian wake-chain
+test, a Rojo build to `build/game.rbxl`, Lune place structure checks and the R15
+facing gate. It does not run the Roblox engine.
 
 The economy spec (`tests/economy.spec.luau`) is the check that protects the
 first five minutes.
@@ -53,8 +54,11 @@ shared layout plan is [`src/shared/WorldPlan.luau`](src/shared/WorldPlan.luau).
 
 An example R15 display character stands on the base in front of the gap between
 plots 4 and 5. Its body is Roblox's standard R15 rig and its hat and backpack
-are plain box-part accessories. See [`docs/CHARACTERS.md`](docs/CHARACTERS.md)
-for the character rule and files.
+are plain box-part accessories. The zone 1 guardian is also a standard R15 rig
+with 9 box-part accessories and real R15 clips (idle, wake, chase, strike,
+carry, run and celebrate); zones 2 and 3 still use box-part guardians. See
+[`docs/CHARACTERS.md`](docs/CHARACTERS.md) for the character rule and
+[`docs/ANIMATION.md`](docs/ANIMATION.md) for the clips and wiring.
 
 Every number a player can feel is in one file: [`config.luau`](config.luau).
 See [`docs/CONFIG.md`](docs/CONFIG.md) for every setting, its default, its safe

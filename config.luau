@@ -11,8 +11,8 @@
 ]]
 
 local config = {
-	-- Game version. This build is 0.4.0 and stays unpublished until 1.0.0.
-	version = "0.4.0",
+	-- Game version. This build is 0.5.0 and stays unpublished until 1.0.0.
+	version = "0.5.0",
 
 	-- Plots and lane
 	plotCount = 7,
@@ -83,6 +83,17 @@ local config = {
 	guardianMinGap = 2,
 	guardianReturnDistance = 0.5,
 	guardianSafeLineZ = 1,
+	-- guardianClips: one clip id per role for the zone 1 R15 guardian. The clip
+	-- table is docs/guardian_clips.json and the ids come from docs/guardian_asset_ids.json.
+	guardianClips = {
+		idle = "rbxassetid://75548162677739",
+		wake = "rbxassetid://139503707780641",
+		chase = "rbxassetid://98608705641126",
+		strike = "rbxassetid://97699503611642",
+		carry = "rbxassetid://108531676191817",
+		run = "rbxassetid://99669465243878",
+		celebrate = "rbxassetid://73169601368028",
+	},
 
 	-- Player movement and carries
 	walkSpeed = 16,
@@ -137,6 +148,7 @@ table.freeze(config.plotSize)
 table.freeze(config.zoneNames)
 table.freeze(config.prices)
 table.freeze(config.incomePerSecond)
+table.freeze(config.guardianClips)
 table.freeze(config)
 
 return config

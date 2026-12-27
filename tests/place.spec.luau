@@ -448,10 +448,13 @@ check(
 
 local guardianCount = 0
 local ringCount = 0
+local ringZones = {}
+local boxZones = {}
 local guardianProblems = {}
 for _, prop in plan.props do
 	if prop.kind == "Guardian" then
 		guardianCount += 1
+		boxZones[prop.zoneIndex] = true
 		local names = {}
 		for _, part in prop.parts do
 			names[part.name:match("^(%a+)") or part.name] = true
@@ -460,6 +463,7 @@ for _, prop in plan.props do
 			table.insert(guardianProblems, prop.name .. " is missing a readable body part")
 		end
 	elseif prop.kind == "GuardianBase" then
+		ringZones[prop.zoneIndex] = true
 		ringCount = #prop.parts
 		local onFloor = true
 		for _, part in prop.parts do
@@ -473,10 +477,25 @@ for _, prop in plan.props do
 		end
 	end
 end
+local expectedBoxGuardians = (config.zoneCount - 1) * config.guardianCount
+local zone1 = WorldPlan.R15_GUARDIAN_ZONE
+if boxZones[zone1] then
+	table.insert(guardianProblems, "zone 1 still has a box guardian; it must use the R15 rig")
+end
+if not ringZones[zone1] then
+	table.insert(guardianProblems, "zone 1 guardian home ring is missing")
+end
 check(
-	"each guardian is a readable box-part shape with a flat base ring on the floor (protects: players can see guardians and their homes from far away)",
-	#guardianProblems == 0 and guardianCount >= config.zoneCount and ringCount == WorldPlan.GUARDIAN_RING_COUNT,
-	string.format("%d guardians, %d ring blocks around each home, ring height %.2f studs%s", guardianCount, ringCount, WorldPlan.GUARDIAN_RING_HEIGHT, if #guardianProblems > 0 then "; " .. table.concat(guardianProblems, "; ") else "")
+	"zone 1 guardian home uses the R15 rig and other zones stay readable box guardians with flat rings",
+	#guardianProblems == 0 and guardianCount == expectedBoxGuardians and ringCount == WorldPlan.GUARDIAN_RING_COUNT,
+	string.format("%d box guardians (zones 2-%d), zone 1 uses R15 rig, %d ring blocks around each home, ring height %.2f studs%s", guardianCount, config.zoneCount, ringCount, WorldPlan.GUARDIAN_RING_HEIGHT, if #guardianProblems > 0 then "; " .. table.concat(guardianProblems, "; ") else "")
+)
+local asleepColor = WorldPlan.GUARDIAN_STATES.asleep.color
+local awakeColor = WorldPlan.GUARDIAN_STATES.awake.color
+check(
+	"guardian colour turns from green at rest to red when awake (protects: the state cue is readable)",
+	asleepColor.g > asleepColor.r and asleepColor.g > asleepColor.b and awakeColor.r > awakeColor.g and awakeColor.r > awakeColor.b,
+	string.format("asleep rgb(%d,%d,%d), awake rgb(%d,%d,%d)", asleepColor.r, asleepColor.g, asleepColor.b, awakeColor.r, awakeColor.g, awakeColor.b)
 )
 
 local plotProblems = {}

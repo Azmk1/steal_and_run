@@ -1,0 +1,94 @@
+{
+  "creator": {
+    "userId": "99454012"
+  },
+  "universe": "10795558420",
+  "rig": "R15",
+  "note": "Uploaded with the Open Cloud Assets API for Steal and Run. assetId is ready for Animation.AnimationId.",
+  "clips": [
+    {
+      "role": "idle",
+      "name": "GuardianR15_Idle",
+      "id": "75548162677739",
+      "assetId": "rbxassetid://75548162677739",
+      "displayName": "Steal and Run R15 GuardianR15_Idle",
+      "assetType": "Animation",
+      "moderationState": "Approved",
+      "length_seconds": 2.0,
+      "loop": true,
+      "priority": 1
+    },
+    {
+      "role": "wake",
+      "name": "GuardianR15_Wake",
+      "id": "139503707780641",
+      "assetId": "rbxassetid://139503707780641",
+      "displayName": "Steal and Run R15 GuardianR15_Wake",
+      "assetType": "Animation",
+      "moderationState": "Approved",
+      "length_seconds": 0.5,
+      "loop": false,
+      "priority": 2
+    },
+    {
+      "role": "chase",
+      "name": "GuardianR15_Chase",
+      "id": "98608705641126",
+      "assetId": "rbxassetid://98608705641126",
+      "displayName": "Steal and Run R15 GuardianR15_Chase",
+      "assetType": "Animation",
+      "moderationState": "Approved",
+      "length_seconds": 0.6,
+      "loop": true,
+      "priority": 2
+    },
+    {
+      "role": "strike",
+      "name": "GuardianR15_Strike",
+      "id": "97699503611642",
+      "assetId": "rbxassetid://97699503611642",
+      "displayName": "Steal and Run R15 GuardianR15_Strike",
+      "assetType": "Animation",
+      "moderationState": "Approved",
+      "length_seconds": 0.75,
+      "loop": false,
+      "priority": 3
+    },
+    {
+      "role": "carry",
+      "name": "GuardianR15_Carry",
+      "id": "108531676191817",
+      "assetId": "rbxassetid://108531676191817",
+      "displayName": "Steal and Run R15 GuardianR15_Carry",
+      "assetType": "Animation",
+      "moderationState": "Approved",
+      "length_seconds": 0.8,
+      "loop": true,
+      "priority": 2
+    },
+    {
+      "role": "run",
+      "name": "GuardianR15_Run",
+      "id": "99669465243878",
+      "assetId": "rbxassetid://99669465243878",
+      "displayName": "Steal and Run R15 GuardianR15_Run",
+      "assetType": "Animation",
+      "moderationState": "Approved",
+      "length_seconds": 0.6,
+      "loop": true,
+      "priority": 2
+    },
+    {
+      "role": "celebrate",
+      "name": "GuardianR15_Celebrate",
+      "id": "73169601368028",
+      "assetId": "rbxassetid://73169601368028",
+      "displayName": "Steal and Run R15 GuardianR15_Celebrate",
+      "assetType": "Animation",
+      "moderationState": "Approved",
+      "length_seconds": 1.4,
+      "loop": false,
+      "priority": 3
+    }
+  ]
+}

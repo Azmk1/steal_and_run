@@ -15,16 +15,25 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 | `src/server/Economy.luau` | Deposit payout, income per second and rebirth. |
 | `src/server/PlayerData.luau` | Per-player state, DataStore load/save and player attributes. |
 | `src/shared/Rules.luau` | Pure math and layout rules shared by server and Lune tests. |
-| `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. |
+| `src/shared/WorldPlan.luau` | Pure look and layout plan for the world parts, colours, signs and checks. Zone 1 uses the R15 guardian rig; zones 2 and 3 stay box parts. |
+| `src/shared/GuardianAnimations.luau` | Clip-map animation controller for the zone 1 R15 guardian: tracks per role, Animator under Humanoid, IsPlaying check, held one-shots with timeout, 0.1 s loop fades. |
 | `assets/ExampleR15.rbxm` | Example R15 display character: standard Roblox R15 body plus box-part accessories in its Accessories folder. |
+| `assets/GuardianR15.rbxm` | Zone 1 guardian R15 template: standard R15 body plus 9 box-part guardian accessories in its Accessories folder. |
 | `src/client/init.client.luau` | Phone-first HUD. Reads attributes, fires four remotes, decides no reward. |
 | `tests/rules.spec.luau` | Lune checks for config defaults and pure rules. |
 | `tests/place.spec.luau` | Lune checks for the built place script tree and the world look plan. |
-| `tests/rig.spec.luau` | R15 facing gate. Fails any custom rig that breaks the R15 rule. |
-| `scripts/verify.py` | The one gate: lint, rules, build, place structure, R15 rig check. |
+| `tests/rig.spec.luau` | R15 facing gate. Fails any custom rig that breaks the R15 rule and requires `ServerStorage.GuardianR15`. |
+| `tests/animation.spec.luau` | Clip map and clip table metadata checks against `docs/guardian_clips.json` and `docs/guardian_asset_ids.json`. |
+| `tests/wake.spec.luau` | Headless wake-chain test; fails if the wake chain throws or the wake track never starts. |
+| `scripts/verify.py` | The one gate: lint, rules, economy, animation table, clip map, wake chain, build, place structure, R15 rig check. |
+| `tools/animation_check.py` | Vault animation table checker copied unchanged for offline gate use. |
+| `tools/build_guardian_animations.py` | Rebuilds the guardian clip `.rbxmx` files and `docs/guardian_clips.json`. |
+| `tools/upload_guardian_animations.py` | Uploads guardian clips and records `docs/guardian_asset_ids.json`. |
+| `tools/build_guardian_rig.luau` | Rebuilds `assets/GuardianR15.rbxm` from the example R15 pattern. |
 | `docs/CONFIG.md` | Every setting: default, safe range, what breaks outside it. |
 | `docs/HOW_TO_CHANGE.md` | Ten common changes with exact file and line ranges. |
 | `docs/CHARACTERS.md` | How to add a character, where accessories live, the attachment points, and the body rule. |
+| `docs/ANIMATION.md` | Guardian clip table, uploaded ids, clip map, wiring rule and Studio checks. |
 
 ## Never-break rules
 
@@ -34,6 +43,7 @@ Steal and Run is a small phone-first Roblox steal-and-run game. One player claim
 4. **R15 rigs only with the facing test.** Any custom rig must pass `tests/rig.spec.luau`: a Humanoid, 15 mesh body parts, 15 Motor6D joints, and a Head that faces the same way as the torso. The body is always Roblox's standard R15 rig; only box-part accessories are ours and they stay in the rig's `Accessories` folder. Do not ship a rig while that test fails.
 5. **Private until 1.0.0.** Never set the Roblox experience to Public before version 1.0.0. Version stays below `1.0.0` until launch work is agreed.
 6. **Phone-first, flat blocky look.** No heavy animation, no realistic lighting, no tiny touch targets.
+7. **Guardian animation wiring.** Read each track from the clip map (one clip id per role), keep the Animator under the Humanoid, check `IsPlaying` after `Play`, and hold the state that started a one-shot until `Stopped` or `Length + 0.1 s`. Never start chase on the same tick as wake. Run `tests/wake.spec.luau` and `tools/animation_check.py --path docs/guardian_clips.json` in the gate.
 
 ## Build and test
 
@@ -47,7 +57,7 @@ export PATH="$HOME/.rokit/bin:$PATH"
 # build the place file
 rojo build default.project.json -o build/game.rbxl
 
-# run the full gate (lint, rules, build, place tree, R15 rig check)
+# run the full gate (lint, rules, economy, animation table, clip map, wake chain, build, place tree, R15 rig check)
 python scripts/verify.py
 ```
 
